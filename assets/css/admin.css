@@ -208,7 +208,8 @@
     padding: 12px 15px;
     background: #f8f9fa;
     border-bottom: 1px solid #e9ecef;
-    cursor: pointer;
+    border-radius: 6px 6px 0 0;
+    cursor: move;
     transition: background-color 0.2s ease;
 }
 
@@ -221,21 +222,23 @@
     border-bottom-color: #0073aa;
 }
 
+/* Prevent drag cursor on action buttons */
+.fb-field-actions {
+    cursor: default;
+}
+
 .fb-field-drag-handle {
-    cursor: move;
-    color: #999;
+    color: #ccc;
     margin-right: 10px;
     padding: 4px;
-    opacity: 0.5;
+    opacity: 0.6;
     transition: opacity 0.2s ease;
+    pointer-events: none; /* Not clickable since entire header is draggable */
 }
 
 .fb-field-card:hover .fb-field-drag-handle {
-    opacity: 1;
-}
-
-.fb-field-drag-handle:hover {
-    color: #0073aa;
+    opacity: 0.8;
+    color: #999;
 }
 
 .fb-field-type-label {
@@ -266,6 +269,7 @@
 .fb-field-actions {
     display: flex;
     gap: 5px;
+    cursor: default; /* Override move cursor from header */
 }
 
 .fb-field-actions button {
@@ -273,7 +277,7 @@
     border: none;
     padding: 6px;
     border-radius: 3px;
-    cursor: pointer;
+    cursor: pointer !important; /* Ensure buttons are clickable */
     color: #666;
     transition: all 0.2s ease;
 }

@@ -48,9 +48,9 @@
                 this.toggleFieldEdit($fieldCard);
             });
 
-            // Make field header clickable for editing (except when clicking on buttons)
+            // Make field header clickable for editing (except when clicking on action buttons)
             $(document).on('click', '.fb-field-card-header', (e) => {
-                if (!$(e.target).closest('.fb-field-actions, .fb-field-drag-handle').length) {
+                if (!$(e.target).closest('.fb-field-actions').length) {
                     e.preventDefault();
                     const $fieldCard = $(e.currentTarget).closest('.fb-field-card');
                     if (!$fieldCard.hasClass('fb-editing')) {
@@ -104,7 +104,8 @@
             if ($.fn.sortable) {
                 $('#fb-form-fields').sortable({
                     items: '.fb-field-card',
-                    handle: '.fb-field-drag-handle',
+                    handle: '.fb-field-card-header',
+                    cancel: '.fb-field-actions',
                     placeholder: 'ui-sortable-placeholder',
                     tolerance: 'pointer',
                     helper: 'clone',
