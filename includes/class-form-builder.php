@@ -426,14 +426,7 @@ class Form_Builder {
                     </small>
                 </p>
                 
-                <p>
-                    <button type="button" id="fb-reset-form-settings" class="button" style="color: #d63638;">
-                        <?php esc_html_e( 'Reset All Settings to Default', 'form-builder' ); ?>
-                    </button>
-                    <small style="display: block; color: #666; margin-top: 4px;">
-                        <?php esc_html_e( 'This will restore all form styling settings to their default values.', 'form-builder' ); ?>
-                    </small>
-                </p>
+
             </div>
             
             <div id="fb-form-settings-panels" class="<?php echo $settings['enable_custom_styles'] ? '' : 'fb-form-settings-panels-disabled'; ?>" style="<?php echo $settings['enable_custom_styles'] ? '' : 'display:none;'; ?>">
@@ -542,11 +535,6 @@ class Form_Builder {
                 <h4><?php esc_html_e( 'Border Settings', 'form-builder' ); ?></h4>
                 
                 <p>
-                    <label for="fb-form-border-width"><?php esc_html_e( 'Border Width (px):', 'form-builder' ); ?></label>
-                    <input type="text" id="fb-form-border-width" name="fb_form_border_width" value="<?php echo esc_attr( $settings['form_border_width'] ); ?>" placeholder="e.g. 1px" style="width: 100%;" />
-                </p>
-                
-                <p>
                     <label for="fb-form-border-style"><?php esc_html_e( 'Border Style:', 'form-builder' ); ?></label>
                     <select id="fb-form-border-style" name="fb_form_border_style" style="width: 100%;">
                         <option value=""><?php esc_html_e( 'Default', 'form-builder' ); ?></option>
@@ -557,10 +545,17 @@ class Form_Builder {
                     </select>
                 </p>
                 
-                <p>
-                    <label for="fb-form-border-color"><?php esc_html_e( 'Border Color:', 'form-builder' ); ?></label>
-                    <input type="color" id="fb-form-border-color" name="fb_form_border_color" value="<?php echo esc_attr( $settings['form_border_color'] ); ?>" style="width: 100%;" />
-                </p>
+                <div id="fb-border-settings" style="<?php echo $settings['form_border_style'] === 'none' ? 'display:none;' : ''; ?>">
+                    <p>
+                        <label for="fb-form-border-width"><?php esc_html_e( 'Border Width (px):', 'form-builder' ); ?></label>
+                        <input type="text" id="fb-form-border-width" name="fb_form_border_width" value="<?php echo esc_attr( $settings['form_border_width'] ); ?>" placeholder="e.g. 1px" style="width: 100%;" />
+                    </p>
+                    
+                    <p>
+                        <label for="fb-form-border-color"><?php esc_html_e( 'Border Color:', 'form-builder' ); ?></label>
+                        <input type="color" id="fb-form-border-color" name="fb_form_border_color" value="<?php echo esc_attr( $settings['form_border_color'] ); ?>" style="width: 100%;" />
+                    </p>
+                </div>
                 
                 <p>
                     <label for="fb-form-border-radius"><?php esc_html_e( 'Border Radius (px):', 'form-builder' ); ?></label>
@@ -586,6 +581,17 @@ class Form_Builder {
                         <input type="checkbox" name="fb_placeholder_italic" value="1" <?php checked( $settings['placeholder_italic'] ); ?> />
                         <?php esc_html_e( 'Italic Placeholder Text', 'form-builder' ); ?>
                     </label>
+                </p>
+            </div>
+            
+            <div class="fb-settings-section">
+                <p>
+                    <button type="button" id="fb-reset-form-settings" class="button" style="color: #d63638;">
+                        <?php esc_html_e( 'Reset All Settings to Default', 'form-builder' ); ?>
+                    </button>
+                    <small style="display: block; color: #666; margin-top: 4px;">
+                        <?php esc_html_e( 'This will restore all form styling settings to their default values.', 'form-builder' ); ?>
+                    </small>
                 </p>
             </div>
             </div>

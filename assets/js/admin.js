@@ -15,6 +15,7 @@
                 this.initSortable();
                 this.loadExistingFields();
                 this.updateEmptyState();
+                this.initFormSettings();
             });
         }
         
@@ -146,6 +147,20 @@
                     $shadowSettings.show();
                 } else {
                     $shadowSettings.hide();
+                }
+            });
+            
+            // Border style toggle - hide border settings when set to 'none'
+            $(document).on('change', '#fb-form-border-style', (e) => {
+                const $borderSettings = $('#fb-border-settings');
+                if ($(e.target).val() === 'none') {
+                    $borderSettings.hide();
+                    // Clear and disable the hidden fields
+                    $borderSettings.find('input').val('').prop('disabled', true);
+                } else {
+                    $borderSettings.show();
+                    // Re-enable the fields
+                    $borderSettings.find('input').prop('disabled', false);
                 }
             });
             
@@ -626,6 +641,11 @@
             return div.innerHTML;
         }
         
+        initFormSettings() {
+            // Initialize border style toggle on page load
+            $('#fb-form-border-style').trigger('change');
+        }
+        
         resetFormSettings() {
             // Reset enable custom styles
             $('input[name="fb_enable_custom_styles"]').prop('checked', true).trigger('change');
@@ -654,7 +674,7 @@
             
             // Reset border settings
             $('#fb-form-border-width').val('');
-            $('#fb-form-border-style').val('');
+            $('#fb-form-border-style').val('').trigger('change');
             $('#fb-form-border-color').val('');
             $('#fb-form-border-radius').val('');
             
