@@ -108,6 +108,26 @@
                     $resetButtonField.hide();
                 }
             });
+            
+            // Enable/Disable custom styles toggle
+            $(document).on('change', 'input[name="fb_enable_custom_styles"]', (e) => {
+                const $settingsPanels = $('#fb-form-settings-panels');
+                if ($(e.target).is(':checked')) {
+                    $settingsPanels.show();
+                } else {
+                    $settingsPanels.hide();
+                }
+            });
+            
+            // Button size custom fields toggle
+            $(document).on('change', '#fb-submit-button-size', (e) => {
+                const $customFields = $('#fb-custom-button-size-fields');
+                if ($(e.target).val() === 'custom') {
+                    $customFields.show();
+                } else {
+                    $customFields.hide();
+                }
+            });
         }
         
         initSortable() {
