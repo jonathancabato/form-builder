@@ -55,7 +55,7 @@ class Form_Builder {
         }
 
         // Generate custom styles
-        $custom_styles = $this->generate_custom_form_styles( $form_settings );
+        $custom_styles = $this->generate_custom_form_styles( $form_settings, $id );
         $submit_button_text = isset( $form_settings['submit_button_text'] ) ? $form_settings['submit_button_text'] : __( 'Submit', 'form-builder' );
         $show_reset_button = isset( $form_settings['show_reset_button'] ) ? $form_settings['show_reset_button'] : false;
         $reset_button_text = isset( $form_settings['reset_button_text'] ) ? $form_settings['reset_button_text'] : __( 'Reset', 'form-builder' );
@@ -484,6 +484,27 @@ class Form_Builder {
                     <input type="text" id="fb-form-border-radius" name="fb_form_border_radius" value="<?php echo esc_attr( $settings['form_border_radius'] ); ?>" placeholder="e.g. 8px" style="width: 100%;" />
                 </p>
             </div>
+            
+            <div class="fb-settings-section">
+                <h4><?php esc_html_e( 'Advanced Settings', 'form-builder' ); ?></h4>
+                
+                <p>
+                    <label for="fb-field-spacing"><?php esc_html_e( 'Field Spacing (px):', 'form-builder' ); ?></label>
+                    <input type="text" id="fb-field-spacing" name="fb_field_spacing" value="<?php echo esc_attr( $settings['field_spacing'] ); ?>" placeholder="e.g. 20px" style="width: 100%;" />
+                </p>
+                
+                <p>
+                    <label for="fb-placeholder-color"><?php esc_html_e( 'Placeholder Color:', 'form-builder' ); ?></label>
+                    <input type="color" id="fb-placeholder-color" name="fb_placeholder_color" value="<?php echo esc_attr( $settings['placeholder_color'] ); ?>" style="width: 100%;" />
+                </p>
+                
+                <p>
+                    <label>
+                        <input type="checkbox" name="fb_placeholder_italic" value="1" <?php checked( $settings['placeholder_italic'] ); ?> />
+                        <?php esc_html_e( 'Italic Placeholder Text', 'form-builder' ); ?>
+                    </label>
+                </p>
+            </div>
         </div>
         <?php
     }
@@ -812,16 +833,15 @@ class Form_Builder {
     /**
      * Generate custom CSS styles for form based on settings.
      */
-    private function generate_custom_form_styles( $settings ) {
+    private function generate_custom_form_styles( $settings, $form_id = '' ) {
         if ( empty( $settings ) ) {
             return '';
         }
         
         $css = '';
-        $form_id = '';
         
-        // If we have a specific form ID context, we could use it here
-        $form_selector = '.form-builder-form';
+        // Create form-specific selector if form ID is available
+        $form_selector = ! empty( $form_id ) ? '.fb-form-' . esc_attr( $form_id ) : '.form-builder-form';
         
         // Form container styles
         $form_styles = array();
@@ -872,7 +892,7 @@ class Form_Builder {
         
         // Submit button styles
         $submit_styles = array();
-        $submit_selector = '.fb-submit-btn';
+        $submit_selector = ! empty( $form_id ) ? '.fb-form-' . esc_attr( $form_id ) . ' .fb-submit-btn' : '.fb-submit-btn';
         
         if ( isset( $settings['submit_button_size'] ) ) {
             switch ( $settings['submit_button_size'] ) {
@@ -896,9 +916,36 @@ class Form_Builder {
         
         // Reset button styles (inherit submit button styles)
         if ( ! empty( $submit_styles ) ) {
-            $reset_selector = '.fb-reset-btn';
+            $reset_selector = ! empty( $form_id ) ? '.fb-form-' . esc_attr( $form_id ) . ' .fb-reset-btn' : '.fb-reset-btn';
             $css .= $reset_selector . ' { ' . implode( ' ', $submit_styles ) . ' background: #6c757d !important; }' . "\n";
             $css .= $reset_selector . ':hover { background: #5a6268 !important; }' . "\n";
+        }
+        
+        // Advanced settings - Field spacing
+        if ( ! empty( $settings['field_spacing'] ) ) {
+            $field_selector = ! empty( $form_id ) ? '.fb-form-' . esc_attr( $form_id ) . ' .fb-form-field' : '.fb-form-field';
+            $css .= $field_selector . ' { margin-bottom: ' . esc_attr( $settings['field_spacing'] ) . ' !important; }' . "\n";
+        }
+        
+        // Placeholder styles
+        $placeholder_styles = array();
+        if ( ! empty( $settings['placeholder_color'] ) ) {
+            $placeholder_styles[] = 'color: ' . esc_attr( $settings['placeholder_color'] ) . ' !important;';
+        }
+        
+        if ( isset( $settings['placeholder_italic'] ) && $settings['placeholder_italic'] ) {
+            $placeholder_styles[] = 'font-style: italic !important;';
+        }
+        
+        if ( ! empty( $placeholder_styles ) ) {
+            $input_selector = ! empty( $form_id ) ? '.fb-form-' . esc_attr( $form_id ) . ' .fb-field-input' : '.fb-field-input';
+            $placeholder_style_string = implode( ' ', $placeholder_styles );
+            
+            // Add placeholder styles for different browsers
+            $css .= $input_selector . ' input::placeholder, ' . $input_selector . ' textarea::placeholder { ' . $placeholder_style_string . ' }' . "\n";
+            $css .= $input_selector . ' input::-webkit-input-placeholder, ' . $input_selector . ' textarea::-webkit-input-placeholder { ' . $placeholder_style_string . ' }' . "\n";
+            $css .= $input_selector . ' input::-moz-placeholder, ' . $input_selector . ' textarea::-moz-placeholder { ' . $placeholder_style_string . ' }' . "\n";
+            $css .= $input_selector . ' input:-ms-input-placeholder, ' . $input_selector . ' textarea:-ms-input-placeholder { ' . $placeholder_style_string . ' }' . "\n";
         }
         
         return $css;
@@ -1017,6 +1064,19 @@ class Form_Builder {
             
             if ( isset( $_POST['fb_form_border_radius'] ) ) {
                 $form_settings['form_border_radius'] = sanitize_text_field( $_POST['fb_form_border_radius'] );
+            }
+            
+            // Advanced settings
+            if ( isset( $_POST['fb_field_spacing'] ) ) {
+                $form_settings['field_spacing'] = sanitize_text_field( $_POST['fb_field_spacing'] );
+            }
+            
+            if ( isset( $_POST['fb_placeholder_color'] ) ) {
+                $form_settings['placeholder_color'] = sanitize_hex_color( $_POST['fb_placeholder_color'] );
+            }
+            
+            if ( isset( $_POST['fb_placeholder_italic'] ) ) {
+                $form_settings['placeholder_italic'] = (bool) $_POST['fb_placeholder_italic'];
             }
             
             // Update form settings
