@@ -138,6 +138,33 @@
     box-shadow: 0 0 0 3px rgba(0,115,170,0.3);
 }
 
+/* Reset Button */
+.fb-reset-btn {
+    background: #6c757d;
+    color: white;
+    border: none;
+    padding: 12px 30px;
+    font-size: 16px;
+    font-weight: 600;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 2px 4px rgba(108,117,125,0.3);
+    font-family: inherit;
+    margin-left: 10px;
+}
+
+.fb-reset-btn:hover {
+    background: #5a6268;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 8px rgba(108,117,125,0.4);
+}
+
+.fb-reset-btn:focus {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(108,117,125,0.3);
+}
+
 /* Responsive Design */
 @media (max-width: 768px) {
     .form-builder-wrapper {

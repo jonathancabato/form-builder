@@ -98,6 +98,16 @@
                     this.hideFieldTypeModal();
                 }
             });
+            
+            // Form Settings handlers
+            $(document).on('change', 'input[name="fb_show_reset_button"]', (e) => {
+                const $resetButtonField = $('#fb-reset-button-text-field');
+                if ($(e.target).is(':checked')) {
+                    $resetButtonField.show();
+                } else {
+                    $resetButtonField.hide();
+                }
+            });
         }
         
         initSortable() {
