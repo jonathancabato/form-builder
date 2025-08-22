@@ -147,6 +147,7 @@
     position: relative;
     display: flex;
     flex-direction: column;
+    overflow: hidden; /* Prevent overflow during drag operations */
 }
 
 .fb-form-fields.fb-fields-empty::before {
@@ -175,8 +176,13 @@
     border: 1px solid #ddd;
     margin-bottom: 15px;
     box-shadow: 0 2px 4px rgba(0,0,0,0.05);
-    transition: all 0.3s ease;
+    transition: box-shadow 0.2s ease, border-color 0.2s ease;
     position: relative;
+}
+
+/* Disable transitions during drag for better performance */
+.fb-form-fields.sortable-hover .fb-field-card {
+    transition: none;
 }
 
 .fb-field-card:hover {
@@ -188,6 +194,12 @@
     /* transform: rotate(2deg); */
     box-shadow: 0 8px 16px rgba(0,0,0,0.2);
     border-color: #0073aa;
+    z-index: 1000;
+}
+
+.fb-field-card.fb-dragging {
+    opacity: 0.5;
+    transition: none; /* Disable transitions during drag for better performance */
 }
 
 .fb-field-card.ui-sortable-placeholder {
@@ -195,6 +207,7 @@
     background: #f0f6fc;
     visibility: visible !important;
     height: 80px;
+    opacity: 0.7;
 }
 
 .fb-field-card.fb-editing{
@@ -208,7 +221,6 @@
     padding: 12px 15px;
     background: #f8f9fa;
     border-bottom: 1px solid #e9ecef;
-    border-radius: 6px 6px 0 0;
     cursor: move;
     transition: background-color 0.2s ease;
 }

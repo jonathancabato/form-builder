@@ -106,14 +106,22 @@
                     items: '.fb-field-card',
                     handle: '.fb-field-card-header',
                     cancel: '.fb-field-actions',
+                    containment: '#fb-form-fields',
                     placeholder: 'ui-sortable-placeholder',
-                    tolerance: 'pointer',
-                    helper: 'clone',
+                    tolerance: 'intersect',
+                    helper: 'original',
+                    distance: 5,
+                    delay: 0,
+                    refreshPositions: true,
+                    forceHelperSize: true,
+                    forcePlaceholderSize: true,
                     start: (e, ui) => {
                         ui.placeholder.height(ui.item.height());
+                        ui.item.addClass('fb-dragging');
                         $('#fb-form-fields').addClass('sortable-hover');
                     },
-                    stop: () => {
+                    stop: (e, ui) => {
+                        ui.item.removeClass('fb-dragging');
                         $('#fb-form-fields').removeClass('sortable-hover');
                         this.updateFieldIndices();
                         this.updateHiddenField();
