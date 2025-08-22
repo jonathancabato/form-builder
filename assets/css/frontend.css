@@ -1,0 +1,171 @@
+/* Form Builder Frontend Styles */
+
+/* Form Container */
+.form-builder-wrapper {
+    max-width: 600px;
+    margin: 20px 0;
+}
+
+.form-builder-form {
+    background: #fff;
+    padding: 30px;
+    border-radius: 8px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    border: 1px solid #e1e1e1;
+}
+
+/* Form Fields */
+.fb-form-field {
+    margin-bottom: 20px;
+}
+
+.fb-field-label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 8px;
+    color: #333;
+    font-size: 14px;
+}
+
+.fb-required {
+    color: #dc3545;
+    font-weight: bold;
+}
+
+/* Input Styles */
+.fb-field-input input[type="text"],
+.fb-field-input input[type="email"],
+.fb-field-input input[type="number"],
+.fb-field-input input[type="password"],
+.fb-field-input input[type="date"],
+.fb-field-input input[type="time"],
+.fb-field-input textarea,
+.fb-field-input select {
+    width: 100%;
+    padding: 12px 15px;
+    border: 2px solid #e1e1e1;
+    border-radius: 4px;
+    font-size: 14px;
+    transition: border-color 0.3s ease;
+    font-family: inherit;
+    box-sizing: border-box;
+}
+
+.fb-field-input input[type="text"]:focus,
+.fb-field-input input[type="email"]:focus,
+.fb-field-input input[type="number"]:focus,
+.fb-field-input input[type="password"]:focus,
+.fb-field-input input[type="date"]:focus,
+.fb-field-input input[type="time"]:focus,
+.fb-field-input textarea:focus,
+.fb-field-input select:focus {
+    outline: none;
+    border-color: #0073aa;
+    box-shadow: 0 0 0 3px rgba(0,115,170,0.1);
+}
+
+/* Textarea specific styles */
+.fb-field-input textarea {
+    resize: vertical;
+    min-height: 100px;
+    line-height: 1.5;
+}
+
+/* Radio and Checkbox Groups */
+.fb-radio-group,
+.fb-checkbox-group {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.fb-radio-option,
+.fb-checkbox-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    padding: 8px 12px;
+    border-radius: 4px;
+    transition: background-color 0.2s ease;
+    font-size: 14px;
+}
+
+.fb-radio-option:hover,
+.fb-checkbox-option:hover {
+    background-color: #f8f9fa;
+}
+
+.fb-radio-option input,
+.fb-checkbox-option input {
+    margin: 0;
+    width: auto;
+}
+
+.fb-radio-option span,
+.fb-checkbox-option span {
+    color: #333;
+}
+
+/* Submit Button */
+.fb-form-submit {
+    margin-top: 30px;
+    text-align: center;
+}
+
+.fb-submit-btn {
+    background: linear-gradient(135deg, #0073aa 0%, #005a87 100%);
+    color: white;
+    border: none;
+    padding: 12px 30px;
+    font-size: 16px;
+    font-weight: 600;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 2px 4px rgba(0,115,170,0.3);
+    font-family: inherit;
+}
+
+.fb-submit-btn:hover {
+    background: linear-gradient(135deg, #005a87 0%, #004666 100%);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 8px rgba(0,115,170,0.4);
+}
+
+.fb-submit-btn:focus {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(0,115,170,0.3);
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .form-builder-wrapper {
+        margin: 15px 0;
+    }
+    
+    .form-builder-form {
+        padding: 20px;
+    }
+    
+    .fb-radio-group,
+    .fb-checkbox-group {
+        gap: 8px;
+    }
+    
+    .fb-field-input input[type="text"],
+    .fb-field-input select {
+        padding: 10px 12px;
+    }
+}
+
+@media (max-width: 480px) {
+    .form-builder-form {
+        padding: 15px;
+    }
+    
+    .fb-submit-btn {
+        width: 100%;
+        padding: 14px 20px;
+    }
+}

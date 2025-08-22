@@ -1,0 +1,485 @@
+(function($){
+    'use strict';
+    
+    // Form Builder Admin Class
+    class FormBuilderAdmin {
+        constructor() {
+            this.formFields = [];
+            this.fieldIndex = 0;
+            this.init();
+        }
+        
+        init() {
+            $(document).ready(() => {
+                this.bindEvents();
+                this.initSortable();
+                this.loadExistingFields();
+                this.updateEmptyState();
+            });
+        }
+        
+        bindEvents() {
+            // Add field button
+            $(document).on('click', '#fb-add-field-btn', (e) => {
+                e.preventDefault();
+                this.showFieldTypeModal();
+            });
+            
+            // Modal close
+            $(document).on('click', '.fb-modal-close, .fb-modal', (e) => {
+                if (e.target === e.currentTarget) {
+                    this.hideFieldTypeModal();
+                }
+            });
+            
+            // Field type selection
+            $(document).on('click', '.fb-field-type', (e) => {
+                e.preventDefault();
+                const fieldType = $(e.currentTarget).data('type');
+                this.addField(fieldType);
+                this.hideFieldTypeModal();
+            });
+            
+            // Field actions
+            $(document).on('click', '.fb-field-edit', (e) => {
+                e.preventDefault();
+                this.editField($(e.currentTarget).closest('.fb-field-card'));
+            });
+            
+            $(document).on('click', '.fb-field-delete', (e) => {
+                e.preventDefault();
+                this.deleteField($(e.currentTarget).closest('.fb-field-card'));
+            });
+            
+            // Field settings actions
+            $(document).on('click', '.fb-save-field', (e) => {
+                e.preventDefault();
+                this.saveField($(e.currentTarget).closest('.fb-field-card'));
+            });
+            
+            $(document).on('click', '.fb-cancel-field', (e) => {
+                e.preventDefault();
+                this.cancelEditField($(e.currentTarget).closest('.fb-field-card'));
+            });
+            
+            // Add/Remove options
+            $(document).on('click', '.fb-add-option', (e) => {
+                e.preventDefault();
+                this.addOption($(e.currentTarget).closest('.fb-field-options'));
+            });
+            
+            $(document).on('click', '.fb-remove-option', (e) => {
+                e.preventDefault();
+                $(e.currentTarget).closest('.fb-option-row').remove();
+            });
+            
+            // Auto-save on form submit
+            $('form#post').on('submit', () => {
+                this.updateHiddenField();
+            });
+            
+            // ESC key to close modal
+            $(document).on('keydown', (e) => {
+                if (e.keyCode === 27) {
+                    this.hideFieldTypeModal();
+                }
+            });
+        }
+        
+        initSortable() {
+            if ($.fn.sortable) {
+                $('#fb-form-fields').sortable({
+                    items: '.fb-field-card',
+                    handle: '.fb-field-drag-handle',
+                    placeholder: 'ui-sortable-placeholder',
+                    tolerance: 'pointer',
+                    helper: 'clone',
+                    start: (e, ui) => {
+                        ui.placeholder.height(ui.item.height());
+                        $('#fb-form-fields').addClass('sortable-hover');
+                    },
+                    stop: () => {
+                        $('#fb-form-fields').removeClass('sortable-hover');
+                        this.updateFieldIndices();
+                        this.updateHiddenField();
+                        this.updateEmptyState();
+                    }
+                });
+            }
+        }
+        
+        showFieldTypeModal() {
+            $('#fb-field-types-modal').fadeIn(300);
+        }
+        
+        hideFieldTypeModal() {
+            $('#fb-field-types-modal').fadeOut(300);
+        }
+        
+        addField(fieldType) {
+            const defaultFields = {
+                textbox: {
+                    type: 'textbox',
+                    label: 'Text Input',
+                    placeholder: 'Enter text here',
+                    default_value: '',
+                    required: false,
+                    options: []
+                },
+                email: {
+                    type: 'email',
+                    label: 'Email Address',
+                    placeholder: 'Enter your email',
+                    default_value: '',
+                    required: false,
+                    options: []
+                },
+                number: {
+                    type: 'number',
+                    label: 'Number',
+                    placeholder: 'Enter a number',
+                    default_value: '',
+                    required: false,
+                    options: []
+                },
+                password: {
+                    type: 'password',
+                    label: 'Password',
+                    placeholder: 'Enter password',
+                    default_value: '',
+                    required: false,
+                    options: []
+                },
+                textarea: {
+                    type: 'textarea',
+                    label: 'Message',
+                    placeholder: 'Enter your message here',
+                    default_value: '',
+                    required: false,
+                    options: []
+                },
+                date: {
+                    type: 'date',
+                    label: 'Date',
+                    placeholder: '',
+                    default_value: '',
+                    required: false,
+                    options: []
+                },
+                time: {
+                    type: 'time',
+                    label: 'Time',
+                    placeholder: '',
+                    default_value: '',
+                    required: false,
+                    options: []
+                },
+                selectbox: {
+                    type: 'selectbox',
+                    label: 'Select Option',
+                    placeholder: 'Choose an option',
+                    default_value: '',
+                    required: false,
+                    options: ['Option 1', 'Option 2', 'Option 3']
+                },
+                radio: {
+                    type: 'radio',
+                    label: 'Choose One',
+                    placeholder: '',
+                    default_value: '',
+                    required: false,
+                    options: ['Option 1', 'Option 2', 'Option 3']
+                },
+                checkbox: {
+                    type: 'checkbox',
+                    label: 'Select Multiple',
+                    placeholder: '',
+                    default_value: '',
+                    required: false,
+                    options: ['Option 1', 'Option 2', 'Option 3']
+                }
+            };
+            
+            const field = defaultFields[fieldType] || defaultFields.textbox;
+            const fieldHtml = this.generateFieldCard(field, this.fieldIndex);
+            
+            $('#fb-form-fields').append(fieldHtml);
+            
+            // Auto-edit new field
+            const newField = $('#fb-form-fields .fb-field-card').last();
+            this.editField(newField);
+            
+            this.fieldIndex++;
+            this.updateHiddenField();
+            this.updateEmptyState();
+        }
+        
+        generateFieldCard(field, index) {
+            const fieldTypeLabels = {
+                textbox: 'Text Input',
+                email: 'Email',
+                number: 'Number',
+                password: 'Password',
+                textarea: 'Textarea',
+                date: 'Date',
+                time: 'Time',
+                selectbox: 'Select Dropdown',
+                radio: 'Radio Buttons',
+                checkbox: 'Checkboxes'
+            };
+            
+            const hasOptions = ['selectbox', 'radio', 'checkbox'].includes(field.type);
+            const optionsHtml = hasOptions ? this.generateOptionsHtml(field.options) : '';
+            const optionsRow = hasOptions ? `
+                <tr>
+                    <td><label>Options:</label></td>
+                    <td>
+                        <div class="fb-field-options">
+                            ${optionsHtml}
+                            <button type="button" class="fb-add-option button button-small">
+                                Add Option
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            ` : '';
+            
+            return `
+                <div class="fb-field-card" data-index="${index}">
+                    <div class="fb-field-card-header">
+                        <div class="fb-field-drag-handle">
+                            <span class="dashicons dashicons-move"></span>
+                        </div>
+                        <div class="fb-field-type-label">
+                            ${fieldTypeLabels[field.type] || field.type}
+                        </div>
+                        <div class="fb-field-actions">
+                            <button type="button" class="fb-field-edit" title="Edit Field">
+                                <span class="dashicons dashicons-edit"></span>
+                            </button>
+                            <button type="button" class="fb-field-delete" title="Delete Field">
+                                <span class="dashicons dashicons-trash"></span>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="fb-field-card-body">
+                        <div class="fb-field-preview">
+                            <strong>${field.label || 'Untitled Field'}</strong>
+                            ${field.required ? '<span class="fb-required-indicator">*</span>' : ''}
+                        </div>
+                        
+                        <div class="fb-field-settings" style="display: none;">
+                            <table class="fb-field-settings-table">
+                                <tr>
+                                    <td><label>Label:</label></td>
+                                    <td><input type="text" class="fb-field-label" value="${this.escapeHtml(field.label)}" /></td>
+                                </tr>
+                                <tr>
+                                    <td><label>Placeholder:</label></td>
+                                    <td><input type="text" class="fb-field-placeholder" value="${this.escapeHtml(field.placeholder)}" /></td>
+                                </tr>
+                                <tr>
+                                    <td><label>Default Value:</label></td>
+                                    <td><input type="text" class="fb-field-default-value" value="${this.escapeHtml(field.default_value)}" /></td>
+                                </tr>
+                                <tr>
+                                    <td><label>Required:</label></td>
+                                    <td>
+                                        <label class="fb-toggle">
+                                            <input type="checkbox" class="fb-field-required" ${field.required ? 'checked' : ''} />
+                                            <span class="fb-toggle-slider"></span>
+                                        </label>
+                                    </td>
+                                </tr>
+                                ${optionsRow}
+                            </table>
+                            
+                            <div class="fb-field-settings-actions">
+                                <button type="button" class="fb-save-field button button-primary">Save</button>
+                                <button type="button" class="fb-cancel-field button">Cancel</button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <script type="application/json" class="fb-field-data">${JSON.stringify(field)}</script>
+                </div>
+            `;
+        }
+        
+        generateOptionsHtml(options) {
+            if (!Array.isArray(options)) return '';
+            
+            return options.map(option => `
+                <div class="fb-option-row">
+                    <input type="text" class="fb-option-value" value="${this.escapeHtml(option)}" placeholder="Option text" />
+                    <button type="button" class="fb-remove-option">
+                        <span class="dashicons dashicons-no-alt"></span>
+                    </button>
+                </div>
+            `).join('');
+        }
+        
+        editField($fieldCard) {
+            // Hide preview, show settings
+            $fieldCard.find('.fb-field-preview').hide();
+            $fieldCard.find('.fb-field-settings').show();
+            
+            // Focus on label field
+            setTimeout(() => {
+                $fieldCard.find('.fb-field-label').focus().select();
+            }, 100);
+        }
+        
+        saveField($fieldCard) {
+            const fieldData = this.getFieldDataFromCard($fieldCard);
+            
+            // Update preview
+            const requiredIndicator = fieldData.required ? '<span class="fb-required-indicator">*</span>' : '';
+            $fieldCard.find('.fb-field-preview').html(
+                `<strong>${fieldData.label || 'Untitled Field'}</strong>${requiredIndicator}`
+            );
+            
+            // Update JSON data
+            $fieldCard.find('.fb-field-data').text(JSON.stringify(fieldData));
+            
+            // Hide settings, show preview
+            $fieldCard.find('.fb-field-settings').hide();
+            $fieldCard.find('.fb-field-preview').show();
+            
+            this.updateHiddenField();
+        }
+        
+        cancelEditField($fieldCard) {
+            // Restore original data
+            const originalData = JSON.parse($fieldCard.find('.fb-field-data').text());
+            this.populateFieldSettings($fieldCard, originalData);
+            
+            // Hide settings, show preview
+            $fieldCard.find('.fb-field-settings').hide();
+            $fieldCard.find('.fb-field-preview').show();
+        }
+        
+        deleteField($fieldCard) {
+            if (confirm('Are you sure you want to delete this field?')) {
+                $fieldCard.remove();
+                this.updateFieldIndices();
+                this.updateHiddenField();
+                this.updateEmptyState();
+            }
+        }
+        
+        addOption($optionsContainer) {
+            const optionHtml = `
+                <div class="fb-option-row">
+                    <input type="text" class="fb-option-value" value="" placeholder="Option text" />
+                    <button type="button" class="fb-remove-option">
+                        <span class="dashicons dashicons-no-alt"></span>
+                    </button>
+                </div>
+            `;
+            
+            $optionsContainer.find('.fb-add-option').before(optionHtml);
+            
+            // Focus on new option input
+            $optionsContainer.find('.fb-option-value').last().focus();
+        }
+        
+        getFieldDataFromCard($fieldCard) {
+            const originalData = JSON.parse($fieldCard.find('.fb-field-data').text());
+            
+            const fieldData = {
+                type: originalData.type,
+                label: $fieldCard.find('.fb-field-label').val(),
+                placeholder: $fieldCard.find('.fb-field-placeholder').val(),
+                default_value: $fieldCard.find('.fb-field-default-value').val(),
+                required: $fieldCard.find('.fb-field-required').is(':checked'),
+                options: []
+            };
+            
+            // Get options for select, radio, and checkbox fields
+            $fieldCard.find('.fb-option-value').each(function() {
+                const value = $(this).val().trim();
+                if (value) {
+                    fieldData.options.push(value);
+                }
+            });
+            
+            return fieldData;
+        }
+        
+        populateFieldSettings($fieldCard, fieldData) {
+            $fieldCard.find('.fb-field-label').val(fieldData.label || '');
+            $fieldCard.find('.fb-field-placeholder').val(fieldData.placeholder || '');
+            $fieldCard.find('.fb-field-default-value').val(fieldData.default_value || '');
+            $fieldCard.find('.fb-field-required').prop('checked', fieldData.required || false);
+            
+            // Populate options
+            const $optionsContainer = $fieldCard.find('.fb-field-options');
+            if ($optionsContainer.length && fieldData.options) {
+                $optionsContainer.find('.fb-option-row').remove();
+                const optionsHtml = this.generateOptionsHtml(fieldData.options);
+                $optionsContainer.find('.fb-add-option').before(optionsHtml);
+            }
+        }
+        
+        updateFieldIndices() {
+            $('#fb-form-fields .fb-field-card').each(function(index) {
+                $(this).attr('data-index', index);
+            });
+        }
+        
+        updateHiddenField() {
+            const formFields = [];
+            
+            $('#fb-form-fields .fb-field-card').each(function() {
+                const fieldData = JSON.parse($(this).find('.fb-field-data').text());
+                formFields.push(fieldData);
+            });
+            
+            $('#fb-form-fields-data').val(JSON.stringify(formFields));
+        }
+        
+        loadExistingFields() {
+            try {
+                const existingData = $('#fb-form-fields-data').val();
+                if (existingData) {
+                    const fields = JSON.parse(existingData);
+                    if (Array.isArray(fields)) {
+                        this.fieldIndex = fields.length;
+                    }
+                }
+            } catch (e) {
+                console.warn('Error loading existing fields:', e);
+            }
+        }
+        
+        updateEmptyState() {
+            const $fieldsContainer = $('#fb-form-fields');
+            const hasFields = $fieldsContainer.find('.fb-field-card').length > 0;
+            
+            // Debug logging
+            console.log('updateEmptyState: hasFields =', hasFields);
+            console.log('updateEmptyState: field count =', $fieldsContainer.find('.fb-field-card').length);
+            
+            // Show/hide the instruction message based on whether fields exist
+            if (hasFields) {
+                $fieldsContainer.removeClass('fb-fields-empty');
+                console.log('updateEmptyState: removed fb-fields-empty class');
+            } else {
+                $fieldsContainer.addClass('fb-fields-empty');
+                console.log('updateEmptyState: added fb-fields-empty class');
+            }
+        }
+        
+        escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    }
+    
+    // Initialize Form Builder Admin
+    new FormBuilderAdmin();
+    
+})(jQuery);

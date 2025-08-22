@@ -1,0 +1,569 @@
+/* Form Builder admin styles */
+.form-builder-wrapper { 
+    margin: 1rem 0; 
+}
+.form-builder-form { 
+    border: 1px dashed #ccc; 
+    padding: 1rem; 
+}
+
+/* Frontend Form Styles */
+.form-builder-wrapper {
+    max-width: 600px;
+    margin: 20px 0;
+}
+
+.form-builder-form {
+    background: #fff;
+    padding: 30px;
+    border-radius: 8px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    border: 1px solid #e1e1e1;
+}
+
+.fb-form-field {
+    margin-bottom: 20px;
+}
+
+.fb-field-label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 8px;
+    color: #333;
+}
+
+.fb-required {
+    color: #dc3545;
+    font-weight: bold;
+}
+
+.fb-field-input input[type="text"],
+.fb-field-input input[type="email"],
+.fb-field-input input[type="number"],
+.fb-field-input input[type="password"],
+.fb-field-input input[type="date"],
+.fb-field-input input[type="time"],
+.fb-field-input textarea,
+.fb-field-input select {
+    width: 100%;
+    padding: 12px 15px;
+    border: 2px solid #e1e1e1;
+    border-radius: 4px;
+    font-size: 14px;
+    transition: border-color 0.3s ease;
+}
+
+.fb-field-input input[type="text"]:focus,
+.fb-field-input input[type="email"]:focus,
+.fb-field-input input[type="number"]:focus,
+.fb-field-input input[type="password"]:focus,
+.fb-field-input input[type="date"]:focus,
+.fb-field-input input[type="time"]:focus,
+.fb-field-input textarea:focus,
+.fb-field-input select:focus {
+    outline: none;
+    border-color: #0073aa;
+    box-shadow: 0 0 0 3px rgba(0,115,170,0.1);
+}
+
+/* Textarea specific styles */
+.fb-field-input textarea {
+    resize: vertical;
+    min-height: 100px;
+    line-height: 1.5;
+    font-family: inherit;
+}
+
+.fb-radio-group,
+.fb-checkbox-group {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.fb-radio-option,
+.fb-checkbox-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    padding: 8px 12px;
+    border-radius: 4px;
+    transition: background-color 0.2s ease;
+}
+
+.fb-radio-option:hover,
+.fb-checkbox-option:hover {
+    background-color: #f8f9fa;
+}
+
+.fb-radio-option input,
+.fb-checkbox-option input {
+    margin: 0;
+}
+
+.fb-form-submit {
+    margin-top: 30px;
+    text-align: center;
+}
+
+.fb-submit-btn {
+    background: linear-gradient(135deg, #0073aa 0%, #005a87 100%);
+    color: white;
+    border: none;
+    padding: 12px 30px;
+    font-size: 16px;
+    font-weight: 600;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 2px 4px rgba(0,115,170,0.3);
+}
+
+.fb-submit-btn:hover {
+    background: linear-gradient(135deg, #005a87 0%, #004666 100%);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 8px rgba(0,115,170,0.4);
+}
+
+/* Form Builder Meta Box Styles */
+#fb-form-builder-container {
+    /* background: #f9f9f9;
+    padding: 20px;
+    border-radius: 8px;
+    border: 1px solid #e1e1e1; */
+    padding: 10px;
+}
+
+/* Form Fields Container */
+.fb-form-fields {
+    min-height: 120px;
+    background: #fff;
+    border: 2px dashed #ddd;
+    border-radius: 6px;
+    padding: 15px;
+    margin-bottom: 20px;
+    transition: border-color 0.3s ease;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+}
+
+.fb-form-fields.fb-fields-empty::before {
+    content: "To start building your form, click the 'Add Form Field' button below";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+    color: #666;
+    font-size: 17px;
+    font-style: italic;
+    width: 80%;
+    line-height: 1.4;
+    pointer-events: none;
+}
+
+.fb-form-fields.sortable-hover {
+    border-color: #0073aa;
+    background-color: #f8f9fa;
+}
+
+/* Field Card Styles */
+.fb-field-card {
+    background: #fff;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    margin-bottom: 15px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    transition: all 0.3s ease;
+    position: relative;
+}
+
+.fb-field-card:hover {
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    border-color: #0073aa;
+}
+
+.fb-field-card.ui-sortable-helper {
+    transform: rotate(2deg);
+    box-shadow: 0 8px 16px rgba(0,0,0,0.2);
+    border-color: #0073aa;
+}
+
+.fb-field-card.ui-sortable-placeholder {
+    border: 2px dashed #0073aa;
+    background: #f0f6fc;
+    visibility: visible !important;
+    height: 80px;
+}
+
+/* Field Card Header */
+.fb-field-card-header {
+    display: flex;
+    align-items: center;
+    padding: 7px 10px;
+    background: #f8f9fa;
+    border-bottom: 1px solid #e9ecef;
+    border-radius: 6px 6px 0 0;
+}
+
+.fb-field-drag-handle {
+    cursor: move;
+    color: #666;
+    margin-right: 10px;
+    padding: 4px;
+}
+
+.fb-field-drag-handle:hover {
+    color: #0073aa;
+}
+
+.fb-field-type-label {
+    font-weight: 600;
+    color: #333;
+    flex-grow: 1;
+}
+
+.fb-field-actions {
+    display: flex;
+    gap: 5px;
+}
+
+.fb-field-actions button {
+    background: none;
+    border: none;
+    padding: 6px;
+    border-radius: 3px;
+    cursor: pointer;
+    color: #666;
+    transition: all 0.2s ease;
+}
+
+.fb-field-actions button:hover {
+    background: #e9ecef;
+    color: #0073aa;
+}
+
+.fb-field-delete:hover {
+    color: #dc3545 !important;
+}
+
+/* Field Card Body */
+.fb-field-card-body {
+    padding: 25px;
+}
+
+.fb-field-preview {
+    font-size: 14px;
+    color: #333;
+}
+
+.fb-required-indicator {
+    color: #dc3545;
+    font-weight: bold;
+    margin-left: 4px;
+}
+
+/* Field Settings */
+/* .fb-field-settings - reserved for future field configuration options */
+
+.fb-field-settings-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0 8px;
+}
+
+.fb-field-settings-table td {
+    padding: 6px 12px 6px 0;
+    vertical-align: top;
+}
+
+.fb-field-settings-table td:first-child {
+    width: 120px;
+    font-weight: 500;
+    color: #555;
+}
+
+.fb-field-settings-table input[type="text"] {
+    width: 100%;
+    padding: 5px 12px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    transition: border-color 0.2s ease;
+}
+
+.fb-field-settings-table input[type="text"]:focus {
+    border-color: #0073aa;
+    outline: none;
+    box-shadow: 0 0 0 1px #0073aa;
+}
+
+/* Toggle Switch */
+.fb-toggle {
+    position: relative;
+    display: inline-block;
+    width: 50px;
+    height: 24px;
+}
+
+.fb-toggle input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.fb-toggle-slider {
+    position: absolute;
+    cursor: pointer;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: #ccc;
+    transition: .4s;
+    border-radius: 24px;
+}
+
+.fb-toggle-slider:before {
+    position: absolute;
+    content: "";
+    height: 18px;
+    width: 18px;
+    left: 3px;
+    bottom: 3px;
+    background-color: white;
+    transition: .4s;
+    border-radius: 50%;
+}
+
+input:checked + .fb-toggle-slider {
+    background-color: #0073aa;
+}
+
+input:checked + .fb-toggle-slider:before {
+    transform: translateX(26px);
+}
+
+/* Options Management */
+.fb-field-options {
+    max-width: 400px;
+}
+
+.fb-option-row {
+    display: flex;
+    align-items: center;
+    margin-bottom: 8px;
+    gap: 8px;
+}
+
+.fb-option-value {
+    flex: 1;
+    padding: 6px 10px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+}
+
+.fb-remove-option {
+    background: #dc3545;
+    border: none;
+    color: white;
+    width: 28px;
+    height: 28px;
+    border-radius: 4px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.2s ease;
+}
+
+.fb-remove-option:hover {
+    background: #c82333;
+}
+
+.fb-add-option {
+    margin-top: 8px;
+}
+
+/* Field Settings Actions */
+.fb-field-settings-actions {
+    margin-top: 20px;
+    padding-top: 20px;
+    border-top: 1px solid #e9ecef;
+    display: flex;
+    gap: 5px;
+}
+
+/* Add Field Button */
+.fb-add-field-container {
+    text-align: center;
+}
+
+#fb-add-field-btn {
+    width: 100%;
+    padding: 8px 0px;
+    font-size: 16px;
+    border-radius: 6px;
+    transition: all 0.2s ease;
+    /* background: linear-gradient(135deg, #0073aa 0%, #005a87 100%); */
+    border: none;
+    color: white;
+    /* box-shadow: 0 2px 4px rgba(0,115,170,0.3); */
+}
+
+#fb-add-field-btn:hover {
+    /* background: linear-gradient(135deg, #005a87 0%, #004666 100%); */
+    box-shadow: 0 4px 8px rgba(0,115,170,0.4);
+    transform: translateY(-1px);
+}
+
+#fb-add-field-btn .dashicons {
+    margin-right: 8px;
+    vertical-align: middle;
+}
+
+/* Modal Styles */
+.fb-modal {
+    position: fixed;
+    z-index: 100000;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0,0,0,0.5);
+    backdrop-filter: blur(3px);
+}
+
+.fb-modal-content {
+    background-color: #fff;
+    margin: 5% auto;
+    border-radius: 8px;
+    width: 90%;
+    max-width: 600px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+    overflow: hidden;
+    animation: modalFadeIn 0.3s ease;
+}
+
+@keyframes modalFadeIn {
+    from { opacity: 0; transform: scale(0.9); }
+    to { opacity: 1; transform: scale(1); }
+}
+
+.fb-modal-header {
+    background: linear-gradient(135deg, #0073aa 0%, #005a87 100%);
+    color: white;
+    padding: 15px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.fb-modal-header h3 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+    color: #FFFFFF;
+}
+
+.fb-modal-close {
+    background: none;
+    border: none;
+    color: white;
+    font-size: 24px;
+    cursor: pointer;
+    padding: 0;
+    width: 30px;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    transition: background-color 0.2s ease;
+}
+
+.fb-modal-close:hover {
+    background-color: rgba(255,255,255,0.2);
+}
+
+.fb-modal-body {
+    padding: 30px;
+}
+
+/* Field Types Grid */
+.fb-field-types {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 15px;
+}
+
+.fb-field-type {
+    border: 2px solid #e9ecef;
+    border-radius: 8px;
+    padding: 10px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #fff;
+}
+
+.fb-field-type:hover {
+    border-color: #0073aa;
+    background: #f8f9fa;
+    /* transform: translateY(-2px); */
+    box-shadow: 0 4px 12px rgba(0,115,170,0.15);
+}
+
+.fb-field-type-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #0073aa 0%, #005a87 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 20px;
+    flex-shrink: 0;
+}
+
+.fb-field-type-info h4 {
+    margin: 0px;
+    font-size: 14px;
+    color: #333;
+}
+
+.fb-field-type-info p {
+    margin: 0;
+    color: #666;
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .fb-modal-content {
+        margin: 10% auto;
+        width: 95%;
+    }
+    
+    .fb-field-types {
+        grid-template-columns: 1fr;
+    }
+    
+    .fb-field-settings-table td:first-child {
+        width: 100px;
+    }
+    
+    .fb-radio-group,
+    .fb-checkbox-group {
+        gap: 8px;
+    }
+    
+    .form-builder-form {
+        padding: 20px;
+    }
+}
