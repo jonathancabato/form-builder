@@ -107,6 +107,13 @@
     color: #333;
 }
 
+/* Submit Button Group */
+.fb-form-submit.full-width{
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
 /* Submit Button */
 .fb-form-submit {
     margin-top: 30px;
@@ -125,6 +132,7 @@
     transition: all 0.3s ease;
     box-shadow: 0 2px 4px rgba(0,115,170,0.3);
     font-family: inherit;
+    line-height: 1em
 }
 
 .fb-submit-btn:hover {
@@ -151,7 +159,7 @@
     transition: all 0.3s ease;
     box-shadow: 0 2px 4px rgba(108,117,125,0.3);
     font-family: inherit;
-    margin-left: 10px;
+    line-height: 1em
 }
 
 .fb-reset-btn:hover {
