@@ -36,6 +36,7 @@ class Form_Builder {
         // If an fb_form post exists for this ID, render the actual form
         $post_title = '';
         $form_fields = array();
+        $form_settings = array();
         
         if ( is_numeric( $id ) ) {
             $post_obj = get_post( (int) $id );
@@ -45,22 +46,51 @@ class Form_Builder {
                 if ( ! is_array( $form_fields ) ) {
                     $form_fields = array();
                 }
+                
+                $form_settings = get_post_meta( $post_obj->ID, '_fb_form_settings', true );
+                if ( ! is_array( $form_settings ) ) {
+                    $form_settings = array();
+                }
             }
         }
 
+        // Generate custom styles
+        $custom_styles = $this->generate_custom_form_styles( $form_settings, $id );
+        $submit_button_text = isset( $form_settings['submit_button_text'] ) ? $form_settings['submit_button_text'] : __( 'Submit', 'form-builder' );
+        $show_reset_button = isset( $form_settings['show_reset_button'] ) ? $form_settings['show_reset_button'] : false;
+        $reset_button_text = isset( $form_settings['reset_button_text'] ) ? $form_settings['reset_button_text'] : __( 'Reset', 'form-builder' );
+        
+        // Determine submit button container classes
+        $submit_button_size = isset( $form_settings['submit_button_size'] ) ? $form_settings['submit_button_size'] : 'medium';
+        $submit_container_classes = array( 'fb-form-submit' );
+        if ( $submit_button_size === 'full-width' ) {
+            $submit_container_classes[] = 'full-width';
+        }
+        $submit_container_class = implode( ' ', $submit_container_classes );
+
         ob_start();
         ?>
+        <?php if ( ! empty( $custom_styles ) ) : ?>
+        <style type="text/css">
+            <?php echo $custom_styles; ?>
+        </style>
+        <?php endif; ?>
         <div class="form-builder-wrapper" data-form-id="<?php echo esc_attr( $id ); ?>">
-            <form class="form-builder-form" method="post" action="">
+            <form class="form-builder-form fb-form-<?php echo esc_attr( $id ); ?>" method="post" action="">
                 <?php if ( ! empty( $form_fields ) ) : ?>
                     <?php foreach ( $form_fields as $index => $field ) : ?>
                         <?php echo $this->render_form_field( $field, $index ); ?>
                     <?php endforeach; ?>
                     
-                    <div class="fb-form-submit">
+                    <div class="<?php echo esc_attr( $submit_container_class ); ?>">
                         <button type="submit" class="fb-submit-btn">
-                            <?php esc_html_e( 'Submit', 'form-builder' ); ?>
+                            <?php echo esc_html( $submit_button_text ); ?>
                         </button>
+                        <?php if ( $show_reset_button ) : ?>
+                        <button type="reset" class="fb-reset-btn">
+                            <?php echo esc_html( $reset_button_text ); ?>
+                        </button>
+                        <?php endif; ?>
                     </div>
                 <?php else : ?>
                     <p>
@@ -310,6 +340,16 @@ class Form_Builder {
             'high'
         );
         
+        // Form Settings meta box
+        add_meta_box(
+            'fb_form_settings',
+            __( 'Form Settings', 'form-builder' ),
+            array( $this, 'render_form_settings_meta_box' ),
+            'fb_form',
+            'side',
+            'default'
+        );
+        
         // Form Builder meta box
         add_meta_box(
             'fb_form_builder',
@@ -328,6 +368,234 @@ class Form_Builder {
             <input type="text" readonly style="width:100%;" onfocus="this.select();" value="<?php echo esc_attr( $shortcode ); ?>" />
         </p>
         <p class="description"><?php esc_html_e( 'Copy this shortcode and paste it into any post or page to render this form.', 'form-builder' ); ?></p>
+        <?php
+    }
+
+    /**
+     * Render the Form Settings meta box.
+     */
+    public function render_form_settings_meta_box( $post ) {
+        // Add nonce for security
+        wp_nonce_field( 'fb_save_form_settings', 'fb_form_settings_nonce' );
+        
+        // Get existing form settings
+        $form_settings = get_post_meta( $post->ID, '_fb_form_settings', true );
+        if ( ! is_array( $form_settings ) ) {
+            $form_settings = array();
+        }
+        
+        // Default settings that inherit current CSS
+        $defaults = array(
+            'enable_custom_styles' => true,
+            'submit_button_size' => 'medium',
+            'submit_button_text' => __( 'Submit', 'form-builder' ),
+            'submit_button_custom_width' => '',
+            'submit_button_custom_height' => '',
+            'show_reset_button' => false,
+            'reset_button_text' => __( 'Reset', 'form-builder' ),
+            'form_padding' => '',
+            'form_margin' => '',
+            'form_border_style' => '',
+            'form_border_color' => '',
+            'form_border_width' => '',
+            'form_border_radius' => '',
+            'form_box_shadow' => true,
+            'form_box_shadow_horizontal' => '0',
+            'form_box_shadow_vertical' => '4',
+            'form_box_shadow_blur' => '8',
+            'form_box_shadow_spread' => '0',
+            'form_box_shadow_color' => '#000000',
+            'form_box_shadow_opacity' => '0.1',
+            'form_background_color' => '#FFFFFF',
+            'field_spacing' => '',
+            'placeholder_color' => '',
+            'placeholder_italic' => false
+        );
+        
+        $settings = wp_parse_args( $form_settings, $defaults );
+        ?>
+        <div id="fb-form-settings-container">
+            <div class="fb-settings-section">
+                <p>
+                    <label>
+                        <input type="checkbox" name="fb_enable_custom_styles" value="1" <?php checked( $settings['enable_custom_styles'] ); ?> />
+                        <?php esc_html_e( 'Enable Custom Form Styling', 'form-builder' ); ?>
+                    </label>
+                    <small style="display: block; color: #666; margin-top: 4px;">
+                        <?php esc_html_e( 'Disable if you prefer to write your own CSS without inline styles.', 'form-builder' ); ?>
+                    </small>
+                </p>
+                
+
+            </div>
+            
+            <div id="fb-form-settings-panels" class="<?php echo $settings['enable_custom_styles'] ? '' : 'fb-form-settings-panels-disabled'; ?>" style="<?php echo $settings['enable_custom_styles'] ? '' : 'display:none;'; ?>">
+            <div class="fb-settings-section">
+                <h4><?php esc_html_e( 'Submit Button', 'form-builder' ); ?></h4>
+                
+                <p>
+                    <label for="fb-submit-button-text"><?php esc_html_e( 'Button Text:', 'form-builder' ); ?></label>
+                    <input type="text" id="fb-submit-button-text" name="fb_submit_button_text" value="<?php echo esc_attr( $settings['submit_button_text'] ); ?>" style="width: 100%;" />
+                </p>
+                
+                <p>
+                    <label for="fb-submit-button-size"><?php esc_html_e( 'Button Size:', 'form-builder' ); ?></label>
+                    <select id="fb-submit-button-size" name="fb_submit_button_size" style="width: 100%;">
+                        <option value="small" <?php selected( $settings['submit_button_size'], 'small' ); ?>><?php esc_html_e( 'Small', 'form-builder' ); ?></option>
+                        <option value="medium" <?php selected( $settings['submit_button_size'], 'medium' ); ?>><?php esc_html_e( 'Medium', 'form-builder' ); ?></option>
+                        <option value="large" <?php selected( $settings['submit_button_size'], 'large' ); ?>><?php esc_html_e( 'Large', 'form-builder' ); ?></option>
+                        <option value="full-width" <?php selected( $settings['submit_button_size'], 'full-width' ); ?>><?php esc_html_e( 'Full Width', 'form-builder' ); ?></option>
+                        <option value="custom" <?php selected( $settings['submit_button_size'], 'custom' ); ?>><?php esc_html_e( 'Custom', 'form-builder' ); ?></option>
+                    </select>
+                </p>
+                
+                <div id="fb-custom-button-size-fields" style="<?php echo $settings['submit_button_size'] === 'custom' ? '' : 'display:none;'; ?>">
+                    <p>
+                        <label for="fb-submit-button-custom-width"><?php esc_html_e( 'Custom Width (px):', 'form-builder' ); ?></label>
+                        <input type="text" id="fb-submit-button-custom-width" name="fb_submit_button_custom_width" value="<?php echo esc_attr( $settings['submit_button_custom_width'] ); ?>" placeholder="e.g. 200" style="width: 100%;" />
+                    </p>
+                    <p>
+                        <label for="fb-submit-button-custom-height"><?php esc_html_e( 'Custom Height (px):', 'form-builder' ); ?></label>
+                        <input type="text" id="fb-submit-button-custom-height" name="fb_submit_button_custom_height" value="<?php echo esc_attr( $settings['submit_button_custom_height'] ); ?>" placeholder="e.g. 50" style="width: 100%;" />
+                    </p>
+                </div>
+                
+                <p>
+                    <label>
+                        <input type="checkbox" name="fb_show_reset_button" value="1" <?php checked( $settings['show_reset_button'] ); ?> />
+                        <?php esc_html_e( 'Add Reset Button', 'form-builder' ); ?>
+                    </label>
+                </p>
+                
+                <p id="fb-reset-button-text-field" style="<?php echo $settings['show_reset_button'] ? '' : 'display:none;'; ?>">
+                    <label for="fb-reset-button-text"><?php esc_html_e( 'Reset Button Text:', 'form-builder' ); ?></label>
+                    <input type="text" id="fb-reset-button-text" name="fb_reset_button_text" value="<?php echo esc_attr( $settings['reset_button_text'] ); ?>" style="width: 100%;" />
+                </p>
+            </div>
+            
+            <div class="fb-settings-section">
+                <h4><?php esc_html_e( 'Form Layout', 'form-builder' ); ?></h4>
+                
+                <p>
+                    <label for="fb-form-padding"><?php esc_html_e( 'Padding (px):', 'form-builder' ); ?></label>
+                    <input type="text" id="fb-form-padding" name="fb_form_padding" value="<?php echo esc_attr( $settings['form_padding'] ); ?>" placeholder="e.g. 30px" style="width: 100%;" />
+                </p>
+                
+                <p>
+                    <label for="fb-form-margin"><?php esc_html_e( 'Margin (px):', 'form-builder' ); ?></label>
+                    <input type="text" id="fb-form-margin" name="fb_form_margin" value="<?php echo esc_attr( $settings['form_margin'] ); ?>" placeholder="e.g. 20px 0" style="width: 100%;" />
+                </p>
+                
+                <p>
+                    <label for="fb-form-background-color"><?php esc_html_e( 'Background Color:', 'form-builder' ); ?></label>
+                    <input type="color" id="fb-form-background-color" name="fb_form_background_color" value="<?php echo esc_attr( $settings['form_background_color'] ); ?>" style="width: 100%;" />
+                </p>
+                
+                <p>
+                    <label>
+                        <input type="checkbox" name="fb_form_box_shadow" value="1" <?php checked( $settings['form_box_shadow'] ); ?> />
+                        <?php esc_html_e( 'Enable Box Shadow', 'form-builder' ); ?>
+                    </label>
+                </p>
+                
+                <div id="fb-box-shadow-settings" style="<?php echo $settings['form_box_shadow'] ? '' : 'display:none;'; ?>">
+                    <p>
+                        <label for="fb-form-box-shadow-horizontal"><?php esc_html_e( 'Horizontal Offset (px):', 'form-builder' ); ?></label>
+                        <input type="number" id="fb-form-box-shadow-horizontal" name="fb_form_box_shadow_horizontal" value="<?php echo esc_attr( $settings['form_box_shadow_horizontal'] ); ?>" style="width: 100%;" />
+                    </p>
+                    
+                    <p>
+                        <label for="fb-form-box-shadow-vertical"><?php esc_html_e( 'Vertical Offset (px):', 'form-builder' ); ?></label>
+                        <input type="number" id="fb-form-box-shadow-vertical" name="fb_form_box_shadow_vertical" value="<?php echo esc_attr( $settings['form_box_shadow_vertical'] ); ?>" style="width: 100%;" />
+                    </p>
+                    
+                    <p>
+                        <label for="fb-form-box-shadow-blur"><?php esc_html_e( 'Blur Radius (px):', 'form-builder' ); ?></label>
+                        <input type="number" id="fb-form-box-shadow-blur" name="fb_form_box_shadow_blur" value="<?php echo esc_attr( $settings['form_box_shadow_blur'] ); ?>" min="0" style="width: 100%;" />
+                    </p>
+                    
+                    <p>
+                        <label for="fb-form-box-shadow-spread"><?php esc_html_e( 'Spread Radius (px):', 'form-builder' ); ?></label>
+                        <input type="number" id="fb-form-box-shadow-spread" name="fb_form_box_shadow_spread" value="<?php echo esc_attr( $settings['form_box_shadow_spread'] ); ?>" style="width: 100%;" />
+                    </p>
+                    
+                    <p>
+                        <label for="fb-form-box-shadow-color"><?php esc_html_e( 'Shadow Color:', 'form-builder' ); ?></label>
+                        <input type="color" id="fb-form-box-shadow-color" name="fb_form_box_shadow_color" value="<?php echo esc_attr( $settings['form_box_shadow_color'] ); ?>" style="width: 100%;" />
+                    </p>
+                    
+                    <p>
+                        <label for="fb-form-box-shadow-opacity"><?php esc_html_e( 'Shadow Opacity (0.0 - 1.0):', 'form-builder' ); ?></label>
+                        <input type="number" id="fb-form-box-shadow-opacity" name="fb_form_box_shadow_opacity" value="<?php echo esc_attr( $settings['form_box_shadow_opacity'] ); ?>" min="0" max="1" step="0.1" style="width: 100%;" />
+                    </p>
+                </div>
+            </div>
+            
+            <div class="fb-settings-section">
+                <h4><?php esc_html_e( 'Border Settings', 'form-builder' ); ?></h4>
+                
+                <p>
+                    <label for="fb-form-border-style"><?php esc_html_e( 'Border Style:', 'form-builder' ); ?></label>
+                    <select id="fb-form-border-style" name="fb_form_border_style" style="width: 100%;">
+                        <option value=""><?php esc_html_e( 'Default', 'form-builder' ); ?></option>
+                        <option value="solid" <?php selected( $settings['form_border_style'], 'solid' ); ?>><?php esc_html_e( 'Solid', 'form-builder' ); ?></option>
+                        <option value="dashed" <?php selected( $settings['form_border_style'], 'dashed' ); ?>><?php esc_html_e( 'Dashed', 'form-builder' ); ?></option>
+                        <option value="dotted" <?php selected( $settings['form_border_style'], 'dotted' ); ?>><?php esc_html_e( 'Dotted', 'form-builder' ); ?></option>
+                        <option value="none" <?php selected( $settings['form_border_style'], 'none' ); ?>><?php esc_html_e( 'None', 'form-builder' ); ?></option>
+                    </select>
+                </p>
+                
+                <div id="fb-border-settings" style="<?php echo $settings['form_border_style'] === 'none' ? 'display:none;' : ''; ?>">
+                    <p>
+                        <label for="fb-form-border-width"><?php esc_html_e( 'Border Width (px):', 'form-builder' ); ?></label>
+                        <input type="text" id="fb-form-border-width" name="fb_form_border_width" value="<?php echo esc_attr( $settings['form_border_width'] ); ?>" placeholder="e.g. 1px" style="width: 100%;" />
+                    </p>
+                    
+                    <p>
+                        <label for="fb-form-border-color"><?php esc_html_e( 'Border Color:', 'form-builder' ); ?></label>
+                        <input type="color" id="fb-form-border-color" name="fb_form_border_color" value="<?php echo esc_attr( $settings['form_border_color'] ); ?>" style="width: 100%;" />
+                    </p>
+                </div>
+                
+                <p>
+                    <label for="fb-form-border-radius"><?php esc_html_e( 'Border Radius (px):', 'form-builder' ); ?></label>
+                    <input type="text" id="fb-form-border-radius" name="fb_form_border_radius" value="<?php echo esc_attr( $settings['form_border_radius'] ); ?>" placeholder="e.g. 8px" style="width: 100%;" />
+                </p>
+            </div>
+            
+            <div class="fb-settings-section">
+                <h4><?php esc_html_e( 'Advanced Settings', 'form-builder' ); ?></h4>
+                
+                <p>
+                    <label for="fb-field-spacing"><?php esc_html_e( 'Field Spacing (px):', 'form-builder' ); ?></label>
+                    <input type="text" id="fb-field-spacing" name="fb_field_spacing" value="<?php echo esc_attr( $settings['field_spacing'] ); ?>" placeholder="e.g. 20px" style="width: 100%;" />
+                </p>
+                
+                <p>
+                    <label for="fb-placeholder-color"><?php esc_html_e( 'Placeholder Color:', 'form-builder' ); ?></label>
+                    <input type="color" id="fb-placeholder-color" name="fb_placeholder_color" value="<?php echo esc_attr( $settings['placeholder_color'] ); ?>" style="width: 100%;" />
+                </p>
+                
+                <p>
+                    <label>
+                        <input type="checkbox" name="fb_placeholder_italic" value="1" <?php checked( $settings['placeholder_italic'] ); ?> />
+                        <?php esc_html_e( 'Italic Placeholder Text', 'form-builder' ); ?>
+                    </label>
+                </p>
+            </div>
+            
+            <div class="fb-settings-section">
+                <p>
+                    <button type="button" id="fb-reset-form-settings" class="button" style="color: #d63638;">
+                        <?php esc_html_e( 'Reset All Settings to Default', 'form-builder' ); ?>
+                    </button>
+                    <small style="display: block; color: #666; margin-top: 4px;">
+                        <?php esc_html_e( 'This will restore all form styling settings to their default values.', 'form-builder' ); ?>
+                    </small>
+                </p>
+            </div>
+            </div>
+        </div>
         <?php
     }
 
@@ -653,6 +921,201 @@ class Form_Builder {
     }
 
     /**
+     * Generate custom CSS styles for form based on settings.
+     */
+    private function generate_custom_form_styles( $settings, $form_id = '' ) {
+        if ( empty( $settings ) || ( isset( $settings['enable_custom_styles'] ) && ! $settings['enable_custom_styles'] ) ) {
+            return '';
+        }
+        
+        $css = '';
+        
+        // Create form-specific selector if form ID is available
+        $form_selector = ! empty( $form_id ) ? '.fb-form-' . esc_attr( $form_id ) : '.form-builder-form';
+        
+        // Form container styles
+        $form_styles = array();
+        
+        if ( ! empty( $settings['form_padding'] ) ) {
+            $form_styles[] = 'padding: ' . $this->ensure_css_unit( $settings['form_padding'] ) . ' !important;';
+        }
+        
+        if ( ! empty( $settings['form_margin'] ) ) {
+            $form_styles[] = 'margin: ' . $this->ensure_css_unit( $settings['form_margin'] ) . ' !important;';
+        }
+        
+        if ( ! empty( $settings['form_background_color'] ) ) {
+            $form_styles[] = 'background-color: ' . esc_attr( $settings['form_background_color'] ) . ' !important;';
+        }
+        
+        if ( ! empty( $settings['form_border_width'] ) || ! empty( $settings['form_border_style'] ) || ! empty( $settings['form_border_color'] ) ) {
+            $border_parts = array();
+            
+            if ( ! empty( $settings['form_border_width'] ) ) {
+                $border_parts[] = $this->ensure_css_unit( $settings['form_border_width'] );
+            }
+            
+            if ( ! empty( $settings['form_border_style'] ) ) {
+                $border_parts[] = esc_attr( $settings['form_border_style'] );
+            }
+            
+            if ( ! empty( $settings['form_border_color'] ) ) {
+                $border_parts[] = esc_attr( $settings['form_border_color'] );
+            }
+            
+            if ( ! empty( $border_parts ) ) {
+                $form_styles[] = 'border: ' . implode( ' ', $border_parts ) . ' !important;';
+            }
+        }
+        
+        if ( ! empty( $settings['form_border_radius'] ) ) {
+            $form_styles[] = 'border-radius: ' . $this->ensure_css_unit( $settings['form_border_radius'] ) . ' !important;';
+        }
+        
+        if ( isset( $settings['form_box_shadow'] ) && $settings['form_box_shadow'] ) {
+            // Generate custom box shadow
+            $shadow_parts = array();
+            $shadow_parts[] = $this->ensure_css_unit( $settings['form_box_shadow_horizontal'] ?? '0' );
+            $shadow_parts[] = $this->ensure_css_unit( $settings['form_box_shadow_vertical'] ?? '4' );
+            $shadow_parts[] = $this->ensure_css_unit( $settings['form_box_shadow_blur'] ?? '8' );
+            $shadow_parts[] = $this->ensure_css_unit( $settings['form_box_shadow_spread'] ?? '0' );
+            
+            // Convert hex color to rgba with opacity
+            $shadow_color = $settings['form_box_shadow_color'] ?? '#000000';
+            $shadow_opacity = $settings['form_box_shadow_opacity'] ?? '0.1';
+            $rgba_color = $this->hex_to_rgba( $shadow_color, $shadow_opacity );
+            $shadow_parts[] = $rgba_color;
+            
+            $form_styles[] = 'box-shadow: ' . implode( ' ', $shadow_parts ) . ' !important;';
+        } elseif ( isset( $settings['form_box_shadow'] ) && ! $settings['form_box_shadow'] ) {
+            $form_styles[] = 'box-shadow: none !important;';
+        }
+        
+        if ( ! empty( $form_styles ) ) {
+            $css .= $form_selector . ' { ' . implode( ' ', $form_styles ) . ' }' . "\n";
+        }
+        
+        // Submit button styles
+        $submit_styles = array();
+        $submit_selector = ! empty( $form_id ) ? '.fb-form-' . esc_attr( $form_id ) . ' .fb-submit-btn' : '.fb-submit-btn';
+        
+        if ( isset( $settings['submit_button_size'] ) ) {
+            switch ( $settings['submit_button_size'] ) {
+                case 'small':
+                    $submit_styles[] = 'padding: 8px 20px !important; font-size: 14px !important;';
+                    break;
+                case 'large':
+                    $submit_styles[] = 'padding: 16px 40px !important; font-size: 18px !important;';
+                    break;
+                case 'full-width':
+                    $submit_styles[] = 'width: 100% !important; padding: 12px !important; font-size: 16px !important;';
+                    break;
+                case 'custom':
+                    $custom_styles = array();
+                    if ( ! empty( $settings['submit_button_custom_width'] ) ) {
+                        $custom_styles[] = 'width: ' . $this->ensure_css_unit( $settings['submit_button_custom_width'] ) . ' !important;';
+                    }
+                    if ( ! empty( $settings['submit_button_custom_height'] ) ) {
+                        $custom_styles[] = 'height: ' . $this->ensure_css_unit( $settings['submit_button_custom_height'] ) . ' !important;';
+                    }
+                    if ( ! empty( $custom_styles ) ) {
+                        $submit_styles = array_merge( $submit_styles, $custom_styles );
+                    }
+                    break;
+                default:
+                    // Medium is the default, no need to override
+                    break;
+            }
+        }
+        
+        if ( ! empty( $submit_styles ) ) {
+            $css .= $submit_selector . ' { ' . implode( ' ', $submit_styles ) . ' }' . "\n";
+        }
+        
+        // Reset button styles (inherit submit button styles)
+        if ( ! empty( $submit_styles ) ) {
+            $reset_selector = ! empty( $form_id ) ? '.fb-form-' . esc_attr( $form_id ) . ' .fb-reset-btn' : '.fb-reset-btn';
+            $css .= $reset_selector . ' { ' . implode( ' ', $submit_styles ) . ' background: #6c757d !important; }' . "\n";
+            $css .= $reset_selector . ':hover { background: #5a6268 !important; }' . "\n";
+        }
+        
+        // Advanced settings - Field spacing
+        if ( ! empty( $settings['field_spacing'] ) ) {
+            $field_selector = ! empty( $form_id ) ? '.fb-form-' . esc_attr( $form_id ) . ' .fb-form-field' : '.fb-form-field';
+            $css .= $field_selector . ' { margin-bottom: ' . $this->ensure_css_unit( $settings['field_spacing'] ) . ' !important; }' . "\n";
+        }
+        
+        // Placeholder styles
+        $placeholder_styles = array();
+        if ( ! empty( $settings['placeholder_color'] ) ) {
+            $placeholder_styles[] = 'color: ' . esc_attr( $settings['placeholder_color'] ) . ' !important;';
+        }
+        
+        if ( isset( $settings['placeholder_italic'] ) && $settings['placeholder_italic'] ) {
+            $placeholder_styles[] = 'font-style: italic !important;';
+        }
+        
+        if ( ! empty( $placeholder_styles ) ) {
+            $input_selector = ! empty( $form_id ) ? '.fb-form-' . esc_attr( $form_id ) . ' .fb-field-input' : '.fb-field-input';
+            $placeholder_style_string = implode( ' ', $placeholder_styles );
+            
+            // Add placeholder styles for different browsers
+            $css .= $input_selector . ' input::placeholder, ' . $input_selector . ' textarea::placeholder { ' . $placeholder_style_string . ' }' . "\n";
+            $css .= $input_selector . ' input::-webkit-input-placeholder, ' . $input_selector . ' textarea::-webkit-input-placeholder { ' . $placeholder_style_string . ' }' . "\n";
+            $css .= $input_selector . ' input::-moz-placeholder, ' . $input_selector . ' textarea::-moz-placeholder { ' . $placeholder_style_string . ' }' . "\n";
+            $css .= $input_selector . ' input:-ms-input-placeholder, ' . $input_selector . ' textarea:-ms-input-placeholder { ' . $placeholder_style_string . ' }' . "\n";
+        }
+        
+        return $css;
+    }
+
+    /**
+     * Ensure CSS values have proper units (add px if numeric without unit).
+     */
+    private function ensure_css_unit( $value ) {
+        if ( empty( $value ) && $value !== '0' ) {
+            return $value;
+        }
+        
+        $value = trim( $value );
+        
+        // If it's purely numeric (including zero), add px
+        if ( is_numeric( $value ) ) {
+            return $value . 'px';
+        }
+        
+        // If it already has a unit or is a complex value, return as-is
+        return esc_attr( $value );
+    }
+
+    /**
+     * Convert hex color to rgba with opacity.
+     */
+    private function hex_to_rgba( $hex, $opacity = 1 ) {
+        // Remove # if present
+        $hex = ltrim( $hex, '#' );
+        
+        // Convert to RGB
+        if ( strlen( $hex ) === 3 ) {
+            $r = hexdec( substr( $hex, 0, 1 ) . substr( $hex, 0, 1 ) );
+            $g = hexdec( substr( $hex, 1, 1 ) . substr( $hex, 1, 1 ) );
+            $b = hexdec( substr( $hex, 2, 1 ) . substr( $hex, 2, 1 ) );
+        } elseif ( strlen( $hex ) === 6 ) {
+            $r = hexdec( substr( $hex, 0, 2 ) );
+            $g = hexdec( substr( $hex, 2, 2 ) );
+            $b = hexdec( substr( $hex, 4, 2 ) );
+        } else {
+            // Default to black
+            $r = $g = $b = 0;
+        }
+        
+        // Ensure opacity is between 0 and 1
+        $opacity = max( 0, min( 1, (float) $opacity ) );
+        
+        return sprintf( 'rgba(%d, %d, %d, %s)', $r, $g, $b, $opacity );
+    }
+
+    /**
      * Save form fields when post is saved.
      */
     public function save_form_fields( $post_id ) {
@@ -711,6 +1174,121 @@ class Form_Builder {
                 update_post_meta( $post_id, '_fb_form_fields', $sanitized_fields );
             } else {
                 delete_post_meta( $post_id, '_fb_form_fields' );
+            }
+        }
+        
+        // Save form settings
+        if ( isset( $_POST['fb_form_settings_nonce'] ) && wp_verify_nonce( $_POST['fb_form_settings_nonce'], 'fb_save_form_settings' ) ) {
+            $form_settings = array();
+            
+            // Sanitize form settings
+            // For checkbox, we need to explicitly set it to false if not checked
+            $form_settings['enable_custom_styles'] = isset( $_POST['fb_enable_custom_styles'] ) ? (bool) $_POST['fb_enable_custom_styles'] : false;
+            
+            if ( isset( $_POST['fb_submit_button_text'] ) ) {
+                $form_settings['submit_button_text'] = sanitize_text_field( $_POST['fb_submit_button_text'] );
+            }
+            
+            if ( isset( $_POST['fb_submit_button_size'] ) ) {
+                $form_settings['submit_button_size'] = sanitize_text_field( $_POST['fb_submit_button_size'] );
+            }
+            
+            if ( isset( $_POST['fb_submit_button_custom_width'] ) ) {
+                $form_settings['submit_button_custom_width'] = sanitize_text_field( $_POST['fb_submit_button_custom_width'] );
+            }
+            
+            if ( isset( $_POST['fb_submit_button_custom_height'] ) ) {
+                $form_settings['submit_button_custom_height'] = sanitize_text_field( $_POST['fb_submit_button_custom_height'] );
+            }
+            
+            if ( isset( $_POST['fb_show_reset_button'] ) ) {
+                $form_settings['show_reset_button'] = (bool) $_POST['fb_show_reset_button'];
+            } else {
+                $form_settings['show_reset_button'] = false;
+            }
+            
+            if ( isset( $_POST['fb_reset_button_text'] ) ) {
+                $form_settings['reset_button_text'] = sanitize_text_field( $_POST['fb_reset_button_text'] );
+            }
+            
+            if ( isset( $_POST['fb_form_padding'] ) ) {
+                $form_settings['form_padding'] = sanitize_text_field( $_POST['fb_form_padding'] );
+            }
+            
+            if ( isset( $_POST['fb_form_margin'] ) ) {
+                $form_settings['form_margin'] = sanitize_text_field( $_POST['fb_form_margin'] );
+            }
+            
+            if ( isset( $_POST['fb_form_background_color'] ) ) {
+                $form_settings['form_background_color'] = sanitize_hex_color( $_POST['fb_form_background_color'] );
+            }
+            
+            if ( isset( $_POST['fb_form_box_shadow'] ) ) {
+                $form_settings['form_box_shadow'] = (bool) $_POST['fb_form_box_shadow'];
+            } else {
+                $form_settings['form_box_shadow'] = false;
+            }
+            
+            if ( isset( $_POST['fb_form_box_shadow_horizontal'] ) ) {
+                $form_settings['form_box_shadow_horizontal'] = sanitize_text_field( $_POST['fb_form_box_shadow_horizontal'] );
+            }
+            
+            if ( isset( $_POST['fb_form_box_shadow_vertical'] ) ) {
+                $form_settings['form_box_shadow_vertical'] = sanitize_text_field( $_POST['fb_form_box_shadow_vertical'] );
+            }
+            
+            if ( isset( $_POST['fb_form_box_shadow_blur'] ) ) {
+                $form_settings['form_box_shadow_blur'] = sanitize_text_field( $_POST['fb_form_box_shadow_blur'] );
+            }
+            
+            if ( isset( $_POST['fb_form_box_shadow_spread'] ) ) {
+                $form_settings['form_box_shadow_spread'] = sanitize_text_field( $_POST['fb_form_box_shadow_spread'] );
+            }
+            
+            if ( isset( $_POST['fb_form_box_shadow_color'] ) ) {
+                $form_settings['form_box_shadow_color'] = sanitize_hex_color( $_POST['fb_form_box_shadow_color'] );
+            }
+            
+            if ( isset( $_POST['fb_form_box_shadow_opacity'] ) ) {
+                $form_settings['form_box_shadow_opacity'] = sanitize_text_field( $_POST['fb_form_box_shadow_opacity'] );
+            }
+            
+            if ( isset( $_POST['fb_form_border_width'] ) ) {
+                $form_settings['form_border_width'] = sanitize_text_field( $_POST['fb_form_border_width'] );
+            }
+            
+            if ( isset( $_POST['fb_form_border_style'] ) ) {
+                $form_settings['form_border_style'] = sanitize_text_field( $_POST['fb_form_border_style'] );
+            }
+            
+            if ( isset( $_POST['fb_form_border_color'] ) ) {
+                $form_settings['form_border_color'] = sanitize_hex_color( $_POST['fb_form_border_color'] );
+            }
+            
+            if ( isset( $_POST['fb_form_border_radius'] ) ) {
+                $form_settings['form_border_radius'] = sanitize_text_field( $_POST['fb_form_border_radius'] );
+            }
+            
+            // Advanced settings
+            if ( isset( $_POST['fb_field_spacing'] ) ) {
+                $form_settings['field_spacing'] = sanitize_text_field( $_POST['fb_field_spacing'] );
+            }
+            
+            if ( isset( $_POST['fb_placeholder_color'] ) ) {
+                $form_settings['placeholder_color'] = sanitize_hex_color( $_POST['fb_placeholder_color'] );
+            }
+            
+            if ( isset( $_POST['fb_placeholder_italic'] ) ) {
+                $form_settings['placeholder_italic'] = (bool) $_POST['fb_placeholder_italic'];
+            } else {
+                $form_settings['placeholder_italic'] = false;
+            }
+            
+            // Update form settings
+            if ( ! empty( $form_settings ) ) {
+                update_post_meta( $post_id, '_fb_form_settings', $form_settings );
+            } else {
+                delete_post_meta( $post_id, '_fb_form_settings' );
             }
         }
     }

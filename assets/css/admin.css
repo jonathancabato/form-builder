@@ -638,3 +638,83 @@ input:checked + .fb-toggle-slider:before {
         padding: 20px;
     }
 }
+
+/* Form Settings Panel Styles */
+#fb-form-settings-container {
+    padding: 0;
+}
+
+.fb-settings-section {
+    margin-top: 20px;
+    margin-bottom: 20px;
+}
+
+#fb-form-settings-panels .fb-settings-section:first-child {
+    border-top: 1px solid #e1e1e1;
+    padding-top: 20px;
+}
+
+.fb-settings-section:last-child {
+    border-bottom: none;
+    margin-bottom: 0;
+}
+
+.fb-settings-section h4 {
+    margin: 0 0 15px 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: #333;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.fb-settings-section p {
+    margin: 0 0 12px 0;
+}
+
+.fb-settings-section label {
+    display: block;
+    font-weight: 500;
+    margin-bottom: 5px;
+    color: #555;
+    font-size: 12px;
+}
+
+.fb-settings-section input[type="text"],
+.fb-settings-section input[type="color"],
+.fb-settings-section select {
+    width: 100%;
+    padding: 6px 8px;
+    border: 1px solid #ddd;
+    border-radius: 3px;
+    font-size: 12px;
+    transition: border-color 0.2s ease;
+}
+
+.fb-settings-section input[type="text"]:focus,
+.fb-settings-section input[type="color"]:focus,
+.fb-settings-section select:focus {
+    border-color: #0073aa;
+    outline: none;
+    box-shadow: 0 0 0 1px #0073aa;
+}
+
+.fb-settings-section input[type="checkbox"] {
+    margin-right: 6px;
+}
+
+.fb-settings-section input[type="color"] {
+    height: 32px;
+    padding: 2px;
+}
+
+/* Responsive adjustments for settings panel */
+@media (max-width: 768px) {
+    .fb-settings-section {
+        margin-bottom: 15px;
+    }
+    
+    .fb-settings-section h4 {
+        margin-bottom: 10px;
+    }
+}
