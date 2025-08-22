@@ -59,6 +59,14 @@ class Form_Builder {
         $submit_button_text = isset( $form_settings['submit_button_text'] ) ? $form_settings['submit_button_text'] : __( 'Submit', 'form-builder' );
         $show_reset_button = isset( $form_settings['show_reset_button'] ) ? $form_settings['show_reset_button'] : false;
         $reset_button_text = isset( $form_settings['reset_button_text'] ) ? $form_settings['reset_button_text'] : __( 'Reset', 'form-builder' );
+        
+        // Determine submit button container classes
+        $submit_button_size = isset( $form_settings['submit_button_size'] ) ? $form_settings['submit_button_size'] : 'medium';
+        $submit_container_classes = array( 'fb-form-submit' );
+        if ( $submit_button_size === 'full-width' ) {
+            $submit_container_classes[] = 'full-width';
+        }
+        $submit_container_class = implode( ' ', $submit_container_classes );
 
         ob_start();
         ?>
@@ -74,7 +82,7 @@ class Form_Builder {
                         <?php echo $this->render_form_field( $field, $index ); ?>
                     <?php endforeach; ?>
                     
-                    <div class="fb-form-submit">
+                    <div class="<?php echo esc_attr( $submit_container_class ); ?>">
                         <button type="submit" class="fb-submit-btn">
                             <?php echo esc_html( $submit_button_text ); ?>
                         </button>
@@ -392,7 +400,7 @@ class Form_Builder {
             'form_border_width' => '',
             'form_border_radius' => '',
             'form_box_shadow' => true,
-            'form_background_color' => '',
+            'form_background_color' => '#FFFFFF',
             'field_spacing' => '',
             'placeholder_color' => '',
             'placeholder_italic' => false
@@ -413,7 +421,7 @@ class Form_Builder {
                 </p>
             </div>
             
-            <div id="fb-form-settings-panels" style="<?php echo $settings['enable_custom_styles'] ? '' : 'display:none;'; ?>">
+            <div id="fb-form-settings-panels" class="<?php echo $settings['enable_custom_styles'] ? '' : 'disabled'; ?>" style="<?php echo $settings['enable_custom_styles'] ? '' : 'display:none;'; ?>">
             <div class="fb-settings-section">
                 <h4><?php esc_html_e( 'Submit Button', 'form-builder' ); ?></h4>
                 
@@ -1079,9 +1087,8 @@ class Form_Builder {
             $form_settings = array();
             
             // Sanitize form settings
-            if ( isset( $_POST['fb_enable_custom_styles'] ) ) {
-                $form_settings['enable_custom_styles'] = (bool) $_POST['fb_enable_custom_styles'];
-            }
+            // For checkbox, we need to explicitly set it to false if not checked
+            $form_settings['enable_custom_styles'] = isset( $_POST['fb_enable_custom_styles'] ) ? (bool) $_POST['fb_enable_custom_styles'] : false;
             
             if ( isset( $_POST['fb_submit_button_text'] ) ) {
                 $form_settings['submit_button_text'] = sanitize_text_field( $_POST['fb_submit_button_text'] );
@@ -1101,6 +1108,8 @@ class Form_Builder {
             
             if ( isset( $_POST['fb_show_reset_button'] ) ) {
                 $form_settings['show_reset_button'] = (bool) $_POST['fb_show_reset_button'];
+            } else {
+                $form_settings['show_reset_button'] = false;
             }
             
             if ( isset( $_POST['fb_reset_button_text'] ) ) {
@@ -1121,6 +1130,8 @@ class Form_Builder {
             
             if ( isset( $_POST['fb_form_box_shadow'] ) ) {
                 $form_settings['form_box_shadow'] = (bool) $_POST['fb_form_box_shadow'];
+            } else {
+                $form_settings['form_box_shadow'] = false;
             }
             
             if ( isset( $_POST['fb_form_border_width'] ) ) {
@@ -1150,6 +1161,8 @@ class Form_Builder {
             
             if ( isset( $_POST['fb_placeholder_italic'] ) ) {
                 $form_settings['placeholder_italic'] = (bool) $_POST['fb_placeholder_italic'];
+            } else {
+                $form_settings['placeholder_italic'] = false;
             }
             
             // Update form settings

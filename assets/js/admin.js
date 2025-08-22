@@ -113,9 +113,9 @@
             $(document).on('change', 'input[name="fb_enable_custom_styles"]', (e) => {
                 const $settingsPanels = $('#fb-form-settings-panels');
                 if ($(e.target).is(':checked')) {
-                    $settingsPanels.show();
+                    $settingsPanels.show().removeClass('disabled');
                 } else {
-                    $settingsPanels.hide();
+                    $settingsPanels.hide().addClass('disabled');
                 }
             });
             
