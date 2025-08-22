@@ -43,11 +43,24 @@
             // Field actions
             $(document).on('click', '.fb-field-edit', (e) => {
                 e.preventDefault();
+                e.stopPropagation();
                 this.editField($(e.currentTarget).closest('.fb-field-card'));
+            });
+
+            // Make field header clickable for editing (except when clicking on buttons)
+            $(document).on('click', '.fb-field-card-header', (e) => {
+                if (!$(e.target).closest('.fb-field-actions, .fb-field-drag-handle').length) {
+                    e.preventDefault();
+                    const $fieldCard = $(e.currentTarget).closest('.fb-field-card');
+                    if (!$fieldCard.hasClass('fb-editing')) {
+                        this.editField($fieldCard);
+                    }
+                }
             });
             
             $(document).on('click', '.fb-field-delete', (e) => {
                 e.preventDefault();
+                e.stopPropagation();
                 this.deleteField($(e.currentTarget).closest('.fb-field-card'));
             });
             
@@ -243,6 +256,10 @@
                     </td>
                 </tr>
             ` : '';
+
+            const fieldTypeLabel = fieldTypeLabels[field.type] || field.type;
+            const fieldLabel = field.label || 'Untitled Field';
+            const requiredIndicator = field.required ? '<span class="fb-required-indicator">*</span>' : '';
             
             return `
                 <div class="fb-field-card" data-index="${index}">
@@ -251,7 +268,7 @@
                             <span class="dashicons dashicons-move"></span>
                         </div>
                         <div class="fb-field-type-label">
-                            ${fieldTypeLabels[field.type] || field.type}
+                            <span class="fb-field-type-name">${fieldTypeLabel}:</span> <span class="fb-field-label-name">${fieldLabel}</span>${requiredIndicator}
                         </div>
                         <div class="fb-field-actions">
                             <button type="button" class="fb-field-edit" title="Edit Field">
@@ -321,6 +338,9 @@
         }
         
         editField($fieldCard) {
+            // Add editing class to show the field card body
+            $fieldCard.addClass('fb-editing');
+            
             // Hide preview, show settings
             $fieldCard.find('.fb-field-preview').hide();
             $fieldCard.find('.fb-field-settings').show();
@@ -334,14 +354,39 @@
         saveField($fieldCard) {
             const fieldData = this.getFieldDataFromCard($fieldCard);
             
-            // Update preview
+            // Get field type labels
+            const fieldTypeLabels = {
+                textbox: 'Text Input',
+                email: 'Email',
+                number: 'Number',
+                password: 'Password',
+                textarea: 'Textarea',
+                date: 'Date',
+                time: 'Time',
+                selectbox: 'Select Dropdown',
+                radio: 'Radio Buttons',
+                checkbox: 'Checkboxes'
+            };
+            
+            // Update header label with field type and field label
+            const fieldTypeLabel = fieldTypeLabels[fieldData.type] || fieldData.type;
+            const fieldLabel = fieldData.label || 'Untitled Field';
             const requiredIndicator = fieldData.required ? '<span class="fb-required-indicator">*</span>' : '';
+            
+            $fieldCard.find('.fb-field-type-label').html(
+                `<span class="fb-field-type-name">${fieldTypeLabel}:</span> <span class="fb-field-label-name">${fieldLabel}</span>${requiredIndicator}`
+            );
+            
+            // Update preview
             $fieldCard.find('.fb-field-preview').html(
                 `<strong>${fieldData.label || 'Untitled Field'}</strong>${requiredIndicator}`
             );
             
             // Update JSON data
             $fieldCard.find('.fb-field-data').text(JSON.stringify(fieldData));
+            
+            // Remove editing class to hide the field card body
+            $fieldCard.removeClass('fb-editing');
             
             // Hide settings, show preview
             $fieldCard.find('.fb-field-settings').hide();
@@ -354,6 +399,9 @@
             // Restore original data
             const originalData = JSON.parse($fieldCard.find('.fb-field-data').text());
             this.populateFieldSettings($fieldCard, originalData);
+            
+            // Remove editing class to hide the field card body
+            $fieldCard.removeClass('fb-editing');
             
             // Hide settings, show preview
             $fieldCard.find('.fb-field-settings').hide();
