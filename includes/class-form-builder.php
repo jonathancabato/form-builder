@@ -498,11 +498,16 @@ class Form_Builder {
                     <span class="dashicons dashicons-move"></span>
                 </div>
                 <div class="fb-field-type-label">
-                    <?php echo esc_html( $this->get_field_type_label( $field['type'] ) ); ?>
+                    <span class="fb-field-type-name"><?php echo esc_html( $this->get_field_type_label( $field['type'] ) ); ?>:</span> 
+                    <span class="fb-field-label-name"><?php echo esc_html( $field['label'] ?: __( 'Untitled Field', 'form-builder' ) ); ?></span>
+                    <?php if ( $field['required'] ) : ?>
+                        <span class="fb-required-indicator">*</span>
+                    <?php endif; ?>
                 </div>
                 <div class="fb-field-actions">
                     <button type="button" class="fb-field-edit" title="<?php esc_attr_e( 'Edit Field', 'form-builder' ); ?>">
-                        <span class="dashicons dashicons-edit"></span>
+                        <span class="fb-field-edit-icon dashicons dashicons-edit"></span>
+                        <span class="fb-field-minimize-icon dashicons dashicons-minus"></span>
                     </button>
                     <button type="button" class="fb-field-delete" title="<?php esc_attr_e( 'Delete Field', 'form-builder' ); ?>">
                         <span class="dashicons dashicons-trash"></span>

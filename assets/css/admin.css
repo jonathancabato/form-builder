@@ -147,6 +147,7 @@
     position: relative;
     display: flex;
     flex-direction: column;
+    overflow: hidden; /* Prevent overflow during drag operations */
 }
 
 .fb-form-fields.fb-fields-empty::before {
@@ -173,22 +174,32 @@
 .fb-field-card {
     background: #fff;
     border: 1px solid #ddd;
-    border-radius: 6px;
     margin-bottom: 15px;
     box-shadow: 0 2px 4px rgba(0,0,0,0.05);
-    transition: all 0.3s ease;
+    transition: box-shadow 0.2s ease, border-color 0.2s ease;
     position: relative;
 }
 
+/* Disable transitions during drag for better performance */
+.fb-form-fields.sortable-hover .fb-field-card {
+    transition: none;
+}
+
 .fb-field-card:hover {
-    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    /* box-shadow: 0 4px 8px rgba(0,0,0,0.1); */
     border-color: #0073aa;
 }
 
 .fb-field-card.ui-sortable-helper {
-    transform: rotate(2deg);
+    /* transform: rotate(2deg); */
     box-shadow: 0 8px 16px rgba(0,0,0,0.2);
     border-color: #0073aa;
+    z-index: 1000;
+}
+
+.fb-field-card.fb-dragging {
+    opacity: 0.5;
+    transition: none; /* Disable transitions during drag for better performance */
 }
 
 .fb-field-card.ui-sortable-placeholder {
@@ -196,38 +207,81 @@
     background: #f0f6fc;
     visibility: visible !important;
     height: 80px;
+    opacity: 0.7;
+}
+
+.fb-field-card.fb-editing{
+    border-color: #0073aa
 }
 
 /* Field Card Header */
 .fb-field-card-header {
     display: flex;
     align-items: center;
-    padding: 7px 10px;
+    padding: 12px 15px;
     background: #f8f9fa;
     border-bottom: 1px solid #e9ecef;
-    border-radius: 6px 6px 0 0;
+    cursor: move;
+    transition: background-color 0.2s ease;
+}
+
+.fb-field-card-header:hover {
+    background: #e9ecef;
+}
+
+.fb-field-card.fb-editing .fb-field-card-header {
+    background: #e7f3ff;
+    border-bottom-color: #0073aa;
+}
+
+/* Prevent drag cursor on action buttons */
+.fb-field-actions {
+    cursor: default;
 }
 
 .fb-field-drag-handle {
-    cursor: move;
-    color: #666;
+    color: #ccc;
     margin-right: 10px;
     padding: 4px;
+    opacity: 0.6;
+    transition: opacity 0.2s ease;
+    pointer-events: none; /* Not clickable since entire header is draggable */
 }
 
-.fb-field-drag-handle:hover {
-    color: #0073aa;
+.fb-field-card:hover .fb-field-drag-handle {
+    opacity: 0.8;
+    color: #999;
 }
 
 .fb-field-type-label {
     font-weight: 600;
     color: #333;
     flex-grow: 1;
+    font-size: 14px;
+}
+
+.fb-field-type-name {
+    color: #0073aa;
+    margin-right: 4px;
+    font-weight: 600;
+    font-size: 14px;
+}
+
+.fb-field-label-name {
+    color: #333;
+    font-weight: 500;
+}
+
+.fb-required-indicator {
+    color: #dc3545;
+    font-weight: bold;
+    margin-left: 4px;
 }
 
 .fb-field-actions {
     display: flex;
     gap: 5px;
+    cursor: default; /* Override move cursor from header */
 }
 
 .fb-field-actions button {
@@ -235,7 +289,7 @@
     border: none;
     padding: 6px;
     border-radius: 3px;
-    cursor: pointer;
+    cursor: pointer !important; /* Ensure buttons are clickable */
     color: #666;
     transition: all 0.2s ease;
 }
@@ -249,20 +303,37 @@
     color: #dc3545 !important;
 }
 
+/* Edit/Minimize Icon Toggle */
+.fb-field-edit-icon {
+    display: inline;
+}
+
+.fb-field-minimize-icon {
+    display: none;
+}
+
+.fb-field-card.fb-editing .fb-field-edit-icon {
+    display: none;
+}
+
+.fb-field-card.fb-editing .fb-field-minimize-icon {
+    display: inline;
+}
+
 /* Field Card Body */
 .fb-field-card-body {
     padding: 25px;
+    display: none; /* Hidden by default for compact view */
+}
+
+/* Show field card body only when editing */
+.fb-field-card.fb-editing .fb-field-card-body {
+    display: block;
 }
 
 .fb-field-preview {
     font-size: 14px;
     color: #333;
-}
-
-.fb-required-indicator {
-    color: #dc3545;
-    font-weight: bold;
-    margin-left: 4px;
 }
 
 /* Field Settings */
