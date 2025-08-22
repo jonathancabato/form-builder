@@ -645,9 +645,13 @@ input:checked + .fb-toggle-slider:before {
 }
 
 .fb-settings-section {
+    margin-top: 20px;
     margin-bottom: 20px;
-    padding-bottom: 15px;
-    border-bottom: 1px solid #e1e1e1;
+}
+
+#fb-form-settings-panels .fb-settings-section:first-child {
+    border-top: 1px solid #e1e1e1;
+    padding-top: 20px;
 }
 
 .fb-settings-section:last-child {

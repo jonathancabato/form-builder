@@ -421,7 +421,7 @@ class Form_Builder {
                 </p>
             </div>
             
-            <div id="fb-form-settings-panels" class="<?php echo $settings['enable_custom_styles'] ? '' : 'disabled'; ?>" style="<?php echo $settings['enable_custom_styles'] ? '' : 'display:none;'; ?>">
+            <div id="fb-form-settings-panels" class="<?php echo $settings['enable_custom_styles'] ? '' : 'fb-form-settings-panels-disabled'; ?>" style="<?php echo $settings['enable_custom_styles'] ? '' : 'display:none;'; ?>">
             <div class="fb-settings-section">
                 <h4><?php esc_html_e( 'Submit Button', 'form-builder' ); ?></h4>
                 
