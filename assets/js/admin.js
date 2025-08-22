@@ -40,11 +40,12 @@
                 this.hideFieldTypeModal();
             });
             
-            // Field actions
+            // Field actions - Toggle edit/minimize
             $(document).on('click', '.fb-field-edit', (e) => {
                 e.preventDefault();
                 e.stopPropagation();
-                this.editField($(e.currentTarget).closest('.fb-field-card'));
+                const $fieldCard = $(e.currentTarget).closest('.fb-field-card');
+                this.toggleFieldEdit($fieldCard);
             });
 
             // Make field header clickable for editing (except when clicking on buttons)
@@ -272,7 +273,8 @@
                         </div>
                         <div class="fb-field-actions">
                             <button type="button" class="fb-field-edit" title="Edit Field">
-                                <span class="dashicons dashicons-edit"></span>
+                                <span class="fb-field-edit-icon dashicons dashicons-edit"></span>
+                                <span class="fb-field-minimize-icon dashicons dashicons-minus"></span>
                             </button>
                             <button type="button" class="fb-field-delete" title="Delete Field">
                                 <span class="dashicons dashicons-trash"></span>
@@ -337,9 +339,34 @@
             `).join('');
         }
         
+        toggleFieldEdit($fieldCard) {
+            if ($fieldCard.hasClass('fb-editing')) {
+                // Currently editing, so minimize/close
+                this.minimizeField($fieldCard);
+            } else {
+                // Not editing, so open for editing
+                this.editField($fieldCard);
+            }
+        }
+        
+        minimizeField($fieldCard) {
+            // Remove editing class to hide the field card body
+            $fieldCard.removeClass('fb-editing');
+            
+            // Update button title
+            $fieldCard.find('.fb-field-edit').attr('title', 'Edit Field');
+            
+            // Hide settings, show preview
+            $fieldCard.find('.fb-field-settings').hide();
+            $fieldCard.find('.fb-field-preview').show();
+        }
+        
         editField($fieldCard) {
             // Add editing class to show the field card body
             $fieldCard.addClass('fb-editing');
+            
+            // Update button title
+            $fieldCard.find('.fb-field-edit').attr('title', 'Minimize Field');
             
             // Hide preview, show settings
             $fieldCard.find('.fb-field-preview').hide();
@@ -388,6 +415,9 @@
             // Remove editing class to hide the field card body
             $fieldCard.removeClass('fb-editing');
             
+            // Update button title back to edit
+            $fieldCard.find('.fb-field-edit').attr('title', 'Edit Field');
+            
             // Hide settings, show preview
             $fieldCard.find('.fb-field-settings').hide();
             $fieldCard.find('.fb-field-preview').show();
@@ -402,6 +432,9 @@
             
             // Remove editing class to hide the field card body
             $fieldCard.removeClass('fb-editing');
+            
+            // Update button title back to edit
+            $fieldCard.find('.fb-field-edit').attr('title', 'Edit Field');
             
             // Hide settings, show preview
             $fieldCard.find('.fb-field-settings').hide();

@@ -287,6 +287,23 @@
     color: #dc3545 !important;
 }
 
+/* Edit/Minimize Icon Toggle */
+.fb-field-edit-icon {
+    display: inline;
+}
+
+.fb-field-minimize-icon {
+    display: none;
+}
+
+.fb-field-card.fb-editing .fb-field-edit-icon {
+    display: none;
+}
+
+.fb-field-card.fb-editing .fb-field-minimize-icon {
+    display: inline;
+}
+
 /* Field Card Body */
 .fb-field-card-body {
     padding: 25px;

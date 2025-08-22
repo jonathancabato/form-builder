@@ -506,7 +506,8 @@ class Form_Builder {
                 </div>
                 <div class="fb-field-actions">
                     <button type="button" class="fb-field-edit" title="<?php esc_attr_e( 'Edit Field', 'form-builder' ); ?>">
-                        <span class="dashicons dashicons-edit"></span>
+                        <span class="fb-field-edit-icon dashicons dashicons-edit"></span>
+                        <span class="fb-field-minimize-icon dashicons dashicons-minus"></span>
                     </button>
                     <button type="button" class="fb-field-delete" title="<?php esc_attr_e( 'Delete Field', 'form-builder' ); ?>">
                         <span class="dashicons dashicons-trash"></span>
