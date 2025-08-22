@@ -128,6 +128,34 @@
                     $customFields.hide();
                 }
             });
+            
+            // Reset button toggle
+            $(document).on('change', 'input[name="fb_show_reset_button"]', (e) => {
+                const $resetTextField = $('#fb-reset-button-text-field');
+                if ($(e.target).is(':checked')) {
+                    $resetTextField.show();
+                } else {
+                    $resetTextField.hide();
+                }
+            });
+            
+            // Box shadow toggle
+            $(document).on('change', 'input[name="fb_form_box_shadow"]', (e) => {
+                const $shadowSettings = $('#fb-box-shadow-settings');
+                if ($(e.target).is(':checked')) {
+                    $shadowSettings.show();
+                } else {
+                    $shadowSettings.hide();
+                }
+            });
+            
+            // Reset form settings button
+            $(document).on('click', '#fb-reset-form-settings', (e) => {
+                e.preventDefault();
+                if (confirm('Are you sure you want to reset all form settings to default? This action cannot be undone.')) {
+                    this.resetFormSettings();
+                }
+            });
         }
         
         initSortable() {
@@ -596,6 +624,44 @@
             const div = document.createElement('div');
             div.textContent = text;
             return div.innerHTML;
+        }
+        
+        resetFormSettings() {
+            // Reset enable custom styles
+            $('input[name="fb_enable_custom_styles"]').prop('checked', true).trigger('change');
+            
+            // Reset submit button settings
+            $('#fb-submit-button-text').val('Submit');
+            $('#fb-submit-button-size').val('medium').trigger('change');
+            $('#fb-submit-button-custom-width').val('');
+            $('#fb-submit-button-custom-height').val('');
+            $('input[name="fb_show_reset_button"]').prop('checked', false).trigger('change');
+            $('#fb-reset-button-text').val('Reset');
+            
+            // Reset form layout settings
+            $('#fb-form-padding').val('');
+            $('#fb-form-margin').val('');
+            $('#fb-form-background-color').val('#FFFFFF');
+            $('input[name="fb_form_box_shadow"]').prop('checked', true).trigger('change');
+            
+            // Reset box shadow settings
+            $('#fb-form-box-shadow-horizontal').val('0');
+            $('#fb-form-box-shadow-vertical').val('4');
+            $('#fb-form-box-shadow-blur').val('8');
+            $('#fb-form-box-shadow-spread').val('0');
+            $('#fb-form-box-shadow-color').val('#000000');
+            $('#fb-form-box-shadow-opacity').val('0.1');
+            
+            // Reset border settings
+            $('#fb-form-border-width').val('');
+            $('#fb-form-border-style').val('');
+            $('#fb-form-border-color').val('');
+            $('#fb-form-border-radius').val('');
+            
+            // Reset advanced settings
+            $('#fb-field-spacing').val('');
+            $('#fb-placeholder-color').val('');
+            $('input[name="fb_placeholder_italic"]').prop('checked', false);
         }
     }
     

@@ -400,6 +400,12 @@ class Form_Builder {
             'form_border_width' => '',
             'form_border_radius' => '',
             'form_box_shadow' => true,
+            'form_box_shadow_horizontal' => '0',
+            'form_box_shadow_vertical' => '4',
+            'form_box_shadow_blur' => '8',
+            'form_box_shadow_spread' => '0',
+            'form_box_shadow_color' => '#000000',
+            'form_box_shadow_opacity' => '0.1',
             'form_background_color' => '#FFFFFF',
             'field_spacing' => '',
             'placeholder_color' => '',
@@ -417,6 +423,15 @@ class Form_Builder {
                     </label>
                     <small style="display: block; color: #666; margin-top: 4px;">
                         <?php esc_html_e( 'Disable if you prefer to write your own CSS without inline styles.', 'form-builder' ); ?>
+                    </small>
+                </p>
+                
+                <p>
+                    <button type="button" id="fb-reset-form-settings" class="button" style="color: #d63638;">
+                        <?php esc_html_e( 'Reset All Settings to Default', 'form-builder' ); ?>
+                    </button>
+                    <small style="display: block; color: #666; margin-top: 4px;">
+                        <?php esc_html_e( 'This will restore all form styling settings to their default values.', 'form-builder' ); ?>
                     </small>
                 </p>
             </div>
@@ -489,6 +504,38 @@ class Form_Builder {
                         <?php esc_html_e( 'Enable Box Shadow', 'form-builder' ); ?>
                     </label>
                 </p>
+                
+                <div id="fb-box-shadow-settings" style="<?php echo $settings['form_box_shadow'] ? '' : 'display:none;'; ?>">
+                    <p>
+                        <label for="fb-form-box-shadow-horizontal"><?php esc_html_e( 'Horizontal Offset (px):', 'form-builder' ); ?></label>
+                        <input type="number" id="fb-form-box-shadow-horizontal" name="fb_form_box_shadow_horizontal" value="<?php echo esc_attr( $settings['form_box_shadow_horizontal'] ); ?>" style="width: 100%;" />
+                    </p>
+                    
+                    <p>
+                        <label for="fb-form-box-shadow-vertical"><?php esc_html_e( 'Vertical Offset (px):', 'form-builder' ); ?></label>
+                        <input type="number" id="fb-form-box-shadow-vertical" name="fb_form_box_shadow_vertical" value="<?php echo esc_attr( $settings['form_box_shadow_vertical'] ); ?>" style="width: 100%;" />
+                    </p>
+                    
+                    <p>
+                        <label for="fb-form-box-shadow-blur"><?php esc_html_e( 'Blur Radius (px):', 'form-builder' ); ?></label>
+                        <input type="number" id="fb-form-box-shadow-blur" name="fb_form_box_shadow_blur" value="<?php echo esc_attr( $settings['form_box_shadow_blur'] ); ?>" min="0" style="width: 100%;" />
+                    </p>
+                    
+                    <p>
+                        <label for="fb-form-box-shadow-spread"><?php esc_html_e( 'Spread Radius (px):', 'form-builder' ); ?></label>
+                        <input type="number" id="fb-form-box-shadow-spread" name="fb_form_box_shadow_spread" value="<?php echo esc_attr( $settings['form_box_shadow_spread'] ); ?>" style="width: 100%;" />
+                    </p>
+                    
+                    <p>
+                        <label for="fb-form-box-shadow-color"><?php esc_html_e( 'Shadow Color:', 'form-builder' ); ?></label>
+                        <input type="color" id="fb-form-box-shadow-color" name="fb_form_box_shadow_color" value="<?php echo esc_attr( $settings['form_box_shadow_color'] ); ?>" style="width: 100%;" />
+                    </p>
+                    
+                    <p>
+                        <label for="fb-form-box-shadow-opacity"><?php esc_html_e( 'Shadow Opacity (0.0 - 1.0):', 'form-builder' ); ?></label>
+                        <input type="number" id="fb-form-box-shadow-opacity" name="fb_form_box_shadow_opacity" value="<?php echo esc_attr( $settings['form_box_shadow_opacity'] ); ?>" min="0" max="1" step="0.1" style="width: 100%;" />
+                    </p>
+                </div>
             </div>
             
             <div class="fb-settings-section">
@@ -919,7 +966,22 @@ class Form_Builder {
             $form_styles[] = 'border-radius: ' . $this->ensure_css_unit( $settings['form_border_radius'] ) . ' !important;';
         }
         
-        if ( isset( $settings['form_box_shadow'] ) && ! $settings['form_box_shadow'] ) {
+        if ( isset( $settings['form_box_shadow'] ) && $settings['form_box_shadow'] ) {
+            // Generate custom box shadow
+            $shadow_parts = array();
+            $shadow_parts[] = $this->ensure_css_unit( $settings['form_box_shadow_horizontal'] ?? '0' );
+            $shadow_parts[] = $this->ensure_css_unit( $settings['form_box_shadow_vertical'] ?? '4' );
+            $shadow_parts[] = $this->ensure_css_unit( $settings['form_box_shadow_blur'] ?? '8' );
+            $shadow_parts[] = $this->ensure_css_unit( $settings['form_box_shadow_spread'] ?? '0' );
+            
+            // Convert hex color to rgba with opacity
+            $shadow_color = $settings['form_box_shadow_color'] ?? '#000000';
+            $shadow_opacity = $settings['form_box_shadow_opacity'] ?? '0.1';
+            $rgba_color = $this->hex_to_rgba( $shadow_color, $shadow_opacity );
+            $shadow_parts[] = $rgba_color;
+            
+            $form_styles[] = 'box-shadow: ' . implode( ' ', $shadow_parts ) . ' !important;';
+        } elseif ( isset( $settings['form_box_shadow'] ) && ! $settings['form_box_shadow'] ) {
             $form_styles[] = 'box-shadow: none !important;';
         }
         
@@ -1018,6 +1080,33 @@ class Form_Builder {
         
         // If it already has a unit or is a complex value, return as-is
         return esc_attr( $value );
+    }
+
+    /**
+     * Convert hex color to rgba with opacity.
+     */
+    private function hex_to_rgba( $hex, $opacity = 1 ) {
+        // Remove # if present
+        $hex = ltrim( $hex, '#' );
+        
+        // Convert to RGB
+        if ( strlen( $hex ) === 3 ) {
+            $r = hexdec( substr( $hex, 0, 1 ) . substr( $hex, 0, 1 ) );
+            $g = hexdec( substr( $hex, 1, 1 ) . substr( $hex, 1, 1 ) );
+            $b = hexdec( substr( $hex, 2, 1 ) . substr( $hex, 2, 1 ) );
+        } elseif ( strlen( $hex ) === 6 ) {
+            $r = hexdec( substr( $hex, 0, 2 ) );
+            $g = hexdec( substr( $hex, 2, 2 ) );
+            $b = hexdec( substr( $hex, 4, 2 ) );
+        } else {
+            // Default to black
+            $r = $g = $b = 0;
+        }
+        
+        // Ensure opacity is between 0 and 1
+        $opacity = max( 0, min( 1, (float) $opacity ) );
+        
+        return sprintf( 'rgba(%d, %d, %d, %s)', $r, $g, $b, $opacity );
     }
 
     /**
@@ -1132,6 +1221,30 @@ class Form_Builder {
                 $form_settings['form_box_shadow'] = (bool) $_POST['fb_form_box_shadow'];
             } else {
                 $form_settings['form_box_shadow'] = false;
+            }
+            
+            if ( isset( $_POST['fb_form_box_shadow_horizontal'] ) ) {
+                $form_settings['form_box_shadow_horizontal'] = sanitize_text_field( $_POST['fb_form_box_shadow_horizontal'] );
+            }
+            
+            if ( isset( $_POST['fb_form_box_shadow_vertical'] ) ) {
+                $form_settings['form_box_shadow_vertical'] = sanitize_text_field( $_POST['fb_form_box_shadow_vertical'] );
+            }
+            
+            if ( isset( $_POST['fb_form_box_shadow_blur'] ) ) {
+                $form_settings['form_box_shadow_blur'] = sanitize_text_field( $_POST['fb_form_box_shadow_blur'] );
+            }
+            
+            if ( isset( $_POST['fb_form_box_shadow_spread'] ) ) {
+                $form_settings['form_box_shadow_spread'] = sanitize_text_field( $_POST['fb_form_box_shadow_spread'] );
+            }
+            
+            if ( isset( $_POST['fb_form_box_shadow_color'] ) ) {
+                $form_settings['form_box_shadow_color'] = sanitize_hex_color( $_POST['fb_form_box_shadow_color'] );
+            }
+            
+            if ( isset( $_POST['fb_form_box_shadow_opacity'] ) ) {
+                $form_settings['form_box_shadow_opacity'] = sanitize_text_field( $_POST['fb_form_box_shadow_opacity'] );
             }
             
             if ( isset( $_POST['fb_form_border_width'] ) ) {
