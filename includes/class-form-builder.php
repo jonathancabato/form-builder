@@ -1365,16 +1365,231 @@ class Form_Builder {
      * Render date field advanced options.
      */
     private function render_date_advanced_options( $field ) {
-        // Basic implementation for now
-        echo '<tr><td colspan="2"><em>' . esc_html__( 'Advanced date options will be implemented soon.', 'form-builder' ) . '</em></td></tr>';
+        // Set default values for advanced options
+        $field = wp_parse_args( $field, array(
+            'readonly' => false,
+            'disabled' => false,
+            'tooltip' => '',
+            'help_text' => '',
+            'date_format' => 'YYYY-MM-DD',
+            'date_picker_ui' => true,
+            'disable_past_dates' => false,
+            'disable_future_dates' => false,
+            'relative_date_rule' => '',
+            'relative_date_days' => '',
+            'auto_fill_today' => false,
+            'linked_date_field' => '',
+            'min_date' => '',
+            'max_date' => ''
+        ) );
+        ?>
+        <tr>
+            <td><label><?php esc_html_e( 'Read-Only:', 'form-builder' ); ?></label></td>
+            <td>
+                <label class="fb-toggle">
+                    <input type="checkbox" class="fb-field-readonly" <?php checked( $field['readonly'] ); ?> />
+                    <span class="fb-toggle-slider"></span>
+                </label>
+            </td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Disabled:', 'form-builder' ); ?></label></td>
+            <td>
+                <label class="fb-toggle">
+                    <input type="checkbox" class="fb-field-disabled" <?php checked( $field['disabled'] ); ?> />
+                    <span class="fb-toggle-slider"></span>
+                </label>
+            </td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Date Format:', 'form-builder' ); ?></label></td>
+            <td>
+                <select class="fb-field-date-format">
+                    <option value="YYYY-MM-DD" <?php selected( $field['date_format'], 'YYYY-MM-DD' ); ?>><?php esc_html_e( 'YYYY-MM-DD (2024-03-15)', 'form-builder' ); ?></option>
+                    <option value="MM/DD/YYYY" <?php selected( $field['date_format'], 'MM/DD/YYYY' ); ?>><?php esc_html_e( 'MM/DD/YYYY (03/15/2024)', 'form-builder' ); ?></option>
+                    <option value="DD/MM/YYYY" <?php selected( $field['date_format'], 'DD/MM/YYYY' ); ?>><?php esc_html_e( 'DD/MM/YYYY (15/03/2024)', 'form-builder' ); ?></option>
+                    <option value="DD-MM-YYYY" <?php selected( $field['date_format'], 'DD-MM-YYYY' ); ?>><?php esc_html_e( 'DD-MM-YYYY (15-03-2024)', 'form-builder' ); ?></option>
+                </select>
+            </td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Date Picker UI:', 'form-builder' ); ?></label></td>
+            <td>
+                <label class="fb-toggle">
+                    <input type="checkbox" class="fb-field-date-picker-ui" <?php checked( $field['date_picker_ui'] ); ?> />
+                    <span class="fb-toggle-slider"></span>
+                </label>
+                <p class="description"><?php esc_html_e( 'Show calendar popup for easy selection', 'form-builder' ); ?></p>
+            </td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Disable Past Dates:', 'form-builder' ); ?></label></td>
+            <td>
+                <label class="fb-toggle">
+                    <input type="checkbox" class="fb-field-disable-past-dates" <?php checked( $field['disable_past_dates'] ); ?> />
+                    <span class="fb-toggle-slider"></span>
+                </label>
+                <p class="description"><?php esc_html_e( 'Prevent selection of past dates', 'form-builder' ); ?></p>
+            </td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Disable Future Dates:', 'form-builder' ); ?></label></td>
+            <td>
+                <label class="fb-toggle">
+                    <input type="checkbox" class="fb-field-disable-future-dates" <?php checked( $field['disable_future_dates'] ); ?> />
+                    <span class="fb-toggle-slider"></span>
+                </label>
+                <p class="description"><?php esc_html_e( 'Prevent selection of future dates', 'form-builder' ); ?></p>
+            </td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Min Date:', 'form-builder' ); ?></label></td>
+            <td><input type="date" class="fb-field-min-date" value="<?php echo esc_attr( $field['min_date'] ); ?>" /></td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Max Date:', 'form-builder' ); ?></label></td>
+            <td><input type="date" class="fb-field-max-date" value="<?php echo esc_attr( $field['max_date'] ); ?>" /></td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Relative Date Rule:', 'form-builder' ); ?></label></td>
+            <td>
+                <select class="fb-field-relative-date-rule">
+                    <option value="" <?php selected( $field['relative_date_rule'], '' ); ?>><?php esc_html_e( 'None', 'form-builder' ); ?></option>
+                    <option value="days_from_today" <?php selected( $field['relative_date_rule'], 'days_from_today' ); ?>><?php esc_html_e( 'X days from today', 'form-builder' ); ?></option>
+                    <option value="days_before_today" <?php selected( $field['relative_date_rule'], 'days_before_today' ); ?>><?php esc_html_e( 'X days before today', 'form-builder' ); ?></option>
+                    <option value="within_days" <?php selected( $field['relative_date_rule'], 'within_days' ); ?>><?php esc_html_e( 'Within X days of today', 'form-builder' ); ?></option>
+                </select>
+            </td>
+        </tr>
+        <tr class="fb-relative-date-days-row" style="<?php echo !empty($field['relative_date_rule']) ? '' : 'display: none;'; ?>">
+            <td><label><?php esc_html_e( 'Number of Days:', 'form-builder' ); ?></label></td>
+            <td><input type="number" class="fb-field-relative-date-days" value="<?php echo esc_attr( $field['relative_date_days'] ); ?>" min="1" placeholder="<?php esc_attr_e( 'Number of days', 'form-builder' ); ?>" /></td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Auto-fill Today\'s Date:', 'form-builder' ); ?></label></td>
+            <td>
+                <label class="fb-toggle">
+                    <input type="checkbox" class="fb-field-auto-fill-today" <?php checked( $field['auto_fill_today'] ); ?> />
+                    <span class="fb-toggle-slider"></span>
+                </label>
+                <p class="description"><?php esc_html_e( 'Automatically fill with today\'s date', 'form-builder' ); ?></p>
+            </td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Tooltip:', 'form-builder' ); ?></label></td>
+            <td><input type="text" class="fb-field-tooltip" value="<?php echo esc_attr( $field['tooltip'] ); ?>" placeholder="<?php esc_attr_e( 'Tooltip text on hover', 'form-builder' ); ?>" /></td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Help Text:', 'form-builder' ); ?></label></td>
+            <td><textarea class="fb-field-help-text" rows="2" placeholder="<?php esc_attr_e( 'Help text below field', 'form-builder' ); ?>"><?php echo esc_textarea( $field['help_text'] ); ?></textarea></td>
+        </tr>
+        <?php
     }
 
     /**
      * Render time field advanced options.
      */
     private function render_time_advanced_options( $field ) {
-        // Basic implementation for now
-        echo '<tr><td colspan="2"><em>' . esc_html__( 'Advanced time options will be implemented soon.', 'form-builder' ) . '</em></td></tr>';
+        // Set default values for advanced options
+        $field = wp_parse_args( $field, array(
+            'readonly' => false,
+            'disabled' => false,
+            'tooltip' => '',
+            'help_text' => '',
+            'time_format' => '24-hour',
+            'default_time' => '',
+            'min_time' => '',
+            'max_time' => '',
+            'auto_fill_current_time' => false,
+            'exclude_times' => '',
+            'time_step' => '15',
+            'linked_time_field' => ''
+        ) );
+        ?>
+        <tr>
+            <td><label><?php esc_html_e( 'Read-Only:', 'form-builder' ); ?></label></td>
+            <td>
+                <label class="fb-toggle">
+                    <input type="checkbox" class="fb-field-readonly" <?php checked( $field['readonly'] ); ?> />
+                    <span class="fb-toggle-slider"></span>
+                </label>
+            </td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Disabled:', 'form-builder' ); ?></label></td>
+            <td>
+                <label class="fb-toggle">
+                    <input type="checkbox" class="fb-field-disabled" <?php checked( $field['disabled'] ); ?> />
+                    <span class="fb-toggle-slider"></span>
+                </label>
+            </td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Time Format:', 'form-builder' ); ?></label></td>
+            <td>
+                <select class="fb-field-time-format">
+                    <option value="12-hour" <?php selected( $field['time_format'], '12-hour' ); ?>><?php esc_html_e( '12-hour (3:30 PM)', 'form-builder' ); ?></option>
+                    <option value="24-hour" <?php selected( $field['time_format'], '24-hour' ); ?>><?php esc_html_e( '24-hour (15:30)', 'form-builder' ); ?></option>
+                </select>
+            </td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Default Time:', 'form-builder' ); ?></label></td>
+            <td>
+                <select class="fb-field-default-time">
+                    <option value="" <?php selected( $field['default_time'], '' ); ?>><?php esc_html_e( 'None', 'form-builder' ); ?></option>
+                    <option value="current" <?php selected( $field['default_time'], 'current' ); ?>><?php esc_html_e( 'Current Time', 'form-builder' ); ?></option>
+                    <option value="opening_hours" <?php selected( $field['default_time'], 'opening_hours' ); ?>><?php esc_html_e( 'Opening Hours (9:00 AM)', 'form-builder' ); ?></option>
+                    <option value="custom" <?php selected( $field['default_time'], 'custom' ); ?>><?php esc_html_e( 'Custom Time', 'form-builder' ); ?></option>
+                </select>
+            </td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Min Time:', 'form-builder' ); ?></label></td>
+            <td><input type="time" class="fb-field-min-time" value="<?php echo esc_attr( $field['min_time'] ); ?>" /></td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Max Time:', 'form-builder' ); ?></label></td>
+            <td><input type="time" class="fb-field-max-time" value="<?php echo esc_attr( $field['max_time'] ); ?>" /></td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Time Step (minutes):', 'form-builder' ); ?></label></td>
+            <td>
+                <select class="fb-field-time-step">
+                    <option value="1" <?php selected( $field['time_step'], '1' ); ?>><?php esc_html_e( '1 minute', 'form-builder' ); ?></option>
+                    <option value="5" <?php selected( $field['time_step'], '5' ); ?>><?php esc_html_e( '5 minutes', 'form-builder' ); ?></option>
+                    <option value="15" <?php selected( $field['time_step'], '15' ); ?>><?php esc_html_e( '15 minutes', 'form-builder' ); ?></option>
+                    <option value="30" <?php selected( $field['time_step'], '30' ); ?>><?php esc_html_e( '30 minutes', 'form-builder' ); ?></option>
+                    <option value="60" <?php selected( $field['time_step'], '60' ); ?>><?php esc_html_e( '1 hour', 'form-builder' ); ?></option>
+                </select>
+            </td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Auto-fill Current Time:', 'form-builder' ); ?></label></td>
+            <td>
+                <label class="fb-toggle">
+                    <input type="checkbox" class="fb-field-auto-fill-current-time" <?php checked( $field['auto_fill_current_time'] ); ?> />
+                    <span class="fb-toggle-slider"></span>
+                </label>
+                <p class="description"><?php esc_html_e( 'Automatically fill with current time', 'form-builder' ); ?></p>
+            </td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Exclude Times:', 'form-builder' ); ?></label></td>
+            <td>
+                <textarea class="fb-field-exclude-times" rows="3" placeholder="<?php esc_attr_e( 'e.g., 12:00-13:00 (lunch break), one per line', 'form-builder' ); ?>"><?php echo esc_textarea( $field['exclude_times'] ); ?></textarea>
+                <p class="description"><?php esc_html_e( 'Time ranges to exclude (format: HH:MM-HH:MM)', 'form-builder' ); ?></p>
+            </td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Tooltip:', 'form-builder' ); ?></label></td>
+            <td><input type="text" class="fb-field-tooltip" value="<?php echo esc_attr( $field['tooltip'] ); ?>" placeholder="<?php esc_attr_e( 'Tooltip text on hover', 'form-builder' ); ?>" /></td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Help Text:', 'form-builder' ); ?></label></td>
+            <td><textarea class="fb-field-help-text" rows="2" placeholder="<?php esc_attr_e( 'Help text below field', 'form-builder' ); ?>"><?php echo esc_textarea( $field['help_text'] ); ?></textarea></td>
+        </tr>
+        <?php
     }
 
     /**

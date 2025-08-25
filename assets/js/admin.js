@@ -186,6 +186,17 @@
                 }
             });
             
+            // Date relative rule toggle
+            $(document).on('change', '.fb-field-relative-date-rule', (e) => {
+                const $fieldCard = $(e.target).closest('.fb-field-card');
+                const $relativeDaysRow = $fieldCard.find('.fb-relative-date-days-row');
+                if ($(e.target).val()) {
+                    $relativeDaysRow.show();
+                } else {
+                    $relativeDaysRow.hide();
+                }
+            });
+            
             // Reset form settings button
             $(document).on('click', '#fb-reset-form-settings', (e) => {
                 e.preventDefault();
@@ -700,6 +711,34 @@
                     fieldData.tooltip = $fieldCard.find('.fb-field-tooltip').val();
                     fieldData.help_text = $fieldCard.find('.fb-field-help-text').val();
                     break;
+                case 'date':
+                    fieldData.readonly = $fieldCard.find('.fb-field-readonly').is(':checked');
+                    fieldData.disabled = $fieldCard.find('.fb-field-disabled').is(':checked');
+                    fieldData.date_format = $fieldCard.find('.fb-field-date-format').val();
+                    fieldData.date_picker_ui = $fieldCard.find('.fb-field-date-picker-ui').is(':checked');
+                    fieldData.disable_past_dates = $fieldCard.find('.fb-field-disable-past-dates').is(':checked');
+                    fieldData.disable_future_dates = $fieldCard.find('.fb-field-disable-future-dates').is(':checked');
+                    fieldData.min_date = $fieldCard.find('.fb-field-min-date').val();
+                    fieldData.max_date = $fieldCard.find('.fb-field-max-date').val();
+                    fieldData.relative_date_rule = $fieldCard.find('.fb-field-relative-date-rule').val();
+                    fieldData.relative_date_days = $fieldCard.find('.fb-field-relative-date-days').val();
+                    fieldData.auto_fill_today = $fieldCard.find('.fb-field-auto-fill-today').is(':checked');
+                    fieldData.tooltip = $fieldCard.find('.fb-field-tooltip').val();
+                    fieldData.help_text = $fieldCard.find('.fb-field-help-text').val();
+                    break;
+                case 'time':
+                    fieldData.readonly = $fieldCard.find('.fb-field-readonly').is(':checked');
+                    fieldData.disabled = $fieldCard.find('.fb-field-disabled').is(':checked');
+                    fieldData.time_format = $fieldCard.find('.fb-field-time-format').val();
+                    fieldData.default_time = $fieldCard.find('.fb-field-default-time').val();
+                    fieldData.min_time = $fieldCard.find('.fb-field-min-time').val();
+                    fieldData.max_time = $fieldCard.find('.fb-field-max-time').val();
+                    fieldData.time_step = $fieldCard.find('.fb-field-time-step').val();
+                    fieldData.auto_fill_current_time = $fieldCard.find('.fb-field-auto-fill-current-time').is(':checked');
+                    fieldData.exclude_times = $fieldCard.find('.fb-field-exclude-times').val();
+                    fieldData.tooltip = $fieldCard.find('.fb-field-tooltip').val();
+                    fieldData.help_text = $fieldCard.find('.fb-field-help-text').val();
+                    break;
             }
         }
         
@@ -806,6 +845,34 @@
                 case 'checkbox':
                     $fieldCard.find('.fb-field-min-selections').val(fieldData.min_selections || '');
                     $fieldCard.find('.fb-field-max-selections').val(fieldData.max_selections || '');
+                    $fieldCard.find('.fb-field-tooltip').val(fieldData.tooltip || '');
+                    $fieldCard.find('.fb-field-help-text').val(fieldData.help_text || '');
+                    break;
+                case 'date':
+                    $fieldCard.find('.fb-field-readonly').prop('checked', fieldData.readonly || false);
+                    $fieldCard.find('.fb-field-disabled').prop('checked', fieldData.disabled || false);
+                    $fieldCard.find('.fb-field-date-format').val(fieldData.date_format || 'YYYY-MM-DD');
+                    $fieldCard.find('.fb-field-date-picker-ui').prop('checked', fieldData.date_picker_ui !== false);
+                    $fieldCard.find('.fb-field-disable-past-dates').prop('checked', fieldData.disable_past_dates || false);
+                    $fieldCard.find('.fb-field-disable-future-dates').prop('checked', fieldData.disable_future_dates || false);
+                    $fieldCard.find('.fb-field-min-date').val(fieldData.min_date || '');
+                    $fieldCard.find('.fb-field-max-date').val(fieldData.max_date || '');
+                    $fieldCard.find('.fb-field-relative-date-rule').val(fieldData.relative_date_rule || '');
+                    $fieldCard.find('.fb-field-relative-date-days').val(fieldData.relative_date_days || '');
+                    $fieldCard.find('.fb-field-auto-fill-today').prop('checked', fieldData.auto_fill_today || false);
+                    $fieldCard.find('.fb-field-tooltip').val(fieldData.tooltip || '');
+                    $fieldCard.find('.fb-field-help-text').val(fieldData.help_text || '');
+                    break;
+                case 'time':
+                    $fieldCard.find('.fb-field-readonly').prop('checked', fieldData.readonly || false);
+                    $fieldCard.find('.fb-field-disabled').prop('checked', fieldData.disabled || false);
+                    $fieldCard.find('.fb-field-time-format').val(fieldData.time_format || '24-hour');
+                    $fieldCard.find('.fb-field-default-time').val(fieldData.default_time || '');
+                    $fieldCard.find('.fb-field-min-time').val(fieldData.min_time || '');
+                    $fieldCard.find('.fb-field-max-time').val(fieldData.max_time || '');
+                    $fieldCard.find('.fb-field-time-step').val(fieldData.time_step || '15');
+                    $fieldCard.find('.fb-field-auto-fill-current-time').prop('checked', fieldData.auto_fill_current_time || false);
+                    $fieldCard.find('.fb-field-exclude-times').val(fieldData.exclude_times || '');
                     $fieldCard.find('.fb-field-tooltip').val(fieldData.tooltip || '');
                     $fieldCard.find('.fb-field-help-text').val(fieldData.help_text || '');
                     break;
