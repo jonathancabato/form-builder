@@ -245,8 +245,26 @@ class Form_Builder {
                                 <option value=""><?php echo esc_html( $field['placeholder'] ); ?></option>
                             <?php endif; ?>
                             <?php foreach ( $field['options'] as $option ) : ?>
-                                <option value="<?php echo esc_attr( $option ); ?>" <?php selected( $field['default_value'], $option ); ?>>
-                                    <?php echo esc_html( $option ); ?>
+                                <?php 
+                                // Handle both old format (string) and new format (object)
+                                if ( is_array( $option ) ) {
+                                    $option_text = $option['text'];
+                                    $option_value = $option['text'];
+                                    $is_default = $option['default'] ?? false;
+                                    $is_disabled = $option['disabled'] ?? false;
+                                } else {
+                                    $option_text = $option;
+                                    $option_value = $option;
+                                    $is_default = ( $field['default_value'] === $option );
+                                    $is_disabled = false;
+                                }
+                                ?>
+                                <option 
+                                    value="<?php echo esc_attr( $option_value ); ?>" 
+                                    <?php selected( $is_default ); ?>
+                                    <?php disabled( $is_disabled ); ?>
+                                >
+                                    <?php echo esc_html( $option_text ); ?>
                                 </option>
                             <?php endforeach; ?>
                         </select>
@@ -257,15 +275,30 @@ class Form_Builder {
                         ?>
                         <div class="fb-radio-group">
                             <?php foreach ( $field['options'] as $option_index => $option ) : ?>
+                                <?php 
+                                // Handle both old format (string) and new format (object)
+                                if ( is_array( $option ) ) {
+                                    $option_text = $option['text'];
+                                    $option_value = $option['text'];
+                                    $is_default = $option['default'] ?? false;
+                                    $is_disabled = $option['disabled'] ?? false;
+                                } else {
+                                    $option_text = $option;
+                                    $option_value = $option;
+                                    $is_default = ( $field['default_value'] === $option );
+                                    $is_disabled = false;
+                                }
+                                ?>
                                 <label class="fb-radio-option">
                                     <input 
                                         type="radio" 
                                         name="<?php echo esc_attr( $field_name ); ?>" 
-                                        value="<?php echo esc_attr( $option ); ?>"
-                                        <?php checked( $field['default_value'], $option ); ?>
+                                        value="<?php echo esc_attr( $option_value ); ?>"
+                                        <?php checked( $is_default ); ?>
+                                        <?php disabled( $is_disabled ); ?>
                                         <?php echo $required_attr; ?>
                                     />
-                                    <span><?php echo esc_html( $option ); ?></span>
+                                    <span><?php echo esc_html( $option_text ); ?></span>
                                 </label>
                             <?php endforeach; ?>
                         </div>
@@ -276,18 +309,29 @@ class Form_Builder {
                         ?>
                         <div class="fb-checkbox-group">
                             <?php foreach ( $field['options'] as $option_index => $option ) : ?>
+                                <?php 
+                                // Handle both old format (string) and new format (object)
+                                if ( is_array( $option ) ) {
+                                    $option_text = $option['text'];
+                                    $option_value = $option['text'];
+                                    $is_default = $option['default'] ?? false;
+                                    $is_disabled = $option['disabled'] ?? false;
+                                } else {
+                                    $option_text = $option;
+                                    $option_value = $option;
+                                    $is_default = is_array( $field['default_value'] ) ? in_array( $option, $field['default_value'] ) : false;
+                                    $is_disabled = false;
+                                }
+                                ?>
                                 <label class="fb-checkbox-option">
                                     <input 
                                         type="checkbox" 
                                         name="<?php echo esc_attr( $field_name ); ?>[]" 
-                                        value="<?php echo esc_attr( $option ); ?>"
-                                        <?php 
-                                        if ( is_array( $field['default_value'] ) ) {
-                                            checked( in_array( $option, $field['default_value'] ) );
-                                        }
-                                        ?>
+                                        value="<?php echo esc_attr( $option_value ); ?>"
+                                        <?php checked( $is_default ); ?>
+                                        <?php disabled( $is_disabled ); ?>
                                     />
-                                    <span><?php echo esc_html( $option ); ?></span>
+                                    <span><?php echo esc_html( $option_text ); ?></span>
                                 </label>
                             <?php endforeach; ?>
                         </div>
@@ -2016,17 +2060,42 @@ class Form_Builder {
                             'placeholder' => sanitize_text_field( $field['placeholder'] ?? '' ),
                             'default_value' => sanitize_text_field( $field['default_value'] ?? '' ),
                             'required' => (bool) ( $field['required'] ?? false ),
+                            'custom_class' => sanitize_text_field( $field['custom_class'] ?? '' ),
+                            'advanced_options' => (bool) ( $field['advanced_options'] ?? false ),
                             'options' => array()
                         );
                         
                         // Sanitize options for select, radio, and checkbox fields
                         if ( isset( $field['options'] ) && is_array( $field['options'] ) ) {
                             foreach ( $field['options'] as $option ) {
-                                $sanitized_option = sanitize_text_field( $option );
-                                if ( ! empty( $sanitized_option ) ) {
-                                    $sanitized_field['options'][] = $sanitized_option;
+                                // Handle both old format (string) and new format (object)
+                                if ( is_array( $option ) ) {
+                                    // New format with text, default, disabled properties
+                                    $sanitized_option = array(
+                                        'text' => sanitize_text_field( $option['text'] ?? '' ),
+                                        'default' => (bool) ( $option['default'] ?? false ),
+                                        'disabled' => (bool) ( $option['disabled'] ?? false )
+                                    );
+                                    if ( ! empty( $sanitized_option['text'] ) ) {
+                                        $sanitized_field['options'][] = $sanitized_option;
+                                    }
+                                } else {
+                                    // Old format (simple string) - convert to new format
+                                    $sanitized_option = sanitize_text_field( $option );
+                                    if ( ! empty( $sanitized_option ) ) {
+                                        $sanitized_field['options'][] = array(
+                                            'text' => $sanitized_option,
+                                            'default' => false,
+                                            'disabled' => false
+                                        );
+                                    }
                                 }
                             }
+                        }
+                        
+                        // Sanitize advanced field properties based on field type
+                        if ( $sanitized_field['advanced_options'] ) {
+                            $this->sanitize_advanced_field_properties( $sanitized_field, $field );
                         }
                         
                         $sanitized_fields[] = $sanitized_field;
@@ -2157,6 +2226,190 @@ class Form_Builder {
             } else {
                 delete_post_meta( $post_id, '_fb_form_settings' );
             }
+        }
+    }
+
+    /**
+     * Sanitize advanced field properties based on field type
+     */
+    private function sanitize_advanced_field_properties( &$sanitized_field, $field ) {
+        $field_type = $sanitized_field['type'];
+        
+        // Common advanced properties for all fields
+        if ( isset( $field['tooltip'] ) ) {
+            $sanitized_field['tooltip'] = sanitize_text_field( $field['tooltip'] );
+        }
+        if ( isset( $field['help_text'] ) ) {
+            $sanitized_field['help_text'] = sanitize_textarea_field( $field['help_text'] );
+        }
+        
+        // Field-specific advanced properties
+        switch ( $field_type ) {
+            case 'textbox':
+            case 'textarea':
+                if ( isset( $field['min_length'] ) ) {
+                    $sanitized_field['min_length'] = (int) $field['min_length'];
+                }
+                if ( isset( $field['max_length'] ) ) {
+                    $sanitized_field['max_length'] = (int) $field['max_length'];
+                }
+                if ( isset( $field['readonly'] ) ) {
+                    $sanitized_field['readonly'] = (bool) $field['readonly'];
+                }
+                if ( isset( $field['disabled'] ) ) {
+                    $sanitized_field['disabled'] = (bool) $field['disabled'];
+                }
+                if ( isset( $field['validation_rules'] ) ) {
+                    $sanitized_field['validation_rules'] = sanitize_text_field( $field['validation_rules'] );
+                }
+                if ( isset( $field['custom_regex'] ) ) {
+                    $sanitized_field['custom_regex'] = sanitize_text_field( $field['custom_regex'] );
+                }
+                if ( $field_type === 'textarea' && isset( $field['resizable'] ) ) {
+                    $sanitized_field['resizable'] = (bool) $field['resizable'];
+                }
+                break;
+                
+            case 'number':
+                if ( isset( $field['min_value'] ) ) {
+                    $sanitized_field['min_value'] = (float) $field['min_value'];
+                }
+                if ( isset( $field['max_value'] ) ) {
+                    $sanitized_field['max_value'] = (float) $field['max_value'];
+                }
+                if ( isset( $field['validation_rules'] ) ) {
+                    $sanitized_field['validation_rules'] = sanitize_text_field( $field['validation_rules'] );
+                }
+                if ( isset( $field['prefix'] ) ) {
+                    $sanitized_field['prefix'] = sanitize_text_field( $field['prefix'] );
+                }
+                if ( isset( $field['suffix'] ) ) {
+                    $sanitized_field['suffix'] = sanitize_text_field( $field['suffix'] );
+                }
+                break;
+                
+            case 'email':
+                if ( isset( $field['domain_restrictions'] ) ) {
+                    $sanitized_field['domain_restrictions'] = sanitize_text_field( $field['domain_restrictions'] );
+                }
+                if ( isset( $field['allowed_domains'] ) ) {
+                    $sanitized_field['allowed_domains'] = sanitize_textarea_field( $field['allowed_domains'] );
+                }
+                if ( isset( $field['blocked_domains'] ) ) {
+                    $sanitized_field['blocked_domains'] = sanitize_textarea_field( $field['blocked_domains'] );
+                }
+                if ( isset( $field['confirm_email'] ) ) {
+                    $sanitized_field['confirm_email'] = (bool) $field['confirm_email'];
+                }
+                if ( isset( $field['block_disposable'] ) ) {
+                    $sanitized_field['block_disposable'] = (bool) $field['block_disposable'];
+                }
+                if ( isset( $field['custom_regex'] ) ) {
+                    $sanitized_field['custom_regex'] = sanitize_text_field( $field['custom_regex'] );
+                }
+                break;
+                
+            case 'password':
+                if ( isset( $field['require_uppercase'] ) ) {
+                    $sanitized_field['require_uppercase'] = (bool) $field['require_uppercase'];
+                }
+                if ( isset( $field['require_lowercase'] ) ) {
+                    $sanitized_field['require_lowercase'] = (bool) $field['require_lowercase'];
+                }
+                if ( isset( $field['require_numbers'] ) ) {
+                    $sanitized_field['require_numbers'] = (bool) $field['require_numbers'];
+                }
+                if ( isset( $field['require_symbols'] ) ) {
+                    $sanitized_field['require_symbols'] = (bool) $field['require_symbols'];
+                }
+                if ( isset( $field['min_length'] ) ) {
+                    $sanitized_field['min_length'] = (int) $field['min_length'];
+                }
+                if ( isset( $field['show_strength_meter'] ) ) {
+                    $sanitized_field['show_strength_meter'] = (bool) $field['show_strength_meter'];
+                }
+                if ( isset( $field['show_toggle'] ) ) {
+                    $sanitized_field['show_toggle'] = (bool) $field['show_toggle'];
+                }
+                if ( isset( $field['confirm_password'] ) ) {
+                    $sanitized_field['confirm_password'] = (bool) $field['confirm_password'];
+                }
+                if ( isset( $field['block_common_passwords'] ) ) {
+                    $sanitized_field['block_common_passwords'] = (bool) $field['block_common_passwords'];
+                }
+                if ( isset( $field['prevent_copy_paste'] ) ) {
+                    $sanitized_field['prevent_copy_paste'] = (bool) $field['prevent_copy_paste'];
+                }
+                break;
+                
+            case 'date':
+                if ( isset( $field['date_format'] ) ) {
+                    $sanitized_field['date_format'] = sanitize_text_field( $field['date_format'] );
+                }
+                if ( isset( $field['restrict_past'] ) ) {
+                    $sanitized_field['restrict_past'] = (bool) $field['restrict_past'];
+                }
+                if ( isset( $field['restrict_future'] ) ) {
+                    $sanitized_field['restrict_future'] = (bool) $field['restrict_future'];
+                }
+                if ( isset( $field['relative_days'] ) ) {
+                    $sanitized_field['relative_days'] = (int) $field['relative_days'];
+                }
+                if ( isset( $field['autofill_current'] ) ) {
+                    $sanitized_field['autofill_current'] = (bool) $field['autofill_current'];
+                }
+                if ( isset( $field['min_date'] ) ) {
+                    $sanitized_field['min_date'] = sanitize_text_field( $field['min_date'] );
+                }
+                if ( isset( $field['max_date'] ) ) {
+                    $sanitized_field['max_date'] = sanitize_text_field( $field['max_date'] );
+                }
+                break;
+                
+            case 'time':
+                if ( isset( $field['time_format'] ) ) {
+                    $sanitized_field['time_format'] = sanitize_text_field( $field['time_format'] );
+                }
+                if ( isset( $field['business_hours_only'] ) ) {
+                    $sanitized_field['business_hours_only'] = (bool) $field['business_hours_only'];
+                }
+                if ( isset( $field['business_start'] ) ) {
+                    $sanitized_field['business_start'] = sanitize_text_field( $field['business_start'] );
+                }
+                if ( isset( $field['business_end'] ) ) {
+                    $sanitized_field['business_end'] = sanitize_text_field( $field['business_end'] );
+                }
+                if ( isset( $field['autofill_current'] ) ) {
+                    $sanitized_field['autofill_current'] = (bool) $field['autofill_current'];
+                }
+                break;
+                
+            case 'selectbox':
+                if ( isset( $field['multi_select'] ) ) {
+                    $sanitized_field['multi_select'] = (bool) $field['multi_select'];
+                }
+                if ( isset( $field['searchable'] ) ) {
+                    $sanitized_field['searchable'] = (bool) $field['searchable'];
+                }
+                if ( isset( $field['option_grouping'] ) ) {
+                    $sanitized_field['option_grouping'] = (bool) $field['option_grouping'];
+                }
+                if ( isset( $field['min_selections'] ) ) {
+                    $sanitized_field['min_selections'] = (int) $field['min_selections'];
+                }
+                if ( isset( $field['max_selections'] ) ) {
+                    $sanitized_field['max_selections'] = (int) $field['max_selections'];
+                }
+                break;
+                
+            case 'checkbox':
+                if ( isset( $field['min_selections'] ) ) {
+                    $sanitized_field['min_selections'] = (int) $field['min_selections'];
+                }
+                if ( isset( $field['max_selections'] ) ) {
+                    $sanitized_field['max_selections'] = (int) $field['max_selections'];
+                }
+                break;
         }
     }
 
