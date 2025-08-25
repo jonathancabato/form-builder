@@ -197,7 +197,8 @@ jQuery(document).ready(function($) {
             return true; // Don't validate empty fields (required validation handles this)
         }
         
-        const numValue = parseFloat(value);
+        // Remove commas for parsing to handle formatted numbers like 1,000
+        const numValue = parseFloat(value.replace(/,/g, ''));
         
         if (isNaN(numValue)) {
             errorMessage = 'Please enter a valid number';
@@ -254,30 +255,63 @@ jQuery(document).ready(function($) {
         const value = $field.val().trim();
         const $wrapper = $field.closest('.fb-form-field');
         
-        if (!value || isNaN(parseFloat(value))) {
+        if (!value || isNaN(parseFloat(value.replace(/,/g, '')))) {
             return;
         }
         
-        const numValue = parseFloat(value);
+        const numValue = parseFloat(value.replace(/,/g, ''));
         let formattedValue = value;
         
         // Remove existing auto-format messages
         $wrapper.find('.fb-auto-format-message').remove();
         
+        // Check if field has prefix/suffix for currency or percentage formatting
+        const $numberWrapper = $field.closest('.fb-number-wrapper');
+        const hasPrefix = $numberWrapper.find('.fb-number-prefix').length > 0;
+        const hasSuffix = $numberWrapper.find('.fb-number-suffix').length > 0;
+        const prefix = hasPrefix ? $numberWrapper.find('.fb-number-prefix').text() : '';
+        const suffix = hasSuffix ? $numberWrapper.find('.fb-number-suffix').text() : '';
+        
         switch (validationRule) {
             case 'positive':
             case 'negative':
+                // Currency formatting with commas for whole numbers, or detect percentage
+                if (suffix.includes('%')) {
+                    // Percentage formatting
+                    if (numValue % 1 !== 0) {
+                        formattedValue = numValue.toFixed(2);
+                    } else {
+                        formattedValue = numValue.toString();
+                    }
+                } else if (prefix.includes('$') || prefix.includes('£') || prefix.includes('€') || prefix.includes('¥')) {
+                    // Currency formatting with commas for thousands
+                    if (numValue % 1 !== 0) {
+                        formattedValue = numValue.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+                    } else {
+                        formattedValue = Math.floor(numValue).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+                    }
+                } else {
+                    // Regular number formatting with commas for thousands
+                    if (numValue % 1 !== 0) {
+                        formattedValue = numValue.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+                    } else {
+                        formattedValue = Math.floor(numValue).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+                    }
+                }
+                break;
             case 'decimal':
-                // Format as decimal with 2 places if it has decimals
-                if (numValue % 1 !== 0) {
+                // Format decimals with proper comma separation
+                if (suffix.includes('%')) {
+                    // Percentage - always show decimals
                     formattedValue = numValue.toFixed(2);
                 } else {
-                    formattedValue = numValue.toString();
+                    // Regular decimal formatting with commas
+                    formattedValue = numValue.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
                 }
                 break;
             case 'integer':
-                // Format as integer
-                formattedValue = Math.floor(numValue).toString();
+                // Format as integer with comma separation
+                formattedValue = Math.floor(numValue).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
                 break;
         }
         
@@ -285,7 +319,11 @@ jQuery(document).ready(function($) {
             $field.val(formattedValue);
             
             // Show auto-format message briefly
-            const $messageSpan = $('<span class="fb-auto-format-message">Number automatically formatted</span>');
+            let formatType = 'Number';
+            if (suffix.includes('%')) formatType = 'Percentage';
+            else if (prefix.includes('$') || prefix.includes('£') || prefix.includes('€') || prefix.includes('¥')) formatType = 'Currency';
+            
+            const $messageSpan = $(`<span class="fb-auto-format-message">${formatType} automatically formatted</span>`);
             $field.after($messageSpan);
             
             // Remove the message after 3 seconds

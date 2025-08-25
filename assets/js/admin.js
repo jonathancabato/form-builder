@@ -1659,6 +1659,15 @@
                     $fieldCard.find('.fb-field-suffix').val(fieldData.suffix || '');
                     $fieldCard.find('.fb-field-tooltip').val(fieldData.tooltip || '');
                     $fieldCard.find('.fb-field-help-text').val(fieldData.help_text || '');
+                    
+                    // Trigger auto-format visibility update after populating field settings
+                    const $validationRuleSelect = $fieldCard.find('.fb-field-validation-rule');
+                    const $autoFormatRow = $fieldCard.find('.fb-auto-format-row');
+                    if ($validationRuleSelect.val() && $validationRuleSelect.val() !== '') {
+                        $autoFormatRow.show();
+                    } else {
+                        $autoFormatRow.hide();
+                    }
                     break;
                 case 'email':
                     $fieldCard.find('.fb-field-readonly').prop('checked', fieldData.readonly || false);
