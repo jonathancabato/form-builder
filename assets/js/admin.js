@@ -120,6 +120,23 @@
                 this.updateHiddenField();
             });
             
+            // Handle validation rule change to show/hide Auto Format option
+            $(document).on('change', '.fb-validation-rule-select', (e) => {
+                const $select = $(e.target);
+                const $fieldCard = $select.closest('.fb-field-card');
+                const $autoFormatRow = $fieldCard.find('.fb-auto-format-row');
+                
+                if ($select.val() && $select.val() !== '') {
+                    // Show auto-format when validation rule is not "None"
+                    $autoFormatRow.show();
+                } else {
+                    // Hide auto-format when validation rule is "None"
+                    $autoFormatRow.hide();
+                    // Also uncheck the auto-format checkbox
+                    $fieldCard.find('.fb-field-auto-format').prop('checked', false);
+                }
+            });
+            
             // ESC key to close modal
             $(document).on('keydown', (e) => {
                 if (e.keyCode === 27) {
@@ -798,6 +815,9 @@
         }
         
         generateNumberAdvancedOptions(field) {
+            // Auto Format should be visible only when validation rule is not "None"
+            const showAutoFormat = field.validation_rule && field.validation_rule !== '';
+            
             return `
                 <tr>
                     <td><label>Min Value:</label></td>
@@ -832,7 +852,7 @@
                 <tr>
                     <td><label>Validation Rule:</label></td>
                     <td>
-                        <select class="fb-field-validation-rule">
+                        <select class="fb-field-validation-rule fb-validation-rule-select">
                             <option value="" ${!field.validation_rule ? 'selected' : ''}>None</option>
                             <option value="positive" ${field.validation_rule === 'positive' ? 'selected' : ''}>Positive Numbers Only</option>
                             <option value="negative" ${field.validation_rule === 'negative' ? 'selected' : ''}>Negative Numbers Only</option>
@@ -841,14 +861,14 @@
                         </select>
                     </td>
                 </tr>
-                <tr>
+                <tr class="fb-auto-format-row" style="${showAutoFormat ? '' : 'display: none;'}">
                     <td><label>Auto-Format:</label></td>
                     <td>
                         <label class="fb-toggle">
                             <input type="checkbox" class="fb-field-auto-format" ${field.auto_format ? 'checked' : ''} />
                             <span class="fb-toggle-slider"></span>
                         </label>
-                        <p class="description">Automatically format numbers with thousands separators</p>
+                        <p class="description">Format numbers based on validation rule on focus out</p>
                     </td>
                 </tr>
                 <tr>

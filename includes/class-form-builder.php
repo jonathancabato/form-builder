@@ -134,7 +134,11 @@ class Form_Builder {
             'character_counter' => false,
             'min_value' => '',
             'max_value' => '',
-            'step' => ''
+            'step' => '',
+            'validation_rule' => '',
+            'auto_format' => false,
+            'prefix' => '',
+            'suffix' => ''
         ) );
 
         $field_name = 'fb_field_' . $index;
@@ -249,15 +253,45 @@ class Form_Builder {
                         
                     case 'number':
                         ?>
-                        <input 
-                            type="number" 
-                            id="<?php echo esc_attr( $field_id ); ?>" 
-                            name="<?php echo esc_attr( $field_name ); ?>" 
-                            value="<?php echo esc_attr( $field['default_value'] ); ?>"
-                            placeholder="<?php echo esc_attr( $field['placeholder'] ); ?>"
-                            <?php echo $required_attr; ?>
-                            <?php echo $advanced_attrs_string; ?>
-                        />
+                        <?php if ( ! empty( $field['prefix'] ) || ! empty( $field['suffix'] ) ) : ?>
+                            <div class="fb-number-wrapper" 
+                                 data-validation-rule="<?php echo esc_attr( $field['validation_rule'] ); ?>"
+                                 data-auto-format="<?php echo esc_attr( $field['auto_format'] ? '1' : '0' ); ?>"
+                                 data-field-index="<?php echo esc_attr( $index ); ?>">
+                                <?php if ( ! empty( $field['prefix'] ) ) : ?>
+                                    <span class="fb-number-prefix"><?php echo esc_html( $field['prefix'] ); ?></span>
+                                <?php endif; ?>
+                                <input 
+                                    type="number" 
+                                    id="<?php echo esc_attr( $field_id ); ?>" 
+                                    name="<?php echo esc_attr( $field_name ); ?>" 
+                                    value="<?php echo esc_attr( $field['default_value'] ); ?>"
+                                    placeholder="<?php echo esc_attr( $field['placeholder'] ); ?>"
+                                    class="fb-number-input"
+                                    data-validation-rule="<?php echo esc_attr( $field['validation_rule'] ); ?>"
+                                    data-auto-format="<?php echo esc_attr( $field['auto_format'] ? '1' : '0' ); ?>"
+                                    <?php echo $required_attr; ?>
+                                    <?php echo $advanced_attrs_string; ?>
+                                />
+                                <?php if ( ! empty( $field['suffix'] ) ) : ?>
+                                    <span class="fb-number-suffix"><?php echo esc_html( $field['suffix'] ); ?></span>
+                                <?php endif; ?>
+                            </div>
+                        <?php else : ?>
+                            <input 
+                                type="number" 
+                                id="<?php echo esc_attr( $field_id ); ?>" 
+                                name="<?php echo esc_attr( $field_name ); ?>" 
+                                value="<?php echo esc_attr( $field['default_value'] ); ?>"
+                                placeholder="<?php echo esc_attr( $field['placeholder'] ); ?>"
+                                class="fb-number-input"
+                                data-validation-rule="<?php echo esc_attr( $field['validation_rule'] ); ?>"
+                                data-auto-format="<?php echo esc_attr( $field['auto_format'] ? '1' : '0' ); ?>"
+                                data-field-index="<?php echo esc_attr( $index ); ?>"
+                                <?php echo $required_attr; ?>
+                                <?php echo $advanced_attrs_string; ?>
+                            />
+                        <?php endif; ?>
                         <?php
                         break;
                         
@@ -2412,8 +2446,14 @@ class Form_Builder {
                 if ( isset( $field['readonly'] ) ) {
                     $sanitized_field['readonly'] = (bool) $field['readonly'];
                 }
-                if ( isset( $field['validation_rules'] ) ) {
-                    $sanitized_field['validation_rules'] = sanitize_text_field( $field['validation_rules'] );
+                // Handle both validation_rule (JS) and validation_rules (legacy)
+                if ( isset( $field['validation_rule'] ) ) {
+                    $sanitized_field['validation_rule'] = sanitize_text_field( $field['validation_rule'] );
+                } elseif ( isset( $field['validation_rules'] ) ) {
+                    $sanitized_field['validation_rule'] = sanitize_text_field( $field['validation_rules'] );
+                }
+                if ( isset( $field['auto_format'] ) ) {
+                    $sanitized_field['auto_format'] = (bool) $field['auto_format'];
                 }
                 if ( isset( $field['prefix'] ) ) {
                     $sanitized_field['prefix'] = sanitize_text_field( $field['prefix'] );

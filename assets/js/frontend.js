@@ -181,4 +181,185 @@ jQuery(document).ready(function($) {
             }
         }
     });
+    
+    // Number field validation and auto-formatting
+    function validateNumberField($field, validationRule) {
+        const value = $field.val().trim();
+        const $wrapper = $field.closest('.fb-form-field');
+        let isValid = true;
+        let errorMessage = '';
+        
+        // Remove existing error messages
+        $wrapper.find('.fb-validation-message').remove();
+        $field.removeClass('fb-validation-error');
+        
+        if (!value) {
+            return true; // Don't validate empty fields (required validation handles this)
+        }
+        
+        const numValue = parseFloat(value);
+        
+        if (isNaN(numValue)) {
+            errorMessage = 'Please enter a valid number';
+            isValid = false;
+        } else {
+            switch (validationRule) {
+                case 'positive':
+                    if (numValue <= 0) {
+                        errorMessage = 'Please enter a positive number';
+                        isValid = false;
+                    }
+                    break;
+                case 'negative':
+                    if (numValue >= 0) {
+                        errorMessage = 'Please enter a negative number';
+                        isValid = false;
+                    }
+                    break;
+                case 'integer':
+                    if (numValue !== Math.floor(numValue)) {
+                        errorMessage = 'Please enter a whole number (no decimals)';
+                        isValid = false;
+                    }
+                    break;
+                case 'decimal':
+                    // This rule allows both integers and decimals, just checking it's a valid number
+                    // Already checked above with isNaN
+                    break;
+            }
+        }
+        
+        if (!isValid) {
+            $field.addClass('fb-validation-error');
+            const $errorSpan = $('<span class="fb-validation-message">' + errorMessage + '</span>');
+            $field.after($errorSpan);
+            
+            // If field is in wrapper, add error class to wrapper too
+            const $numberWrapper = $field.closest('.fb-number-wrapper');
+            if ($numberWrapper.length > 0) {
+                $numberWrapper.addClass('fb-validation-error');
+            }
+        } else {
+            // Remove error class from wrapper if validation passes
+            const $numberWrapper = $field.closest('.fb-number-wrapper');
+            if ($numberWrapper.length > 0) {
+                $numberWrapper.removeClass('fb-validation-error');
+            }
+        }
+        
+        return isValid;
+    }
+    
+    function autoFormatNumber($field, validationRule) {
+        const value = $field.val().trim();
+        const $wrapper = $field.closest('.fb-form-field');
+        
+        if (!value || isNaN(parseFloat(value))) {
+            return;
+        }
+        
+        const numValue = parseFloat(value);
+        let formattedValue = value;
+        
+        // Remove existing auto-format messages
+        $wrapper.find('.fb-auto-format-message').remove();
+        
+        switch (validationRule) {
+            case 'positive':
+            case 'negative':
+            case 'decimal':
+                // Format as decimal with 2 places if it has decimals
+                if (numValue % 1 !== 0) {
+                    formattedValue = numValue.toFixed(2);
+                } else {
+                    formattedValue = numValue.toString();
+                }
+                break;
+            case 'integer':
+                // Format as integer
+                formattedValue = Math.floor(numValue).toString();
+                break;
+        }
+        
+        if (formattedValue !== value) {
+            $field.val(formattedValue);
+            
+            // Show auto-format message briefly
+            const $messageSpan = $('<span class="fb-auto-format-message">Number automatically formatted</span>');
+            $field.after($messageSpan);
+            
+            // Remove the message after 3 seconds
+            setTimeout(function() {
+                $messageSpan.fadeOut(300, function() {
+                    $messageSpan.remove();
+                });
+            }, 3000);
+        }
+    }
+    
+    // Handle number field validation and auto-formatting
+    $(document).on('focusout', '.fb-number-input', function() {
+        const $field = $(this);
+        const validationRule = $field.data('validation-rule');
+        const autoFormat = $field.data('auto-format') === '1';
+        
+        if (validationRule && validationRule !== '') {
+            validateNumberField($field, validationRule);
+            
+            if (autoFormat) {
+                // Only auto-format if validation passes
+                if (!$field.hasClass('fb-validation-error')) {
+                    autoFormatNumber($field, validationRule);
+                }
+            }
+        }
+    });
+    
+    // Handle number field real-time validation on input
+    $(document).on('input', '.fb-number-input', function() {
+        const $field = $(this);
+        const validationRule = $field.data('validation-rule');
+        
+        // Clear previous error states immediately on input
+        if ($field.hasClass('fb-validation-error')) {
+            const $wrapper = $field.closest('.fb-form-field');
+            $wrapper.find('.fb-validation-message').remove();
+            $field.removeClass('fb-validation-error');
+            
+            const $numberWrapper = $field.closest('.fb-number-wrapper');
+            if ($numberWrapper.length > 0) {
+                $numberWrapper.removeClass('fb-validation-error');
+            }
+        }
+    });
+    
+    // Form validation for number fields
+    $(document).on('submit', '.form-builder-form', function(e) {
+        const $form = $(this);
+        let formIsValid = true;
+        
+        // Validate all number fields with validation rules
+        $form.find('.fb-number-input').each(function() {
+            const $field = $(this);
+            const validationRule = $field.data('validation-rule');
+            
+            if (validationRule && validationRule !== '') {
+                if (!validateNumberField($field, validationRule)) {
+                    formIsValid = false;
+                }
+            }
+        });
+        
+        if (!formIsValid) {
+            e.preventDefault();
+            
+            // Scroll to first error
+            const $firstError = $form.find('.fb-validation-message').first();
+            if ($firstError.length > 0) {
+                $('html, body').animate({
+                    scrollTop: $firstError.offset().top - 50
+                }, 500);
+            }
+        }
+    });
 });

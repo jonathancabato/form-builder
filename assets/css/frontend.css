@@ -294,3 +294,81 @@
         padding: 14px 20px;
     }
 }
+
+/* Number Field with Prefix/Suffix */
+.fb-number-wrapper {
+    display: flex;
+    align-items: center;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    overflow: hidden;
+    background: white;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.fb-number-wrapper:focus-within {
+    border-color: #0073aa;
+    box-shadow: 0 0 0 3px rgba(0,115,170,0.1);
+}
+
+.fb-number-prefix,
+.fb-number-suffix {
+    background-color: #f8f9fa;
+    border-color: #ddd;
+    padding: 8px 12px;
+    font-size: 14px;
+    color: #666;
+    white-space: nowrap;
+    border: none;
+    display: flex;
+    align-items: center;
+    min-height: 40px;
+    box-sizing: border-box;
+}
+
+.fb-number-prefix {
+    border-right: 1px solid #ddd;
+}
+
+.fb-number-suffix {
+    border-left: 1px solid #ddd;
+}
+
+.fb-number-wrapper .fb-number-input {
+    border: none !important;
+    border-radius: 0 !important;
+    flex: 1;
+    min-width: 0;
+    box-shadow: none !important;
+    outline: none !important;
+}
+
+.fb-number-wrapper .fb-number-input:focus {
+    border: none !important;
+    box-shadow: none !important;
+    outline: none !important;
+}
+
+/* Validation error styling for number fields */
+.fb-number-input.fb-validation-error {
+    border-color: #dc3545 !important;
+}
+
+.fb-number-wrapper.fb-validation-error {
+    border-color: #dc3545;
+}
+
+.fb-validation-message {
+    color: #dc3545;
+    font-size: 12px;
+    margin-top: 4px;
+    display: block;
+}
+
+/* Success message for auto-format */
+.fb-auto-format-message {
+    color: #28a745;
+    font-size: 12px;
+    margin-top: 4px;
+    display: block;
+}
