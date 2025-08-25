@@ -1905,7 +1905,8 @@ class Form_Builder {
     public function enqueue_frontend_assets() {
         // Enqueue styles on pages that have the shortcode
         if ( has_shortcode( get_post()->post_content ?? '', 'form_builder' ) ) {
-            wp_enqueue_style( 'form-builder-frontend', FORM_BUILDER_PLUGIN_URL . 'assets/css/frontend.css', array(), FORM_BUILDER_VERSION );
+            wp_enqueue_style( 'dashicons' ); // Ensure dashicons are available on frontend
+            wp_enqueue_style( 'form-builder-frontend', FORM_BUILDER_PLUGIN_URL . 'assets/css/frontend.css', array( 'dashicons' ), FORM_BUILDER_VERSION );
         }
     }
 

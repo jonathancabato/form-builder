@@ -13,10 +13,17 @@
     cursor: help;
     vertical-align: middle;
     display: inline-block;
+    width: 16px;
+    height: 16px;
 }
 
 .fb-tooltip-icon:hover {
     color: #005a87 !important;
+}
+
+/* Fallback for when dashicons aren't available */
+.fb-tooltip-icon:before {
+    content: "\f348" !important; /* dashicons-info */
 }
 
 .fb-tooltip-bubble {
