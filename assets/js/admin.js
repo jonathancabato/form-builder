@@ -364,7 +364,11 @@
                     required: false,
                     custom_class: '',
                     advanced_options: false,
-                    options: ['Option 1', 'Option 2', 'Option 3']
+                    options: [
+                        { text: 'Option 1', default: false, disabled: false },
+                        { text: 'Option 2', default: false, disabled: false },
+                        { text: 'Option 3', default: false, disabled: false }
+                    ]
                 },
                 radio: {
                     type: 'radio',
@@ -374,7 +378,11 @@
                     required: false,
                     custom_class: '',
                     advanced_options: false,
-                    options: ['Option 1', 'Option 2', 'Option 3']
+                    options: [
+                        { text: 'Option 1', default: false, disabled: false },
+                        { text: 'Option 2', default: false, disabled: false },
+                        { text: 'Option 3', default: false, disabled: false }
+                    ]
                 },
                 checkbox: {
                     type: 'checkbox',
@@ -384,7 +392,11 @@
                     required: false,
                     custom_class: '',
                     advanced_options: false,
-                    options: ['Option 1', 'Option 2', 'Option 3']
+                    options: [
+                        { text: 'Option 1', default: false, disabled: false },
+                        { text: 'Option 2', default: false, disabled: false },
+                        { text: 'Option 3', default: false, disabled: false }
+                    ]
                 }
             };
             
