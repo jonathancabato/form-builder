@@ -120,20 +120,33 @@
                 this.updateHiddenField();
             });
             
-            // Handle validation rule change to show/hide Auto Format option
+            // Handle validation rule change to show/hide conditional options
             $(document).on('change', '.fb-validation-rule-select', (e) => {
                 const $select = $(e.target);
                 const $fieldCard = $select.closest('.fb-field-card');
                 const $autoFormatRow = $fieldCard.find('.fb-auto-format-row');
+                const $customRegexRow = $fieldCard.find('.fb-custom-regex-row');
                 
-                if ($select.val() && $select.val() !== '') {
-                    // Show auto-format when validation rule is not "None"
-                    $autoFormatRow.show();
-                } else {
-                    // Hide auto-format when validation rule is "None"
-                    $autoFormatRow.hide();
-                    // Also uncheck the auto-format checkbox
-                    $fieldCard.find('.fb-field-auto-format').prop('checked', false);
+                // Handle auto-format for number fields
+                if ($autoFormatRow.length > 0) {
+                    if ($select.val() && $select.val() !== '') {
+                        // Show auto-format when validation rule is not "None"
+                        $autoFormatRow.show();
+                    } else {
+                        // Hide auto-format when validation rule is "None"
+                        $autoFormatRow.hide();
+                        // Also uncheck the auto-format checkbox
+                        $fieldCard.find('.fb-field-auto-format').prop('checked', false);
+                    }
+                }
+                
+                // Handle custom regex for textarea fields
+                if ($customRegexRow.length > 0) {
+                    if ($select.val() === 'custom_regex') {
+                        $customRegexRow.show();
+                    } else {
+                        $customRegexRow.hide();
+                    }
                 }
             });
             
@@ -1062,7 +1075,7 @@
                 <tr>
                     <td><label>Validation Rule:</label></td>
                     <td>
-                        <select class="fb-field-validation-rule">
+                        <select class="fb-field-validation-rule fb-validation-rule-select">
                             <option value="" ${!field.validation_rule ? 'selected' : ''}>None</option>
                             <option value="alphanumeric" ${field.validation_rule === 'alphanumeric' ? 'selected' : ''}>Alphanumeric Only</option>
                             <option value="alpha" ${field.validation_rule === 'alpha' ? 'selected' : ''}>Letters Only</option>
@@ -1660,14 +1673,11 @@
                     $fieldCard.find('.fb-field-tooltip').val(fieldData.tooltip || '');
                     $fieldCard.find('.fb-field-help-text').val(fieldData.help_text || '');
                     
-                    // Trigger auto-format visibility update after populating field settings
+                    // Trigger change event to properly update auto-format visibility
                     const $validationRuleSelect = $fieldCard.find('.fb-field-validation-rule');
-                    const $autoFormatRow = $fieldCard.find('.fb-auto-format-row');
-                    if ($validationRuleSelect.val() && $validationRuleSelect.val() !== '') {
-                        $autoFormatRow.show();
-                    } else {
-                        $autoFormatRow.hide();
-                    }
+                    setTimeout(() => {
+                        $validationRuleSelect.trigger('change');
+                    }, 100);
                     break;
                 case 'email':
                     $fieldCard.find('.fb-field-readonly').prop('checked', fieldData.readonly || false);
@@ -1706,6 +1716,12 @@
                     $fieldCard.find('.fb-field-custom-validation-regex').val(fieldData.custom_validation_regex || '');
                     $fieldCard.find('.fb-field-tooltip').val(fieldData.tooltip || '');
                     $fieldCard.find('.fb-field-help-text').val(fieldData.help_text || '');
+                    
+                    // Trigger change event to properly update custom regex visibility
+                    const $textareaValidationRuleSelect = $fieldCard.find('.fb-field-validation-rule');
+                    setTimeout(() => {
+                        $textareaValidationRuleSelect.trigger('change');
+                    }, 100);
                     break;
                 case 'selectbox':
                     $fieldCard.find('.fb-field-multi-select').prop('checked', fieldData.multi_select || false);
