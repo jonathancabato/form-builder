@@ -175,6 +175,17 @@
                 }
             });
             
+            // Textarea validation rule toggle
+            $(document).on('change', '.fb-field-validation-rule', (e) => {
+                const $fieldCard = $(e.target).closest('.fb-field-card');
+                const $customRegexRow = $fieldCard.find('.fb-custom-regex-row');
+                if ($(e.target).val() === 'custom_regex') {
+                    $customRegexRow.show();
+                } else {
+                    $customRegexRow.hide();
+                }
+            });
+            
             // Reset form settings button
             $(document).on('click', '#fb-reset-form-settings', (e) => {
                 e.preventDefault();
@@ -643,6 +654,52 @@
                     fieldData.tooltip = $fieldCard.find('.fb-field-tooltip').val();
                     fieldData.help_text = $fieldCard.find('.fb-field-help-text').val();
                     break;
+                case 'password':
+                    fieldData.min_length = $fieldCard.find('.fb-field-min-length').val();
+                    fieldData.max_length = $fieldCard.find('.fb-field-max-length').val();
+                    fieldData.character_counter = $fieldCard.find('.fb-field-character-counter').is(':checked');
+                    fieldData.password_strength = $fieldCard.find('.fb-field-password-strength').is(':checked');
+                    fieldData.require_uppercase = $fieldCard.find('.fb-field-require-uppercase').is(':checked');
+                    fieldData.require_lowercase = $fieldCard.find('.fb-field-require-lowercase').is(':checked');
+                    fieldData.require_numbers = $fieldCard.find('.fb-field-require-numbers').is(':checked');
+                    fieldData.require_symbols = $fieldCard.find('.fb-field-require-symbols').is(':checked');
+                    fieldData.show_hide_toggle = $fieldCard.find('.fb-field-show-hide-toggle').is(':checked');
+                    fieldData.confirm_password = $fieldCard.find('.fb-field-confirm-password').is(':checked');
+                    fieldData.disallow_common = $fieldCard.find('.fb-field-disallow-common').is(':checked');
+                    fieldData.prevent_copy_paste = $fieldCard.find('.fb-field-prevent-copy-paste').is(':checked');
+                    fieldData.tooltip = $fieldCard.find('.fb-field-tooltip').val();
+                    fieldData.help_text = $fieldCard.find('.fb-field-help-text').val();
+                    break;
+                case 'textarea':
+                    fieldData.min_length = $fieldCard.find('.fb-field-min-length').val();
+                    fieldData.max_length = $fieldCard.find('.fb-field-max-length').val();
+                    fieldData.character_counter = $fieldCard.find('.fb-field-character-counter').is(':checked');
+                    fieldData.readonly = $fieldCard.find('.fb-field-readonly').is(':checked');
+                    fieldData.disabled = $fieldCard.find('.fb-field-disabled').is(':checked');
+                    fieldData.resizable = $fieldCard.find('.fb-field-resizable').is(':checked');
+                    fieldData.rows = $fieldCard.find('.fb-field-rows').val();
+                    fieldData.validation_rule = $fieldCard.find('.fb-field-validation-rule').val();
+                    fieldData.custom_validation_regex = $fieldCard.find('.fb-field-custom-validation-regex').val();
+                    fieldData.tooltip = $fieldCard.find('.fb-field-tooltip').val();
+                    fieldData.help_text = $fieldCard.find('.fb-field-help-text').val();
+                    break;
+                case 'selectbox':
+                    fieldData.multi_select = $fieldCard.find('.fb-field-multi-select').is(':checked');
+                    fieldData.searchable = $fieldCard.find('.fb-field-searchable').is(':checked');
+                    fieldData.option_grouping = $fieldCard.find('.fb-field-option-grouping').is(':checked');
+                    fieldData.tooltip = $fieldCard.find('.fb-field-tooltip').val();
+                    fieldData.help_text = $fieldCard.find('.fb-field-help-text').val();
+                    break;
+                case 'radio':
+                    fieldData.tooltip = $fieldCard.find('.fb-field-tooltip').val();
+                    fieldData.help_text = $fieldCard.find('.fb-field-help-text').val();
+                    break;
+                case 'checkbox':
+                    fieldData.min_selections = $fieldCard.find('.fb-field-min-selections').val();
+                    fieldData.max_selections = $fieldCard.find('.fb-field-max-selections').val();
+                    fieldData.tooltip = $fieldCard.find('.fb-field-tooltip').val();
+                    fieldData.help_text = $fieldCard.find('.fb-field-help-text').val();
+                    break;
             }
         }
         
@@ -703,6 +760,52 @@
                     $fieldCard.find('.fb-field-confirm-email').prop('checked', fieldData.confirm_email || false);
                     $fieldCard.find('.fb-field-domain-restriction').val(fieldData.domain_restriction || '');
                     $fieldCard.find('.fb-field-blacklist-disposable').prop('checked', fieldData.blacklist_disposable || false);
+                    $fieldCard.find('.fb-field-tooltip').val(fieldData.tooltip || '');
+                    $fieldCard.find('.fb-field-help-text').val(fieldData.help_text || '');
+                    break;
+                case 'password':
+                    $fieldCard.find('.fb-field-min-length').val(fieldData.min_length || '');
+                    $fieldCard.find('.fb-field-max-length').val(fieldData.max_length || '');
+                    $fieldCard.find('.fb-field-character-counter').prop('checked', fieldData.character_counter || false);
+                    $fieldCard.find('.fb-field-password-strength').prop('checked', fieldData.password_strength || false);
+                    $fieldCard.find('.fb-field-require-uppercase').prop('checked', fieldData.require_uppercase || false);
+                    $fieldCard.find('.fb-field-require-lowercase').prop('checked', fieldData.require_lowercase || false);
+                    $fieldCard.find('.fb-field-require-numbers').prop('checked', fieldData.require_numbers || false);
+                    $fieldCard.find('.fb-field-require-symbols').prop('checked', fieldData.require_symbols || false);
+                    $fieldCard.find('.fb-field-show-hide-toggle').prop('checked', fieldData.show_hide_toggle || false);
+                    $fieldCard.find('.fb-field-confirm-password').prop('checked', fieldData.confirm_password || false);
+                    $fieldCard.find('.fb-field-disallow-common').prop('checked', fieldData.disallow_common || false);
+                    $fieldCard.find('.fb-field-prevent-copy-paste').prop('checked', fieldData.prevent_copy_paste || false);
+                    $fieldCard.find('.fb-field-tooltip').val(fieldData.tooltip || '');
+                    $fieldCard.find('.fb-field-help-text').val(fieldData.help_text || '');
+                    break;
+                case 'textarea':
+                    $fieldCard.find('.fb-field-min-length').val(fieldData.min_length || '');
+                    $fieldCard.find('.fb-field-max-length').val(fieldData.max_length || '');
+                    $fieldCard.find('.fb-field-character-counter').prop('checked', fieldData.character_counter || false);
+                    $fieldCard.find('.fb-field-readonly').prop('checked', fieldData.readonly || false);
+                    $fieldCard.find('.fb-field-disabled').prop('checked', fieldData.disabled || false);
+                    $fieldCard.find('.fb-field-resizable').prop('checked', fieldData.resizable !== false);
+                    $fieldCard.find('.fb-field-rows').val(fieldData.rows || '4');
+                    $fieldCard.find('.fb-field-validation-rule').val(fieldData.validation_rule || '');
+                    $fieldCard.find('.fb-field-custom-validation-regex').val(fieldData.custom_validation_regex || '');
+                    $fieldCard.find('.fb-field-tooltip').val(fieldData.tooltip || '');
+                    $fieldCard.find('.fb-field-help-text').val(fieldData.help_text || '');
+                    break;
+                case 'selectbox':
+                    $fieldCard.find('.fb-field-multi-select').prop('checked', fieldData.multi_select || false);
+                    $fieldCard.find('.fb-field-searchable').prop('checked', fieldData.searchable || false);
+                    $fieldCard.find('.fb-field-option-grouping').prop('checked', fieldData.option_grouping || false);
+                    $fieldCard.find('.fb-field-tooltip').val(fieldData.tooltip || '');
+                    $fieldCard.find('.fb-field-help-text').val(fieldData.help_text || '');
+                    break;
+                case 'radio':
+                    $fieldCard.find('.fb-field-tooltip').val(fieldData.tooltip || '');
+                    $fieldCard.find('.fb-field-help-text').val(fieldData.help_text || '');
+                    break;
+                case 'checkbox':
+                    $fieldCard.find('.fb-field-min-selections').val(fieldData.min_selections || '');
+                    $fieldCard.find('.fb-field-max-selections').val(fieldData.max_selections || '');
                     $fieldCard.find('.fb-field-tooltip').val(fieldData.tooltip || '');
                     $fieldCard.find('.fb-field-help-text').val(fieldData.help_text || '');
                     break;

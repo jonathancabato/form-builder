@@ -1147,16 +1147,218 @@ class Form_Builder {
      * Render password field advanced options.
      */
     private function render_password_advanced_options( $field ) {
-        // Basic implementation for now
-        echo '<tr><td colspan="2"><em>' . esc_html__( 'Advanced password options will be implemented soon.', 'form-builder' ) . '</em></td></tr>';
+        // Set default values for advanced options
+        $field = wp_parse_args( $field, array(
+            'min_length' => '',
+            'max_length' => '',
+            'character_counter' => false,
+            'tooltip' => '',
+            'help_text' => '',
+            'password_strength' => false,
+            'require_uppercase' => false,
+            'require_lowercase' => false,
+            'require_numbers' => false,
+            'require_symbols' => false,
+            'show_hide_toggle' => false,
+            'confirm_password' => false,
+            'disallow_common' => false,
+            'prevent_copy_paste' => false
+        ) );
+        ?>
+        <tr>
+            <td><label><?php esc_html_e( 'Min Length:', 'form-builder' ); ?></label></td>
+            <td><input type="number" class="fb-field-min-length" value="<?php echo esc_attr( $field['min_length'] ); ?>" min="0" placeholder="<?php esc_attr_e( 'Minimum characters', 'form-builder' ); ?>" /></td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Max Length:', 'form-builder' ); ?></label></td>
+            <td><input type="number" class="fb-field-max-length" value="<?php echo esc_attr( $field['max_length'] ); ?>" min="0" placeholder="<?php esc_attr_e( 'Maximum characters', 'form-builder' ); ?>" /></td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Character Counter:', 'form-builder' ); ?></label></td>
+            <td>
+                <label class="fb-toggle">
+                    <input type="checkbox" class="fb-field-character-counter" <?php checked( $field['character_counter'] ); ?> />
+                    <span class="fb-toggle-slider"></span>
+                </label>
+                <p class="description"><?php esc_html_e( 'Show character count vs maximum', 'form-builder' ); ?></p>
+            </td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Password Strength Meter:', 'form-builder' ); ?></label></td>
+            <td>
+                <label class="fb-toggle">
+                    <input type="checkbox" class="fb-field-password-strength" <?php checked( $field['password_strength'] ); ?> />
+                    <span class="fb-toggle-slider"></span>
+                </label>
+                <p class="description"><?php esc_html_e( 'Show weak/medium/strong indicator', 'form-builder' ); ?></p>
+            </td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Show/Hide Toggle:', 'form-builder' ); ?></label></td>
+            <td>
+                <label class="fb-toggle">
+                    <input type="checkbox" class="fb-field-show-hide-toggle" <?php checked( $field['show_hide_toggle'] ); ?> />
+                    <span class="fb-toggle-slider"></span>
+                </label>
+                <p class="description"><?php esc_html_e( 'Add eye icon to reveal/hide password', 'form-builder' ); ?></p>
+            </td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Confirm Password Field:', 'form-builder' ); ?></label></td>
+            <td>
+                <label class="fb-toggle">
+                    <input type="checkbox" class="fb-field-confirm-password" <?php checked( $field['confirm_password'] ); ?> />
+                    <span class="fb-toggle-slider"></span>
+                </label>
+                <p class="description"><?php esc_html_e( 'Add second field for re-typing password', 'form-builder' ); ?></p>
+            </td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Validation Rules:', 'form-builder' ); ?></label></td>
+            <td>
+                <label>
+                    <input type="checkbox" class="fb-field-require-uppercase" <?php checked( $field['require_uppercase'] ); ?> />
+                    <?php esc_html_e( 'Require uppercase letters', 'form-builder' ); ?>
+                </label><br>
+                <label>
+                    <input type="checkbox" class="fb-field-require-lowercase" <?php checked( $field['require_lowercase'] ); ?> />
+                    <?php esc_html_e( 'Require lowercase letters', 'form-builder' ); ?>
+                </label><br>
+                <label>
+                    <input type="checkbox" class="fb-field-require-numbers" <?php checked( $field['require_numbers'] ); ?> />
+                    <?php esc_html_e( 'Require numbers', 'form-builder' ); ?>
+                </label><br>
+                <label>
+                    <input type="checkbox" class="fb-field-require-symbols" <?php checked( $field['require_symbols'] ); ?> />
+                    <?php esc_html_e( 'Require symbols', 'form-builder' ); ?>
+                </label>
+            </td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Disallow Common Passwords:', 'form-builder' ); ?></label></td>
+            <td>
+                <label class="fb-toggle">
+                    <input type="checkbox" class="fb-field-disallow-common" <?php checked( $field['disallow_common'] ); ?> />
+                    <span class="fb-toggle-slider"></span>
+                </label>
+                <p class="description"><?php esc_html_e( 'Block passwords like "123456" or "password"', 'form-builder' ); ?></p>
+            </td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Prevent Copy/Paste:', 'form-builder' ); ?></label></td>
+            <td>
+                <label class="fb-toggle">
+                    <input type="checkbox" class="fb-field-prevent-copy-paste" <?php checked( $field['prevent_copy_paste'] ); ?> />
+                    <span class="fb-toggle-slider"></span>
+                </label>
+                <p class="description"><?php esc_html_e( 'Disable copy/paste for password fields', 'form-builder' ); ?></p>
+            </td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Tooltip:', 'form-builder' ); ?></label></td>
+            <td><input type="text" class="fb-field-tooltip" value="<?php echo esc_attr( $field['tooltip'] ); ?>" placeholder="<?php esc_attr_e( 'Tooltip text on hover', 'form-builder' ); ?>" /></td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Help Text:', 'form-builder' ); ?></label></td>
+            <td><textarea class="fb-field-help-text" rows="2" placeholder="<?php esc_attr_e( 'Help text below field', 'form-builder' ); ?>"><?php echo esc_textarea( $field['help_text'] ); ?></textarea></td>
+        </tr>
+        <?php
     }
 
     /**
      * Render textarea field advanced options.
      */
     private function render_textarea_advanced_options( $field ) {
-        // Basic implementation for now
-        echo '<tr><td colspan="2"><em>' . esc_html__( 'Advanced textarea options will be implemented soon.', 'form-builder' ) . '</em></td></tr>';
+        // Set default values for advanced options
+        $field = wp_parse_args( $field, array(
+            'min_length' => '',
+            'max_length' => '',
+            'character_counter' => false,
+            'readonly' => false,
+            'disabled' => false,
+            'tooltip' => '',
+            'help_text' => '',
+            'resizable' => true,
+            'rows' => '4',
+            'validation_rule' => '',
+            'custom_validation_regex' => ''
+        ) );
+        ?>
+        <tr>
+            <td><label><?php esc_html_e( 'Min Length:', 'form-builder' ); ?></label></td>
+            <td><input type="number" class="fb-field-min-length" value="<?php echo esc_attr( $field['min_length'] ); ?>" min="0" placeholder="<?php esc_attr_e( 'Minimum characters', 'form-builder' ); ?>" /></td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Max Length:', 'form-builder' ); ?></label></td>
+            <td><input type="number" class="fb-field-max-length" value="<?php echo esc_attr( $field['max_length'] ); ?>" min="0" placeholder="<?php esc_attr_e( 'Maximum characters', 'form-builder' ); ?>" /></td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Character Counter:', 'form-builder' ); ?></label></td>
+            <td>
+                <label class="fb-toggle">
+                    <input type="checkbox" class="fb-field-character-counter" <?php checked( $field['character_counter'] ); ?> />
+                    <span class="fb-toggle-slider"></span>
+                </label>
+                <p class="description"><?php esc_html_e( 'Show character count vs maximum', 'form-builder' ); ?></p>
+            </td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Rows:', 'form-builder' ); ?></label></td>
+            <td><input type="number" class="fb-field-rows" value="<?php echo esc_attr( $field['rows'] ); ?>" min="1" max="20" placeholder="<?php esc_attr_e( 'Number of rows', 'form-builder' ); ?>" /></td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Resizable:', 'form-builder' ); ?></label></td>
+            <td>
+                <label class="fb-toggle">
+                    <input type="checkbox" class="fb-field-resizable" <?php checked( $field['resizable'] ); ?> />
+                    <span class="fb-toggle-slider"></span>
+                </label>
+                <p class="description"><?php esc_html_e( 'Allow user to drag-resize or keep fixed', 'form-builder' ); ?></p>
+            </td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Read-Only:', 'form-builder' ); ?></label></td>
+            <td>
+                <label class="fb-toggle">
+                    <input type="checkbox" class="fb-field-readonly" <?php checked( $field['readonly'] ); ?> />
+                    <span class="fb-toggle-slider"></span>
+                </label>
+            </td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Disabled:', 'form-builder' ); ?></label></td>
+            <td>
+                <label class="fb-toggle">
+                    <input type="checkbox" class="fb-field-disabled" <?php checked( $field['disabled'] ); ?> />
+                    <span class="fb-toggle-slider"></span>
+                </label>
+            </td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Validation Rule:', 'form-builder' ); ?></label></td>
+            <td>
+                <select class="fb-field-validation-rule">
+                    <option value="" <?php selected( $field['validation_rule'], '' ); ?>><?php esc_html_e( 'None', 'form-builder' ); ?></option>
+                    <option value="no_links" <?php selected( $field['validation_rule'], 'no_links' ); ?>><?php esc_html_e( 'No Links Allowed', 'form-builder' ); ?></option>
+                    <option value="letters_only" <?php selected( $field['validation_rule'], 'letters_only' ); ?>><?php esc_html_e( 'Letters Only', 'form-builder' ); ?></option>
+                    <option value="no_html" <?php selected( $field['validation_rule'], 'no_html' ); ?>><?php esc_html_e( 'No HTML Tags', 'form-builder' ); ?></option>
+                    <option value="custom_regex" <?php selected( $field['validation_rule'], 'custom_regex' ); ?>><?php esc_html_e( 'Custom Regex', 'form-builder' ); ?></option>
+                </select>
+            </td>
+        </tr>
+        <tr class="fb-custom-regex-row" style="<?php echo $field['validation_rule'] === 'custom_regex' ? '' : 'display: none;'; ?>">
+            <td><label><?php esc_html_e( 'Custom Regex:', 'form-builder' ); ?></label></td>
+            <td><input type="text" class="fb-field-custom-validation-regex" value="<?php echo esc_attr( $field['custom_validation_regex'] ); ?>" placeholder="<?php esc_attr_e( 'Regular expression pattern', 'form-builder' ); ?>" /></td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Tooltip:', 'form-builder' ); ?></label></td>
+            <td><input type="text" class="fb-field-tooltip" value="<?php echo esc_attr( $field['tooltip'] ); ?>" placeholder="<?php esc_attr_e( 'Tooltip text on hover', 'form-builder' ); ?>" /></td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Help Text:', 'form-builder' ); ?></label></td>
+            <td><textarea class="fb-field-help-text" rows="2" placeholder="<?php esc_attr_e( 'Help text below field', 'form-builder' ); ?>"><?php echo esc_textarea( $field['help_text'] ); ?></textarea></td>
+        </tr>
+        <?php
     }
 
     /**
@@ -1179,24 +1381,104 @@ class Form_Builder {
      * Render selectbox field advanced options.
      */
     private function render_selectbox_advanced_options( $field ) {
-        // Basic implementation for now
-        echo '<tr><td colspan="2"><em>' . esc_html__( 'Advanced selectbox options will be implemented soon.', 'form-builder' ) . '</em></td></tr>';
+        $field = wp_parse_args( $field, array(
+            'tooltip' => '',
+            'help_text' => '',
+            'option_grouping' => false,
+            'multi_select' => false,
+            'searchable' => false,
+            'disabled_options' => array()
+        ) );
+        ?>
+        <tr>
+            <td><label><?php esc_html_e( 'Multi-Select:', 'form-builder' ); ?></label></td>
+            <td>
+                <label class="fb-toggle">
+                    <input type="checkbox" class="fb-field-multi-select" <?php checked( $field['multi_select'] ); ?> />
+                    <span class="fb-toggle-slider"></span>
+                </label>
+                <p class="description"><?php esc_html_e( 'Allow selecting multiple options', 'form-builder' ); ?></p>
+            </td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Searchable/Filterable:', 'form-builder' ); ?></label></td>
+            <td>
+                <label class="fb-toggle">
+                    <input type="checkbox" class="fb-field-searchable" <?php checked( $field['searchable'] ); ?> />
+                    <span class="fb-toggle-slider"></span>
+                </label>
+                <p class="description"><?php esc_html_e( 'Type-to-search when list is long', 'form-builder' ); ?></p>
+            </td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Option Grouping:', 'form-builder' ); ?></label></td>
+            <td>
+                <label class="fb-toggle">
+                    <input type="checkbox" class="fb-field-option-grouping" <?php checked( $field['option_grouping'] ); ?> />
+                    <span class="fb-toggle-slider"></span>
+                </label>
+                <p class="description"><?php esc_html_e( 'Enable categories within dropdown', 'form-builder' ); ?></p>
+            </td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Tooltip:', 'form-builder' ); ?></label></td>
+            <td><input type="text" class="fb-field-tooltip" value="<?php echo esc_attr( $field['tooltip'] ); ?>" placeholder="<?php esc_attr_e( 'Tooltip text on hover', 'form-builder' ); ?>" /></td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Help Text:', 'form-builder' ); ?></label></td>
+            <td><textarea class="fb-field-help-text" rows="2" placeholder="<?php esc_attr_e( 'Help text below field', 'form-builder' ); ?>"><?php echo esc_textarea( $field['help_text'] ); ?></textarea></td>
+        </tr>
+        <?php
     }
 
     /**
      * Render radio field advanced options.
      */
     private function render_radio_advanced_options( $field ) {
-        // Basic implementation for now
-        echo '<tr><td colspan="2"><em>' . esc_html__( 'Advanced radio options will be implemented soon.', 'form-builder' ) . '</em></td></tr>';
+        $field = wp_parse_args( $field, array(
+            'tooltip' => '',
+            'help_text' => ''
+        ) );
+        ?>
+        <tr>
+            <td><label><?php esc_html_e( 'Tooltip:', 'form-builder' ); ?></label></td>
+            <td><input type="text" class="fb-field-tooltip" value="<?php echo esc_attr( $field['tooltip'] ); ?>" placeholder="<?php esc_attr_e( 'Tooltip text on hover', 'form-builder' ); ?>" /></td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Help Text:', 'form-builder' ); ?></label></td>
+            <td><textarea class="fb-field-help-text" rows="2" placeholder="<?php esc_attr_e( 'Help text below field', 'form-builder' ); ?>"><?php echo esc_textarea( $field['help_text'] ); ?></textarea></td>
+        </tr>
+        <?php
     }
 
     /**
      * Render checkbox field advanced options.
      */
     private function render_checkbox_advanced_options( $field ) {
-        // Basic implementation for now
-        echo '<tr><td colspan="2"><em>' . esc_html__( 'Advanced checkbox options will be implemented soon.', 'form-builder' ) . '</em></td></tr>';
+        $field = wp_parse_args( $field, array(
+            'tooltip' => '',
+            'help_text' => '',
+            'min_selections' => '',
+            'max_selections' => ''
+        ) );
+        ?>
+        <tr>
+            <td><label><?php esc_html_e( 'Min Selections:', 'form-builder' ); ?></label></td>
+            <td><input type="number" class="fb-field-min-selections" value="<?php echo esc_attr( $field['min_selections'] ); ?>" min="0" placeholder="<?php esc_attr_e( 'Minimum selections required', 'form-builder' ); ?>" /></td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Max Selections:', 'form-builder' ); ?></label></td>
+            <td><input type="number" class="fb-field-max-selections" value="<?php echo esc_attr( $field['max_selections'] ); ?>" min="0" placeholder="<?php esc_attr_e( 'Maximum selections allowed', 'form-builder' ); ?>" /></td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Tooltip:', 'form-builder' ); ?></label></td>
+            <td><input type="text" class="fb-field-tooltip" value="<?php echo esc_attr( $field['tooltip'] ); ?>" placeholder="<?php esc_attr_e( 'Tooltip text on hover', 'form-builder' ); ?>" /></td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Help Text:', 'form-builder' ); ?></label></td>
+            <td><textarea class="fb-field-help-text" rows="2" placeholder="<?php esc_attr_e( 'Help text below field', 'form-builder' ); ?>"><?php echo esc_textarea( $field['help_text'] ); ?></textarea></td>
+        </tr>
+        <?php
     }
 
     /**
