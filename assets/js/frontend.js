@@ -400,4 +400,263 @@ jQuery(document).ready(function($) {
             }
         }
     });
+
+    // Password validation function
+    function validatePasswordField($field, fieldData) {
+        const password = $field.val();
+        const $wrapper = $field.closest('.fb-form-field');
+        let isValid = true;
+        let errorMessages = [];
+
+        // Remove existing error messages
+        $wrapper.find('.fb-password-error').remove();
+
+        if (!password) {
+            return true; // Don't validate empty passwords (required validation handles this)
+        }
+
+        if (fieldData) {
+            // Validation rules
+            if (fieldData.require_uppercase && !/[A-Z]/.test(password)) {
+                errorMessages.push('Password must contain at least one uppercase letter');
+                isValid = false;
+            }
+
+            if (fieldData.require_lowercase && !/[a-z]/.test(password)) {
+                errorMessages.push('Password must contain at least one lowercase letter');
+                isValid = false;
+            }
+
+            if (fieldData.require_numbers && !/\d/.test(password)) {
+                errorMessages.push('Password must contain at least one number');
+                isValid = false;
+            }
+
+            if (fieldData.require_symbols && !/[^A-Za-z0-9]/.test(password)) {
+                errorMessages.push('Password must contain at least one symbol');
+                isValid = false;
+            }
+
+            // Check against common passwords
+            if (fieldData.disallow_common) {
+                const commonPasswords = [
+                    'password', '123456', '123456789', 'qwerty', 'abc123', 'password123',
+                    'admin', 'letmein', 'welcome', 'monkey', '1234567890', 'qwertyuiop',
+                    'password1', '123123', '1234567', 'iloveyou', 'welcome123', 'admin123'
+                ];
+                
+                if (commonPasswords.includes(password.toLowerCase())) {
+                    errorMessages.push('This password is too common. Please choose a stronger password');
+                    isValid = false;
+                }
+            }
+        }
+
+        // Show error messages
+        if (!isValid && errorMessages.length > 0) {
+            const $errorDiv = $('<div class="fb-password-error" style="color: #dc3232; font-size: 12px; margin-top: 5px;"></div>');
+            $errorDiv.text(errorMessages[0]); // Show first error
+            $wrapper.append($errorDiv);
+        }
+
+        return isValid;
+    }
+
+    // Password confirmation validation
+    function validatePasswordConfirmation($field, $confirmField) {
+        const password = $field.val();
+        const confirmPassword = $confirmField.val();
+        const $wrapper = $confirmField.closest('.fb-form-field');
+
+        // Remove existing error messages
+        $wrapper.find('.fb-password-confirm-error').remove();
+
+        if (!confirmPassword) {
+            return true; // Don't validate empty confirmation (required validation handles this)
+        }
+
+        if (password !== confirmPassword) {
+            const $errorDiv = $('<div class="fb-password-confirm-error" style="color: #dc3232; font-size: 12px; margin-top: 5px;"></div>');
+            $errorDiv.text('Passwords do not match');
+            $wrapper.append($errorDiv);
+            return false;
+        }
+
+        return true;
+    }
+
+    // Password strength meter
+    function updatePasswordStrength($field, fieldData) {
+        if (!fieldData.password_strength) return;
+
+        const password = $field.val();
+        const $wrapper = $field.closest('.fb-form-field');
+        let $strengthMeter = $wrapper.find('.fb-password-strength-meter');
+
+        if ($strengthMeter.length === 0) {
+            $strengthMeter = $('<div class="fb-password-strength-meter" style="margin-top: 5px;"><div class="fb-strength-bar" style="height: 4px; border-radius: 2px; background: #e0e0e0; overflow: hidden;"><div class="fb-strength-fill" style="height: 100%; transition: all 0.3s ease;"></div></div><div class="fb-strength-text" style="font-size: 12px; margin-top: 2px;"></div></div>');
+            $wrapper.append($strengthMeter);
+        }
+
+        const $strengthFill = $strengthMeter.find('.fb-strength-fill');
+        const $strengthText = $strengthMeter.find('.fb-strength-text');
+
+        if (!password) {
+            $strengthMeter.hide();
+            return;
+        }
+
+        $strengthMeter.show();
+
+        // Calculate strength score
+        let score = 0;
+        let feedback = '';
+
+        if (password.length >= 8) score++;
+        if (password.length >= 12) score++;
+        if (/[a-z]/.test(password)) score++;
+        if (/[A-Z]/.test(password)) score++;
+        if (/\d/.test(password)) score++;
+        if (/[^A-Za-z0-9]/.test(password)) score++;
+
+        // Set strength level and styling
+        if (score < 3) {
+            $strengthFill.css({
+                'width': '33%',
+                'background-color': '#dc3232'
+            });
+            $strengthText.text('Weak').css('color', '#dc3232');
+        } else if (score < 5) {
+            $strengthFill.css({
+                'width': '66%',
+                'background-color': '#ffb900'
+            });
+            $strengthText.text('Medium').css('color', '#ffb900');
+        } else {
+            $strengthFill.css({
+                'width': '100%',
+                'background-color': '#46b450'
+            });
+            $strengthText.text('Strong').css('color', '#46b450');
+        }
+    }
+
+    // Show/Hide password toggle
+    function addPasswordToggle($field, fieldData) {
+        if (!fieldData.show_hide_toggle) return;
+
+        const $wrapper = $field.closest('.fb-form-field');
+        let $toggleButton = $wrapper.find('.fb-password-toggle');
+
+        if ($toggleButton.length === 0) {
+            $toggleButton = $('<button type="button" class="fb-password-toggle" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; font-size: 14px; color: #666;">👁</button>');
+            
+            // Make the input wrapper relative positioned
+            const $inputWrapper = $field.parent();
+            $inputWrapper.css('position', 'relative');
+            $inputWrapper.append($toggleButton);
+
+            $toggleButton.on('click', function(e) {
+                e.preventDefault();
+                const currentType = $field.attr('type');
+                if (currentType === 'password') {
+                    $field.attr('type', 'text');
+                    $toggleButton.text('🙈');
+                } else {
+                    $field.attr('type', 'password');
+                    $toggleButton.text('👁');
+                }
+            });
+        }
+    }
+
+    // Prevent copy/paste functionality
+    function preventCopyPaste($field, fieldData) {
+        if (!fieldData.prevent_copy_paste) return;
+
+        $field.on('copy paste cut', function(e) {
+            e.preventDefault();
+            return false;
+        });
+
+        // Also prevent context menu
+        $field.on('contextmenu', function(e) {
+            e.preventDefault();
+            return false;
+        });
+    }
+
+    // Initialize password fields
+    $('.form-builder-form input[type="password"]').each(function() {
+        const $field = $(this);
+        const $wrapper = $field.closest('.fb-form-field');
+        const fieldIndex = $wrapper.data('field-index');
+
+        if (typeof window.formBuilderFieldsData !== 'undefined' && window.formBuilderFieldsData[fieldIndex]) {
+            const fieldData = window.formBuilderFieldsData[fieldIndex];
+
+            // Add password features
+            addPasswordToggle($field, fieldData);
+            preventCopyPaste($field, fieldData);
+
+            // Set up validation on input
+            $field.on('input', function() {
+                validatePasswordField($field, fieldData);
+                updatePasswordStrength($field, fieldData);
+            });
+
+            // Set up confirmation validation if confirm field exists
+            const confirmFieldName = $field.attr('name') + '_confirm';
+            const $confirmField = $('.form-builder-form').find(`input[name="${confirmFieldName}"]`);
+            
+            if ($confirmField.length > 0) {
+                $confirmField.on('input', function() {
+                    validatePasswordConfirmation($field, $confirmField);
+                });
+                
+                // Also validate confirmation when main password changes
+                $field.on('input', function() {
+                    if ($confirmField.val()) {
+                        validatePasswordConfirmation($field, $confirmField);
+                    }
+                });
+            }
+
+            // Initialize strength meter on page load if field has value
+            if ($field.val()) {
+                updatePasswordStrength($field, fieldData);
+            }
+        }
+    });
+
+    // Add password validation to form submission
+    $('.form-builder-form').on('submit', function(e) {
+        let passwordValid = true;
+
+        $(this).find('input[type="password"]').each(function() {
+            const $field = $(this);
+            const $wrapper = $field.closest('.fb-form-field');
+            const fieldIndex = $wrapper.data('field-index');
+
+            if (typeof window.formBuilderFieldsData !== 'undefined' && window.formBuilderFieldsData[fieldIndex]) {
+                const fieldData = window.formBuilderFieldsData[fieldIndex];
+                
+                if (!validatePasswordField($field, fieldData)) {
+                    passwordValid = false;
+                }
+
+                // Validate confirmation if exists
+                const confirmFieldName = $field.attr('name') + '_confirm';
+                const $confirmField = $('.form-builder-form').find(`input[name="${confirmFieldName}"]`);
+                
+                if ($confirmField.length > 0 && !validatePasswordConfirmation($field, $confirmField)) {
+                    passwordValid = false;
+                }
+            }
+        });
+
+        if (!passwordValid) {
+            e.preventDefault();
+        }
+    });
 });

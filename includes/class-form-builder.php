@@ -138,7 +138,16 @@ class Form_Builder {
             'validation_rule' => '',
             'auto_format' => false,
             'prefix' => '',
-            'suffix' => ''
+            'suffix' => '',
+            'password_strength' => false,
+            'require_uppercase' => false,
+            'require_lowercase' => false,
+            'require_numbers' => false,
+            'require_symbols' => false,
+            'show_hide_toggle' => false,
+            'confirm_password' => false,
+            'disallow_common' => false,
+            'prevent_copy_paste' => false
         ) );
 
         $field_name = 'fb_field_' . $index;
@@ -307,6 +316,36 @@ class Form_Builder {
                             <?php echo $advanced_attrs_string; ?>
                         />
                         <?php
+                        // Render confirm password field if enabled
+                        if ( ! empty( $field['confirm_password'] ) ) {
+                            $confirm_field_id = $field_id . '_confirm';
+                            $confirm_field_name = $field_name . '_confirm';
+                            ?>
+                            </div>
+                            <div class="fb-field-input">
+                            <label for="<?php echo esc_attr( $confirm_field_id ); ?>" class="fb-field-label fb-confirm-password-label">
+                                <?php echo esc_html( $field['label'] ); ?> (Confirm)
+                                <?php if ( $field['required'] ) : ?>
+                                    <span class="fb-required">*</span>
+                                <?php endif; ?>
+                                <?php if ( ! empty( $field['tooltip'] ) ) : ?>
+                                    <span class="fb-tooltip-wrapper">
+                                        <span class="fb-tooltip-icon dashicons dashicons-info" data-tooltip="<?php echo esc_attr( $field['tooltip'] ); ?>"></span>
+                                        <span class="fb-tooltip-bubble"><?php echo esc_html( $field['tooltip'] ); ?></span>
+                                    </span>
+                                <?php endif; ?>
+                            </label>
+                            <input 
+                                type="password" 
+                                id="<?php echo esc_attr( $confirm_field_id ); ?>" 
+                                name="<?php echo esc_attr( $confirm_field_name ); ?>" 
+                                value=""
+                                placeholder="Re-enter your password"
+                                <?php echo $required_attr; ?>
+                                <?php echo $advanced_attrs_string; ?>
+                            />
+                            <?php
+                        }
                         break;
                         
                     case 'textarea':
@@ -2515,17 +2554,17 @@ class Form_Builder {
                     if ( isset( $field['require_symbols'] ) ) {
                         $sanitized_field['require_symbols'] = (bool) $field['require_symbols'];
                     }
-                    if ( isset( $field['show_strength_meter'] ) ) {
-                        $sanitized_field['show_strength_meter'] = (bool) $field['show_strength_meter'];
+                    if ( isset( $field['password_strength'] ) ) {
+                        $sanitized_field['password_strength'] = (bool) $field['password_strength'];
                     }
-                    if ( isset( $field['show_toggle'] ) ) {
-                        $sanitized_field['show_toggle'] = (bool) $field['show_toggle'];
+                    if ( isset( $field['show_hide_toggle'] ) ) {
+                        $sanitized_field['show_hide_toggle'] = (bool) $field['show_hide_toggle'];
                     }
                     if ( isset( $field['confirm_password'] ) ) {
                         $sanitized_field['confirm_password'] = (bool) $field['confirm_password'];
                     }
-                    if ( isset( $field['block_common_passwords'] ) ) {
-                        $sanitized_field['block_common_passwords'] = (bool) $field['block_common_passwords'];
+                    if ( isset( $field['disallow_common'] ) ) {
+                        $sanitized_field['disallow_common'] = (bool) $field['disallow_common'];
                     }
                     if ( isset( $field['prevent_copy_paste'] ) ) {
                         $sanitized_field['prevent_copy_paste'] = (bool) $field['prevent_copy_paste'];
