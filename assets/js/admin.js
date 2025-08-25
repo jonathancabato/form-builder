@@ -742,13 +742,528 @@
             `;
         }
         
-        // Placeholder methods for other field types - will add these if needed
-        generateEmailAdvancedOptions(field) { return ''; }
-        generateNumberAdvancedOptions(field) { return ''; }
-        generatePasswordAdvancedOptions(field) { return ''; }
-        generateTextareaAdvancedOptions(field) { return ''; }
-        generateDateAdvancedOptions(field) { return ''; }
-        generateTimeAdvancedOptions(field) { return ''; }
+        generateEmailAdvancedOptions(field) {
+            return `
+                <tr>
+                    <td><label>Min Length:</label></td>
+                    <td><input type="number" class="fb-field-min-length" value="${field.min_length || ''}" min="0" placeholder="Minimum characters" /></td>
+                </tr>
+                <tr>
+                    <td><label>Max Length:</label></td>
+                    <td><input type="number" class="fb-field-max-length" value="${field.max_length || ''}" min="0" placeholder="Maximum characters" /></td>
+                </tr>
+                <tr>
+                    <td><label>Character Counter:</label></td>
+                    <td>
+                        <label class="fb-toggle">
+                            <input type="checkbox" class="fb-field-character-counter" ${field.character_counter ? 'checked' : ''} />
+                            <span class="fb-toggle-slider"></span>
+                        </label>
+                        <p class="description">Show character count vs maximum</p>
+                    </td>
+                </tr>
+                <tr>
+                    <td><label>Read-Only:</label></td>
+                    <td>
+                        <label class="fb-toggle">
+                            <input type="checkbox" class="fb-field-readonly" ${field.readonly ? 'checked' : ''} />
+                            <span class="fb-toggle-slider"></span>
+                        </label>
+                    </td>
+                </tr>
+                <tr>
+                    <td><label>Disabled:</label></td>
+                    <td>
+                        <label class="fb-toggle">
+                            <input type="checkbox" class="fb-field-disabled" ${field.disabled ? 'checked' : ''} />
+                            <span class="fb-toggle-slider"></span>
+                        </label>
+                    </td>
+                </tr>
+                <tr>
+                    <td><label>Confirm Email:</label></td>
+                    <td>
+                        <label class="fb-toggle">
+                            <input type="checkbox" class="fb-field-confirm-email" ${field.confirm_email ? 'checked' : ''} />
+                            <span class="fb-toggle-slider"></span>
+                        </label>
+                        <p class="description">Require email confirmation field</p>
+                    </td>
+                </tr>
+                <tr>
+                    <td><label>Domain Restriction:</label></td>
+                    <td><input type="text" class="fb-field-domain-restriction" value="${this.escapeHtml(field.domain_restriction || '')}" placeholder="e.g., example.com" /></td>
+                </tr>
+                <tr>
+                    <td><label>Block Disposable Email:</label></td>
+                    <td>
+                        <label class="fb-toggle">
+                            <input type="checkbox" class="fb-field-blacklist-disposable" ${field.blacklist_disposable ? 'checked' : ''} />
+                            <span class="fb-toggle-slider"></span>
+                        </label>
+                        <p class="description">Block temporary/disposable email addresses</p>
+                    </td>
+                </tr>
+                <tr>
+                    <td><label>Tooltip:</label></td>
+                    <td><input type="text" class="fb-field-tooltip" value="${this.escapeHtml(field.tooltip || '')}" placeholder="Tooltip text on hover" /></td>
+                </tr>
+                <tr>
+                    <td><label>Help Text:</label></td>
+                    <td><textarea class="fb-field-help-text" rows="2" placeholder="Help text below field">${this.escapeHtml(field.help_text || '')}</textarea></td>
+                </tr>
+            `;
+        }
+        
+        generateNumberAdvancedOptions(field) {
+            return `
+                <tr>
+                    <td><label>Min Value:</label></td>
+                    <td><input type="number" class="fb-field-min-value" value="${field.min_value || ''}" placeholder="Minimum value" /></td>
+                </tr>
+                <tr>
+                    <td><label>Max Value:</label></td>
+                    <td><input type="number" class="fb-field-max-value" value="${field.max_value || ''}" placeholder="Maximum value" /></td>
+                </tr>
+                <tr>
+                    <td><label>Step:</label></td>
+                    <td><input type="number" class="fb-field-step" value="${field.step || ''}" step="0.01" placeholder="e.g., 0.01" /></td>
+                </tr>
+                <tr>
+                    <td><label>Read-Only:</label></td>
+                    <td>
+                        <label class="fb-toggle">
+                            <input type="checkbox" class="fb-field-readonly" ${field.readonly ? 'checked' : ''} />
+                            <span class="fb-toggle-slider"></span>
+                        </label>
+                    </td>
+                </tr>
+                <tr>
+                    <td><label>Disabled:</label></td>
+                    <td>
+                        <label class="fb-toggle">
+                            <input type="checkbox" class="fb-field-disabled" ${field.disabled ? 'checked' : ''} />
+                            <span class="fb-toggle-slider"></span>
+                        </label>
+                    </td>
+                </tr>
+                <tr>
+                    <td><label>Validation Rule:</label></td>
+                    <td>
+                        <select class="fb-field-validation-rule">
+                            <option value="" ${!field.validation_rule ? 'selected' : ''}>None</option>
+                            <option value="positive" ${field.validation_rule === 'positive' ? 'selected' : ''}>Positive Numbers Only</option>
+                            <option value="negative" ${field.validation_rule === 'negative' ? 'selected' : ''}>Negative Numbers Only</option>
+                            <option value="integer" ${field.validation_rule === 'integer' ? 'selected' : ''}>Integers Only</option>
+                            <option value="decimal" ${field.validation_rule === 'decimal' ? 'selected' : ''}>Decimals Only</option>
+                        </select>
+                    </td>
+                </tr>
+                <tr>
+                    <td><label>Auto-Format:</label></td>
+                    <td>
+                        <label class="fb-toggle">
+                            <input type="checkbox" class="fb-field-auto-format" ${field.auto_format ? 'checked' : ''} />
+                            <span class="fb-toggle-slider"></span>
+                        </label>
+                        <p class="description">Automatically format numbers with thousands separators</p>
+                    </td>
+                </tr>
+                <tr>
+                    <td><label>Prefix:</label></td>
+                    <td><input type="text" class="fb-field-prefix" value="${this.escapeHtml(field.prefix || '')}" placeholder="e.g., $" /></td>
+                </tr>
+                <tr>
+                    <td><label>Suffix:</label></td>
+                    <td><input type="text" class="fb-field-suffix" value="${this.escapeHtml(field.suffix || '')}" placeholder="e.g., %" /></td>
+                </tr>
+                <tr>
+                    <td><label>Tooltip:</label></td>
+                    <td><input type="text" class="fb-field-tooltip" value="${this.escapeHtml(field.tooltip || '')}" placeholder="Tooltip text on hover" /></td>
+                </tr>
+                <tr>
+                    <td><label>Help Text:</label></td>
+                    <td><textarea class="fb-field-help-text" rows="2" placeholder="Help text below field">${this.escapeHtml(field.help_text || '')}</textarea></td>
+                </tr>
+            `;
+        }
+        
+        generatePasswordAdvancedOptions(field) {
+            return `
+                <tr>
+                    <td><label>Min Length:</label></td>
+                    <td><input type="number" class="fb-field-min-length" value="${field.min_length || ''}" min="0" placeholder="Minimum characters" /></td>
+                </tr>
+                <tr>
+                    <td><label>Max Length:</label></td>
+                    <td><input type="number" class="fb-field-max-length" value="${field.max_length || ''}" min="0" placeholder="Maximum characters" /></td>
+                </tr>
+                <tr>
+                    <td><label>Character Counter:</label></td>
+                    <td>
+                        <label class="fb-toggle">
+                            <input type="checkbox" class="fb-field-character-counter" ${field.character_counter ? 'checked' : ''} />
+                            <span class="fb-toggle-slider"></span>
+                        </label>
+                        <p class="description">Show character count vs maximum</p>
+                    </td>
+                </tr>
+                <tr>
+                    <td><label>Password Strength:</label></td>
+                    <td>
+                        <label class="fb-toggle">
+                            <input type="checkbox" class="fb-field-password-strength" ${field.password_strength ? 'checked' : ''} />
+                            <span class="fb-toggle-slider"></span>
+                        </label>
+                        <p class="description">Show password strength indicator</p>
+                    </td>
+                </tr>
+                <tr>
+                    <td><label>Require Uppercase:</label></td>
+                    <td>
+                        <label class="fb-toggle">
+                            <input type="checkbox" class="fb-field-require-uppercase" ${field.require_uppercase ? 'checked' : ''} />
+                            <span class="fb-toggle-slider"></span>
+                        </label>
+                    </td>
+                </tr>
+                <tr>
+                    <td><label>Require Lowercase:</label></td>
+                    <td>
+                        <label class="fb-toggle">
+                            <input type="checkbox" class="fb-field-require-lowercase" ${field.require_lowercase ? 'checked' : ''} />
+                            <span class="fb-toggle-slider"></span>
+                        </label>
+                    </td>
+                </tr>
+                <tr>
+                    <td><label>Require Numbers:</label></td>
+                    <td>
+                        <label class="fb-toggle">
+                            <input type="checkbox" class="fb-field-require-numbers" ${field.require_numbers ? 'checked' : ''} />
+                            <span class="fb-toggle-slider"></span>
+                        </label>
+                    </td>
+                </tr>
+                <tr>
+                    <td><label>Require Symbols:</label></td>
+                    <td>
+                        <label class="fb-toggle">
+                            <input type="checkbox" class="fb-field-require-symbols" ${field.require_symbols ? 'checked' : ''} />
+                            <span class="fb-toggle-slider"></span>
+                        </label>
+                    </td>
+                </tr>
+                <tr>
+                    <td><label>Show/Hide Toggle:</label></td>
+                    <td>
+                        <label class="fb-toggle">
+                            <input type="checkbox" class="fb-field-show-hide-toggle" ${field.show_hide_toggle ? 'checked' : ''} />
+                            <span class="fb-toggle-slider"></span>
+                        </label>
+                        <p class="description">Allow users to toggle password visibility</p>
+                    </td>
+                </tr>
+                <tr>
+                    <td><label>Confirm Password:</label></td>
+                    <td>
+                        <label class="fb-toggle">
+                            <input type="checkbox" class="fb-field-confirm-password" ${field.confirm_password ? 'checked' : ''} />
+                            <span class="fb-toggle-slider"></span>
+                        </label>
+                        <p class="description">Require password confirmation field</p>
+                    </td>
+                </tr>
+                <tr>
+                    <td><label>Disallow Common:</label></td>
+                    <td>
+                        <label class="fb-toggle">
+                            <input type="checkbox" class="fb-field-disallow-common" ${field.disallow_common ? 'checked' : ''} />
+                            <span class="fb-toggle-slider"></span>
+                        </label>
+                        <p class="description">Block common passwords</p>
+                    </td>
+                </tr>
+                <tr>
+                    <td><label>Prevent Copy/Paste:</label></td>
+                    <td>
+                        <label class="fb-toggle">
+                            <input type="checkbox" class="fb-field-prevent-copy-paste" ${field.prevent_copy_paste ? 'checked' : ''} />
+                            <span class="fb-toggle-slider"></span>
+                        </label>
+                        <p class="description">Disable copying and pasting</p>
+                    </td>
+                </tr>
+                <tr>
+                    <td><label>Tooltip:</label></td>
+                    <td><input type="text" class="fb-field-tooltip" value="${this.escapeHtml(field.tooltip || '')}" placeholder="Tooltip text on hover" /></td>
+                </tr>
+                <tr>
+                    <td><label>Help Text:</label></td>
+                    <td><textarea class="fb-field-help-text" rows="2" placeholder="Help text below field">${this.escapeHtml(field.help_text || '')}</textarea></td>
+                </tr>
+            `;
+        }
+        
+        generateTextareaAdvancedOptions(field) {
+            return `
+                <tr>
+                    <td><label>Min Length:</label></td>
+                    <td><input type="number" class="fb-field-min-length" value="${field.min_length || ''}" min="0" placeholder="Minimum characters" /></td>
+                </tr>
+                <tr>
+                    <td><label>Max Length:</label></td>
+                    <td><input type="number" class="fb-field-max-length" value="${field.max_length || ''}" min="0" placeholder="Maximum characters" /></td>
+                </tr>
+                <tr>
+                    <td><label>Character Counter:</label></td>
+                    <td>
+                        <label class="fb-toggle">
+                            <input type="checkbox" class="fb-field-character-counter" ${field.character_counter ? 'checked' : ''} />
+                            <span class="fb-toggle-slider"></span>
+                        </label>
+                        <p class="description">Show character count vs maximum</p>
+                    </td>
+                </tr>
+                <tr>
+                    <td><label>Read-Only:</label></td>
+                    <td>
+                        <label class="fb-toggle">
+                            <input type="checkbox" class="fb-field-readonly" ${field.readonly ? 'checked' : ''} />
+                            <span class="fb-toggle-slider"></span>
+                        </label>
+                    </td>
+                </tr>
+                <tr>
+                    <td><label>Disabled:</label></td>
+                    <td>
+                        <label class="fb-toggle">
+                            <input type="checkbox" class="fb-field-disabled" ${field.disabled ? 'checked' : ''} />
+                            <span class="fb-toggle-slider"></span>
+                        </label>
+                    </td>
+                </tr>
+                <tr>
+                    <td><label>Resizable:</label></td>
+                    <td>
+                        <label class="fb-toggle">
+                            <input type="checkbox" class="fb-field-resizable" ${field.resizable !== false ? 'checked' : ''} />
+                            <span class="fb-toggle-slider"></span>
+                        </label>
+                        <p class="description">Allow users to resize textarea</p>
+                    </td>
+                </tr>
+                <tr>
+                    <td><label>Rows:</label></td>
+                    <td><input type="number" class="fb-field-rows" value="${field.rows || '4'}" min="1" max="20" placeholder="Number of rows" /></td>
+                </tr>
+                <tr>
+                    <td><label>Validation Rule:</label></td>
+                    <td>
+                        <select class="fb-field-validation-rule">
+                            <option value="" ${!field.validation_rule ? 'selected' : ''}>None</option>
+                            <option value="alphanumeric" ${field.validation_rule === 'alphanumeric' ? 'selected' : ''}>Alphanumeric Only</option>
+                            <option value="alpha" ${field.validation_rule === 'alpha' ? 'selected' : ''}>Letters Only</option>
+                            <option value="no_html" ${field.validation_rule === 'no_html' ? 'selected' : ''}>No HTML Tags</option>
+                            <option value="custom_regex" ${field.validation_rule === 'custom_regex' ? 'selected' : ''}>Custom Regex</option>
+                        </select>
+                    </td>
+                </tr>
+                <tr class="fb-custom-regex-row" style="${field.validation_rule === 'custom_regex' ? '' : 'display: none;'}">
+                    <td><label>Custom Regex:</label></td>
+                    <td><input type="text" class="fb-field-custom-validation-regex" value="${this.escapeHtml(field.custom_validation_regex || '')}" placeholder="Regular expression pattern" /></td>
+                </tr>
+                <tr>
+                    <td><label>Tooltip:</label></td>
+                    <td><input type="text" class="fb-field-tooltip" value="${this.escapeHtml(field.tooltip || '')}" placeholder="Tooltip text on hover" /></td>
+                </tr>
+                <tr>
+                    <td><label>Help Text:</label></td>
+                    <td><textarea class="fb-field-help-text" rows="2" placeholder="Help text below field">${this.escapeHtml(field.help_text || '')}</textarea></td>
+                </tr>
+            `;
+        }
+        
+        generateDateAdvancedOptions(field) {
+            return `
+                <tr>
+                    <td><label>Read-Only:</label></td>
+                    <td>
+                        <label class="fb-toggle">
+                            <input type="checkbox" class="fb-field-readonly" ${field.readonly ? 'checked' : ''} />
+                            <span class="fb-toggle-slider"></span>
+                        </label>
+                    </td>
+                </tr>
+                <tr>
+                    <td><label>Disabled:</label></td>
+                    <td>
+                        <label class="fb-toggle">
+                            <input type="checkbox" class="fb-field-disabled" ${field.disabled ? 'checked' : ''} />
+                            <span class="fb-toggle-slider"></span>
+                        </label>
+                    </td>
+                </tr>
+                <tr>
+                    <td><label>Date Format:</label></td>
+                    <td>
+                        <select class="fb-field-date-format">
+                            <option value="YYYY-MM-DD" ${field.date_format === 'YYYY-MM-DD' ? 'selected' : ''}>YYYY-MM-DD</option>
+                            <option value="MM/DD/YYYY" ${field.date_format === 'MM/DD/YYYY' ? 'selected' : ''}>MM/DD/YYYY</option>
+                            <option value="DD/MM/YYYY" ${field.date_format === 'DD/MM/YYYY' ? 'selected' : ''}>DD/MM/YYYY</option>
+                            <option value="DD-MM-YYYY" ${field.date_format === 'DD-MM-YYYY' ? 'selected' : ''}>DD-MM-YYYY</option>
+                        </select>
+                    </td>
+                </tr>
+                <tr>
+                    <td><label>Date Picker UI:</label></td>
+                    <td>
+                        <label class="fb-toggle">
+                            <input type="checkbox" class="fb-field-date-picker-ui" ${field.date_picker_ui !== false ? 'checked' : ''} />
+                            <span class="fb-toggle-slider"></span>
+                        </label>
+                        <p class="description">Show interactive date picker</p>
+                    </td>
+                </tr>
+                <tr>
+                    <td><label>Disable Past Dates:</label></td>
+                    <td>
+                        <label class="fb-toggle">
+                            <input type="checkbox" class="fb-field-disable-past-dates" ${field.disable_past_dates ? 'checked' : ''} />
+                            <span class="fb-toggle-slider"></span>
+                        </label>
+                    </td>
+                </tr>
+                <tr>
+                    <td><label>Disable Future Dates:</label></td>
+                    <td>
+                        <label class="fb-toggle">
+                            <input type="checkbox" class="fb-field-disable-future-dates" ${field.disable_future_dates ? 'checked' : ''} />
+                            <span class="fb-toggle-slider"></span>
+                        </label>
+                    </td>
+                </tr>
+                <tr>
+                    <td><label>Min Date:</label></td>
+                    <td><input type="date" class="fb-field-min-date" value="${field.min_date || ''}" /></td>
+                </tr>
+                <tr>
+                    <td><label>Max Date:</label></td>
+                    <td><input type="date" class="fb-field-max-date" value="${field.max_date || ''}" /></td>
+                </tr>
+                <tr>
+                    <td><label>Relative Date Rule:</label></td>
+                    <td>
+                        <select class="fb-field-relative-date-rule">
+                            <option value="" ${!field.relative_date_rule ? 'selected' : ''}>None</option>
+                            <option value="days_from_today" ${field.relative_date_rule === 'days_from_today' ? 'selected' : ''}>Days from Today</option>
+                            <option value="weekdays_only" ${field.relative_date_rule === 'weekdays_only' ? 'selected' : ''}>Weekdays Only</option>
+                            <option value="weekends_only" ${field.relative_date_rule === 'weekends_only' ? 'selected' : ''}>Weekends Only</option>
+                        </select>
+                    </td>
+                </tr>
+                <tr class="fb-relative-date-days-row" style="${field.relative_date_rule ? '' : 'display: none;'}">
+                    <td><label>Relative Days:</label></td>
+                    <td><input type="number" class="fb-field-relative-date-days" value="${field.relative_date_days || ''}" placeholder="Number of days" /></td>
+                </tr>
+                <tr>
+                    <td><label>Auto-fill Today:</label></td>
+                    <td>
+                        <label class="fb-toggle">
+                            <input type="checkbox" class="fb-field-auto-fill-today" ${field.auto_fill_today ? 'checked' : ''} />
+                            <span class="fb-toggle-slider"></span>
+                        </label>
+                        <p class="description">Automatically fill with today's date</p>
+                    </td>
+                </tr>
+                <tr>
+                    <td><label>Tooltip:</label></td>
+                    <td><input type="text" class="fb-field-tooltip" value="${this.escapeHtml(field.tooltip || '')}" placeholder="Tooltip text on hover" /></td>
+                </tr>
+                <tr>
+                    <td><label>Help Text:</label></td>
+                    <td><textarea class="fb-field-help-text" rows="2" placeholder="Help text below field">${this.escapeHtml(field.help_text || '')}</textarea></td>
+                </tr>
+            `;
+        }
+        
+        generateTimeAdvancedOptions(field) {
+            return `
+                <tr>
+                    <td><label>Read-Only:</label></td>
+                    <td>
+                        <label class="fb-toggle">
+                            <input type="checkbox" class="fb-field-readonly" ${field.readonly ? 'checked' : ''} />
+                            <span class="fb-toggle-slider"></span>
+                        </label>
+                    </td>
+                </tr>
+                <tr>
+                    <td><label>Disabled:</label></td>
+                    <td>
+                        <label class="fb-toggle">
+                            <input type="checkbox" class="fb-field-disabled" ${field.disabled ? 'checked' : ''} />
+                            <span class="fb-toggle-slider"></span>
+                        </label>
+                    </td>
+                </tr>
+                <tr>
+                    <td><label>Time Format:</label></td>
+                    <td>
+                        <select class="fb-field-time-format">
+                            <option value="24-hour" ${field.time_format === '24-hour' ? 'selected' : ''}>24 Hour (HH:MM)</option>
+                            <option value="12-hour" ${field.time_format === '12-hour' ? 'selected' : ''}>12 Hour (h:MM AM/PM)</option>
+                        </select>
+                    </td>
+                </tr>
+                <tr>
+                    <td><label>Default Time:</label></td>
+                    <td><input type="time" class="fb-field-default-time" value="${field.default_time || ''}" /></td>
+                </tr>
+                <tr>
+                    <td><label>Min Time:</label></td>
+                    <td><input type="time" class="fb-field-min-time" value="${field.min_time || ''}" /></td>
+                </tr>
+                <tr>
+                    <td><label>Max Time:</label></td>
+                    <td><input type="time" class="fb-field-max-time" value="${field.max_time || ''}" /></td>
+                </tr>
+                <tr>
+                    <td><label>Time Step (minutes):</label></td>
+                    <td>
+                        <select class="fb-field-time-step">
+                            <option value="1" ${field.time_step === '1' ? 'selected' : ''}>1 minute</option>
+                            <option value="5" ${field.time_step === '5' ? 'selected' : ''}>5 minutes</option>
+                            <option value="15" ${field.time_step === '15' ? 'selected' : ''}>15 minutes</option>
+                            <option value="30" ${field.time_step === '30' ? 'selected' : ''}>30 minutes</option>
+                            <option value="60" ${field.time_step === '60' ? 'selected' : ''}>60 minutes</option>
+                        </select>
+                    </td>
+                </tr>
+                <tr>
+                    <td><label>Auto-fill Current Time:</label></td>
+                    <td>
+                        <label class="fb-toggle">
+                            <input type="checkbox" class="fb-field-auto-fill-current-time" ${field.auto_fill_current_time ? 'checked' : ''} />
+                            <span class="fb-toggle-slider"></span>
+                        </label>
+                        <p class="description">Automatically fill with current time</p>
+                    </td>
+                </tr>
+                <tr>
+                    <td><label>Exclude Times:</label></td>
+                    <td><input type="text" class="fb-field-exclude-times" value="${this.escapeHtml(field.exclude_times || '')}" placeholder="e.g., 12:00,13:00,18:30" /></td>
+                </tr>
+                <tr>
+                    <td><label>Tooltip:</label></td>
+                    <td><input type="text" class="fb-field-tooltip" value="${this.escapeHtml(field.tooltip || '')}" placeholder="Tooltip text on hover" /></td>
+                </tr>
+                <tr>
+                    <td><label>Help Text:</label></td>
+                    <td><textarea class="fb-field-help-text" rows="2" placeholder="Help text below field">${this.escapeHtml(field.help_text || '')}</textarea></td>
+                </tr>
+            `;
+        }
         
         toggleFieldEdit($fieldCard) {
             if ($fieldCard.hasClass('fb-editing')) {
