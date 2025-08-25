@@ -745,24 +745,6 @@
         generateEmailAdvancedOptions(field) {
             return `
                 <tr>
-                    <td><label>Min Length:</label></td>
-                    <td><input type="number" class="fb-field-min-length" value="${field.min_length || ''}" min="0" placeholder="Minimum characters" /></td>
-                </tr>
-                <tr>
-                    <td><label>Max Length:</label></td>
-                    <td><input type="number" class="fb-field-max-length" value="${field.max_length || ''}" min="0" placeholder="Maximum characters" /></td>
-                </tr>
-                <tr>
-                    <td><label>Character Counter:</label></td>
-                    <td>
-                        <label class="fb-toggle">
-                            <input type="checkbox" class="fb-field-character-counter" ${field.character_counter ? 'checked' : ''} />
-                            <span class="fb-toggle-slider"></span>
-                        </label>
-                        <p class="description">Show character count vs maximum</p>
-                    </td>
-                </tr>
-                <tr>
                     <td><label>Read-Only:</label></td>
                     <td>
                         <label class="fb-toggle">

@@ -92,6 +92,11 @@ class Form_Builder {
                         </button>
                         <?php endif; ?>
                     </div>
+                    
+                    <!-- Pass field data to frontend JavaScript -->
+                    <script type="text/javascript">
+                        window.formBuilderFieldsData = <?php echo wp_json_encode( $form_fields ); ?>;
+                    </script>
                 <?php else : ?>
                     <p>
                         <?php if ( $post_title ) : ?>
@@ -146,10 +151,10 @@ class Form_Builder {
             $advanced_attrs[] = 'readonly';
         }
         // Note: Tooltip is now handled separately with tooltip icon, not as title attribute
-        if ( ! empty( $field['min_length'] ) && in_array( $field['type'], array( 'textbox', 'textarea', 'email', 'password' ) ) ) {
+        if ( ! empty( $field['min_length'] ) && in_array( $field['type'], array( 'textbox', 'textarea', 'password' ) ) ) {
             $advanced_attrs[] = 'minlength="' . esc_attr( $field['min_length'] ) . '"';
         }
-        if ( ! empty( $field['max_length'] ) && in_array( $field['type'], array( 'textbox', 'textarea', 'email', 'password' ) ) ) {
+        if ( ! empty( $field['max_length'] ) && in_array( $field['type'], array( 'textbox', 'textarea', 'password' ) ) ) {
             $advanced_attrs[] = 'maxlength="' . esc_attr( $field['max_length'] ) . '"';
         }
         if ( ! empty( $field['min_value'] ) && $field['type'] === 'number' ) {
@@ -173,7 +178,7 @@ class Form_Builder {
         }
         $field_class_string = implode( ' ', $field_classes );
         ?>
-        <div class="<?php echo esc_attr( $field_class_string ); ?>">
+        <div class="<?php echo esc_attr( $field_class_string ); ?>" data-field-index="<?php echo esc_attr( $index ); ?>">
             <?php if ( ! empty( $field['label'] ) ) : ?>
                 <label for="<?php echo esc_attr( $field_id ); ?>" class="fb-field-label">
                     <?php echo esc_html( $field['label'] ); ?><?php echo $required_indicator; ?>
@@ -215,6 +220,31 @@ class Form_Builder {
                             <?php echo $advanced_attrs_string; ?>
                         />
                         <?php
+                        // Render confirm email field if enabled
+                        if ( ! empty( $field['confirm_email'] ) ) {
+                            $confirm_field_id = $field_id . '_confirm';
+                            $confirm_field_name = $field_name . '_confirm';
+                            ?>
+                            <label for="<?php echo esc_attr( $confirm_field_id ); ?>" class="fb-field-label fb-confirm-email-label">
+                                <?php echo esc_html( $field['label'] ); ?> (Confirm)
+                                <?php if ( $field['required'] ) : ?>
+                                    <span class="fb-required">*</span>
+                                <?php endif; ?>
+                                <?php if ( ! empty( $field['tooltip'] ) ) : ?>
+                                    <span class="fb-tooltip-icon dashicons dashicons-info" data-tooltip="<?php echo esc_attr( $field['tooltip'] ); ?>"></span>
+                                <?php endif; ?>
+                            </label>
+                            <input 
+                                type="email" 
+                                id="<?php echo esc_attr( $confirm_field_id ); ?>" 
+                                name="<?php echo esc_attr( $confirm_field_name ); ?>" 
+                                value=""
+                                placeholder="Re-enter your email"
+                                <?php echo $required_attr; ?>
+                                <?php echo $advanced_attrs_string; ?>
+                            />
+                            <?php
+                        }
                         break;
                         
                     case 'number':
@@ -391,7 +421,7 @@ class Form_Builder {
             
             <?php 
             // Add character counter for text fields if enabled
-            if ( $field['character_counter'] && ! empty( $field['max_length'] ) && in_array( $field['type'], array( 'textbox', 'textarea', 'email', 'password' ) ) ) :
+            if ( $field['character_counter'] && ! empty( $field['max_length'] ) && in_array( $field['type'], array( 'textbox', 'textarea', 'password' ) ) ) :
                 ?>
                 <div class="fb-character-counter" id="<?php echo esc_attr( $field_id ); ?>_counter">
                     <span class="fb-char-count">0</span> / <span class="fb-char-max"><?php echo esc_html( $field['max_length'] ); ?></span>
@@ -1903,10 +1933,19 @@ class Form_Builder {
      * Enqueue frontend assets when shortcode is used.
      */
     public function enqueue_frontend_assets() {
-        // Enqueue styles on pages that have the shortcode
+        // Enqueue styles and scripts on pages that have the shortcode
         if ( has_shortcode( get_post()->post_content ?? '', 'form_builder' ) ) {
             wp_enqueue_style( 'dashicons' ); // Ensure dashicons are available on frontend
             wp_enqueue_style( 'form-builder-frontend', FORM_BUILDER_PLUGIN_URL . 'assets/css/frontend.css', array( 'dashicons' ), FORM_BUILDER_VERSION );
+            
+            // Enqueue frontend JavaScript for validation
+            wp_enqueue_script( 'form-builder-frontend', FORM_BUILDER_PLUGIN_URL . 'assets/js/frontend.js', array( 'jquery' ), FORM_BUILDER_VERSION, true );
+            
+            // Pass disposable email domains to frontend
+            wp_localize_script( 'form-builder-frontend', 'formBuilderAjax', array(
+                'ajaxurl' => admin_url( 'admin-ajax.php' ),
+                'disposableDomainsUrl' => FORM_BUILDER_PLUGIN_URL . 'assets/js/disposable-email-domains.json'
+            ) );
         }
     }
 
@@ -2411,20 +2450,14 @@ class Form_Builder {
                 
                 // Email-specific properties
                 if ( $field_type === 'email' ) {
-                    if ( isset( $field['domain_restrictions'] ) ) {
-                        $sanitized_field['domain_restrictions'] = sanitize_text_field( $field['domain_restrictions'] );
-                    }
-                    if ( isset( $field['allowed_domains'] ) ) {
-                        $sanitized_field['allowed_domains'] = sanitize_textarea_field( $field['allowed_domains'] );
-                    }
-                    if ( isset( $field['blocked_domains'] ) ) {
-                        $sanitized_field['blocked_domains'] = sanitize_textarea_field( $field['blocked_domains'] );
+                    if ( isset( $field['domain_restriction'] ) ) {
+                        $sanitized_field['domain_restriction'] = sanitize_text_field( $field['domain_restriction'] );
                     }
                     if ( isset( $field['confirm_email'] ) ) {
                         $sanitized_field['confirm_email'] = (bool) $field['confirm_email'];
                     }
-                    if ( isset( $field['block_disposable'] ) ) {
-                        $sanitized_field['block_disposable'] = (bool) $field['block_disposable'];
+                    if ( isset( $field['blacklist_disposable'] ) ) {
+                        $sanitized_field['blacklist_disposable'] = (bool) $field['blacklist_disposable'];
                     }
                 }
                 
