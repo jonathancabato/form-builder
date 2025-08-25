@@ -88,6 +88,24 @@
                 $(e.currentTarget).closest('.fb-option-row').remove();
             });
             
+            // Option reordering
+            $(document).on('click', '.fb-option-move-up', (e) => {
+                e.preventDefault();
+                this.moveOptionUp($(e.currentTarget).closest('.fb-option-row'));
+            });
+            
+            $(document).on('click', '.fb-option-move-down', (e) => {
+                e.preventDefault();
+                this.moveOptionDown($(e.currentTarget).closest('.fb-option-row'));
+            });
+            
+            // Default option selection (ensure only one is selected for radio)
+            $(document).on('change', '.fb-option-default input[type="radio"]', (e) => {
+                // For radio buttons, ensure only one default is selected
+                const $fieldCard = $(e.target).closest('.fb-field-card');
+                $fieldCard.find('.fb-option-default input[type="radio"]').not(e.target).prop('checked', false);
+            });
+            
             // Auto-save on form submit
             $('form#post').on('submit', () => {
                 this.updateHiddenField();
@@ -204,6 +222,17 @@
                     $relativeDaysRow.show();
                 } else {
                     $relativeDaysRow.hide();
+                }
+            });
+            
+            // Multi-select toggle for selectbox
+            $(document).on('change', '.fb-field-multi-select', (e) => {
+                const $fieldCard = $(e.target).closest('.fb-field-card');
+                const $multiSelectOptions = $fieldCard.find('.fb-multi-select-options');
+                if ($(e.target).is(':checked')) {
+                    $multiSelectOptions.show();
+                } else {
+                    $multiSelectOptions.hide();
                 }
             });
             
@@ -388,7 +417,7 @@
             };
             
             const hasOptions = ['selectbox', 'radio', 'checkbox'].includes(field.type);
-            const optionsHtml = hasOptions ? this.generateOptionsHtml(field.options) : '';
+            const optionsHtml = hasOptions ? this.generateOptionsHtml(field.options, field.type) : '';
             const optionsRow = hasOptions ? `
                 <tr>
                     <td><label>Options:</label></td>
@@ -456,8 +485,30 @@
                                         </label>
                                     </td>
                                 </tr>
+                                <tr>
+                                    <td><label>Custom Class:</label></td>
+                                    <td><input type="text" class="fb-field-custom-class" value="${this.escapeHtml(field.custom_class)}" placeholder="CSS class name" /></td>
+                                </tr>
                                 ${optionsRow}
+                                <tr>
+                                    <td><label>Advanced Options:</label></td>
+                                    <td>
+                                        <label class="fb-toggle">
+                                            <input type="checkbox" class="fb-field-advanced-options" ${field.advanced_options ? 'checked' : ''} />
+                                            <span class="fb-toggle-slider"></span>
+                                        </label>
+                                        <p class="description">Enable advanced field configuration options</p>
+                                    </td>
+                                </tr>
                             </table>
+                            
+                            <!-- Advanced Options Panel -->
+                            <div class="fb-advanced-options-panel" style="${field.advanced_options ? '' : 'display: none;'}">
+                                <h4>Advanced Settings</h4>
+                                <table class="fb-field-settings-table">
+                                    ${this.generateAdvancedOptionsHtml(field)}
+                                </table>
+                            </div>
                             
                             <div class="fb-field-settings-actions">
                                 <button type="button" class="fb-save-field button button-primary">Save</button>
@@ -471,18 +522,212 @@
             `;
         }
         
-        generateOptionsHtml(options) {
+        generateOptionsHtml(options, fieldType = 'selectbox') {
             if (!Array.isArray(options)) return '';
             
-            return options.map(option => `
-                <div class="fb-option-row">
-                    <input type="text" class="fb-option-value" value="${this.escapeHtml(option)}" placeholder="Option text" />
-                    <button type="button" class="fb-remove-option">
-                        <span class="dashicons dashicons-no-alt"></span>
-                    </button>
-                </div>
-            `).join('');
+            return options.map((option, index) => {
+                // Handle both string options (legacy) and object options (new format)
+                const optionText = typeof option === 'string' ? option : option.text || '';
+                const isDefault = typeof option === 'object' ? option.default : false;
+                const isDisabled = typeof option === 'object' ? option.disabled : false;
+                
+                return `
+                    <div class="fb-option-row" data-option-index="${index}">
+                        <div class="fb-option-controls">
+                            <button type="button" class="fb-option-move-up" title="Move Up">
+                                <span class="dashicons dashicons-arrow-up-alt2"></span>
+                            </button>
+                            <button type="button" class="fb-option-move-down" title="Move Down">
+                                <span class="dashicons dashicons-arrow-down-alt2"></span>
+                            </button>
+                        </div>
+                        <input type="text" class="fb-option-value" value="${this.escapeHtml(optionText)}" placeholder="Option text" />
+                        <div class="fb-option-settings">
+                            <label class="fb-option-default" title="Default selected">
+                                <input type="${fieldType === 'checkbox' ? 'checkbox' : 'radio'}" name="fb-default-option" ${isDefault ? 'checked' : ''} />
+                                <span class="dashicons dashicons-yes"></span>
+                            </label>
+                            <label class="fb-option-disabled" title="Disabled option">
+                                <input type="checkbox" class="fb-option-disabled-input" ${isDisabled ? 'checked' : ''} />
+                                <span class="dashicons dashicons-dismiss"></span>
+                            </label>
+                        </div>
+                        <button type="button" class="fb-remove-option" title="Remove Option">
+                            <span class="dashicons dashicons-no-alt"></span>
+                        </button>
+                    </div>
+                `;
+            }).join('');
         }
+        
+        generateAdvancedOptionsHtml(field) {
+            switch (field.type) {
+                case 'textbox':
+                    return this.generateTextAdvancedOptions(field);
+                case 'email':
+                    return this.generateEmailAdvancedOptions(field);
+                case 'number':
+                    return this.generateNumberAdvancedOptions(field);
+                case 'password':
+                    return this.generatePasswordAdvancedOptions(field);
+                case 'textarea':
+                    return this.generateTextareaAdvancedOptions(field);
+                case 'date':
+                    return this.generateDateAdvancedOptions(field);
+                case 'time':
+                    return this.generateTimeAdvancedOptions(field);
+                case 'selectbox':
+                    return this.generateSelectboxAdvancedOptions(field);
+                case 'radio':
+                    return this.generateRadioAdvancedOptions(field);
+                case 'checkbox':
+                    return this.generateCheckboxAdvancedOptions(field);
+                default:
+                    return '';
+            }
+        }
+        
+        generateTextAdvancedOptions(field) {
+            return `
+                <tr>
+                    <td><label>Min Length:</label></td>
+                    <td><input type="number" class="fb-field-min-length" value="${field.min_length || ''}" min="0" placeholder="Minimum characters" /></td>
+                </tr>
+                <tr>
+                    <td><label>Max Length:</label></td>
+                    <td><input type="number" class="fb-field-max-length" value="${field.max_length || ''}" min="0" placeholder="Maximum characters" /></td>
+                </tr>
+                <tr>
+                    <td><label>Character Counter:</label></td>
+                    <td>
+                        <label class="fb-toggle">
+                            <input type="checkbox" class="fb-field-character-counter" ${field.character_counter ? 'checked' : ''} />
+                            <span class="fb-toggle-slider"></span>
+                        </label>
+                        <p class="description">Show character count vs maximum</p>
+                    </td>
+                </tr>
+                <tr>
+                    <td><label>Read-Only:</label></td>
+                    <td>
+                        <label class="fb-toggle">
+                            <input type="checkbox" class="fb-field-readonly" ${field.readonly ? 'checked' : ''} />
+                            <span class="fb-toggle-slider"></span>
+                        </label>
+                    </td>
+                </tr>
+                <tr>
+                    <td><label>Disabled:</label></td>
+                    <td>
+                        <label class="fb-toggle">
+                            <input type="checkbox" class="fb-field-disabled" ${field.disabled ? 'checked' : ''} />
+                            <span class="fb-toggle-slider"></span>
+                        </label>
+                    </td>
+                </tr>
+                <tr>
+                    <td><label>Tooltip:</label></td>
+                    <td><input type="text" class="fb-field-tooltip" value="${this.escapeHtml(field.tooltip || '')}" placeholder="Tooltip text on hover" /></td>
+                </tr>
+                <tr>
+                    <td><label>Help Text:</label></td>
+                    <td><textarea class="fb-field-help-text" rows="2" placeholder="Help text below field">${this.escapeHtml(field.help_text || '')}</textarea></td>
+                </tr>
+            `;
+        }
+        
+        generateSelectboxAdvancedOptions(field) {
+            return `
+                <tr>
+                    <td><label>Multi-Select:</label></td>
+                    <td>
+                        <label class="fb-toggle">
+                            <input type="checkbox" class="fb-field-multi-select" ${field.multi_select ? 'checked' : ''} />
+                            <span class="fb-toggle-slider"></span>
+                        </label>
+                        <p class="description">Allow selecting multiple options</p>
+                    </td>
+                </tr>
+                <tr class="fb-multi-select-options" style="${field.multi_select ? '' : 'display: none;'}">
+                    <td><label>Min Selections:</label></td>
+                    <td><input type="number" class="fb-field-min-selections" value="${field.min_selections || ''}" min="0" placeholder="Minimum selections required" /></td>
+                </tr>
+                <tr class="fb-multi-select-options" style="${field.multi_select ? '' : 'display: none;'}">
+                    <td><label>Max Selections:</label></td>
+                    <td><input type="number" class="fb-field-max-selections" value="${field.max_selections || ''}" min="0" placeholder="Maximum selections allowed" /></td>
+                </tr>
+                <tr>
+                    <td><label>Searchable/Filterable:</label></td>
+                    <td>
+                        <label class="fb-toggle">
+                            <input type="checkbox" class="fb-field-searchable" ${field.searchable ? 'checked' : ''} />
+                            <span class="fb-toggle-slider"></span>
+                        </label>
+                        <p class="description">Type-to-search when list is long</p>
+                    </td>
+                </tr>
+                <tr>
+                    <td><label>Option Grouping:</label></td>
+                    <td>
+                        <label class="fb-toggle">
+                            <input type="checkbox" class="fb-field-option-grouping" ${field.option_grouping ? 'checked' : ''} />
+                            <span class="fb-toggle-slider"></span>
+                        </label>
+                        <p class="description">Enable categories within dropdown</p>
+                    </td>
+                </tr>
+                <tr>
+                    <td><label>Tooltip:</label></td>
+                    <td><input type="text" class="fb-field-tooltip" value="${this.escapeHtml(field.tooltip || '')}" placeholder="Tooltip text on hover" /></td>
+                </tr>
+                <tr>
+                    <td><label>Help Text:</label></td>
+                    <td><textarea class="fb-field-help-text" rows="2" placeholder="Help text below field">${this.escapeHtml(field.help_text || '')}</textarea></td>
+                </tr>
+            `;
+        }
+        
+        generateCheckboxAdvancedOptions(field) {
+            return `
+                <tr>
+                    <td><label>Min Selections:</label></td>
+                    <td><input type="number" class="fb-field-min-selections" value="${field.min_selections || ''}" min="0" placeholder="Minimum selections required" /></td>
+                </tr>
+                <tr>
+                    <td><label>Max Selections:</label></td>
+                    <td><input type="number" class="fb-field-max-selections" value="${field.max_selections || ''}" min="0" placeholder="Maximum selections allowed" /></td>
+                </tr>
+                <tr>
+                    <td><label>Tooltip:</label></td>
+                    <td><input type="text" class="fb-field-tooltip" value="${this.escapeHtml(field.tooltip || '')}" placeholder="Tooltip text on hover" /></td>
+                </tr>
+                <tr>
+                    <td><label>Help Text:</label></td>
+                    <td><textarea class="fb-field-help-text" rows="2" placeholder="Help text below field">${this.escapeHtml(field.help_text || '')}</textarea></td>
+                </tr>
+            `;
+        }
+        
+        generateRadioAdvancedOptions(field) {
+            return `
+                <tr>
+                    <td><label>Tooltip:</label></td>
+                    <td><input type="text" class="fb-field-tooltip" value="${this.escapeHtml(field.tooltip || '')}" placeholder="Tooltip text on hover" /></td>
+                </tr>
+                <tr>
+                    <td><label>Help Text:</label></td>
+                    <td><textarea class="fb-field-help-text" rows="2" placeholder="Help text below field">${this.escapeHtml(field.help_text || '')}</textarea></td>
+                </tr>
+            `;
+        }
+        
+        // Placeholder methods for other field types - will add these if needed
+        generateEmailAdvancedOptions(field) { return ''; }
+        generateNumberAdvancedOptions(field) { return ''; }
+        generatePasswordAdvancedOptions(field) { return ''; }
+        generateTextareaAdvancedOptions(field) { return ''; }
+        generateDateAdvancedOptions(field) { return ''; }
+        generateTimeAdvancedOptions(field) { return ''; }
         
         toggleFieldEdit($fieldCard) {
             if ($fieldCard.hasClass('fb-editing')) {
@@ -596,10 +841,33 @@
         }
         
         addOption($optionsContainer) {
+            // Get field type to determine radio vs checkbox for default selection
+            const $fieldCard = $optionsContainer.closest('.fb-field-card');
+            const fieldType = JSON.parse($fieldCard.find('.fb-field-data').text()).type;
+            const newIndex = $optionsContainer.find('.fb-option-row').length;
+            
             const optionHtml = `
-                <div class="fb-option-row">
+                <div class="fb-option-row" data-option-index="${newIndex}">
+                    <div class="fb-option-controls">
+                        <button type="button" class="fb-option-move-up" title="Move Up">
+                            <span class="dashicons dashicons-arrow-up-alt2"></span>
+                        </button>
+                        <button type="button" class="fb-option-move-down" title="Move Down">
+                            <span class="dashicons dashicons-arrow-down-alt2"></span>
+                        </button>
+                    </div>
                     <input type="text" class="fb-option-value" value="" placeholder="Option text" />
-                    <button type="button" class="fb-remove-option">
+                    <div class="fb-option-settings">
+                        <label class="fb-option-default" title="Default selected">
+                            <input type="${fieldType === 'checkbox' ? 'checkbox' : 'radio'}" name="fb-default-option" />
+                            <span class="dashicons dashicons-yes"></span>
+                        </label>
+                        <label class="fb-option-disabled" title="Disabled option">
+                            <input type="checkbox" class="fb-option-disabled-input" />
+                            <span class="dashicons dashicons-dismiss"></span>
+                        </label>
+                    </div>
+                    <button type="button" class="fb-remove-option" title="Remove Option">
                         <span class="dashicons dashicons-no-alt"></span>
                     </button>
                 </div>
@@ -609,6 +877,28 @@
             
             // Focus on new option input
             $optionsContainer.find('.fb-option-value').last().focus();
+        }
+        
+        moveOptionUp($optionRow) {
+            const $prev = $optionRow.prev('.fb-option-row');
+            if ($prev.length) {
+                $optionRow.insertBefore($prev);
+                this.updateOptionIndexes($optionRow.closest('.fb-field-options'));
+            }
+        }
+        
+        moveOptionDown($optionRow) {
+            const $next = $optionRow.next('.fb-option-row');
+            if ($next.length) {
+                $optionRow.insertAfter($next);
+                this.updateOptionIndexes($optionRow.closest('.fb-field-options'));
+            }
+        }
+        
+        updateOptionIndexes($optionsContainer) {
+            $optionsContainer.find('.fb-option-row').each(function(index) {
+                $(this).attr('data-option-index', index);
+            });
         }
         
         getFieldDataFromCard($fieldCard) {
@@ -631,12 +921,30 @@
             }
             
             // Get options for select, radio, and checkbox fields
-            $fieldCard.find('.fb-option-value').each(function() {
-                const value = $(this).val().trim();
+            $fieldCard.find('.fb-option-row').each(function() {
+                const $optionRow = $(this);
+                const value = $optionRow.find('.fb-option-value').val().trim();
                 if (value) {
-                    fieldData.options.push(value);
+                    const isDefault = $optionRow.find('.fb-option-default input').is(':checked');
+                    const isDisabled = $optionRow.find('.fb-option-disabled-input').is(':checked');
+                    
+                    fieldData.options.push({
+                        text: value,
+                        default: isDefault,
+                        disabled: isDisabled
+                    });
                 }
             });
+            
+            // For backward compatibility, if options are simple strings, convert them
+            if (fieldData.options.length === 0) {
+                $fieldCard.find('.fb-option-value').each(function() {
+                    const value = $(this).val().trim();
+                    if (value) {
+                        fieldData.options.push(value);
+                    }
+                });
+            }
             
             return fieldData;
         }
@@ -706,6 +1014,8 @@
                     break;
                 case 'selectbox':
                     fieldData.multi_select = $fieldCard.find('.fb-field-multi-select').is(':checked');
+                    fieldData.min_selections = $fieldCard.find('.fb-field-min-selections').val();
+                    fieldData.max_selections = $fieldCard.find('.fb-field-max-selections').val();
                     fieldData.searchable = $fieldCard.find('.fb-field-searchable').is(':checked');
                     fieldData.option_grouping = $fieldCard.find('.fb-field-option-grouping').is(':checked');
                     fieldData.tooltip = $fieldCard.find('.fb-field-tooltip').val();
@@ -773,7 +1083,7 @@
             const $optionsContainer = $fieldCard.find('.fb-field-options');
             if ($optionsContainer.length && fieldData.options) {
                 $optionsContainer.find('.fb-option-row').remove();
-                const optionsHtml = this.generateOptionsHtml(fieldData.options);
+                const optionsHtml = this.generateOptionsHtml(fieldData.options, fieldData.type);
                 $optionsContainer.find('.fb-add-option').before(optionsHtml);
             }
         }
@@ -843,10 +1153,20 @@
                     break;
                 case 'selectbox':
                     $fieldCard.find('.fb-field-multi-select').prop('checked', fieldData.multi_select || false);
+                    $fieldCard.find('.fb-field-min-selections').val(fieldData.min_selections || '');
+                    $fieldCard.find('.fb-field-max-selections').val(fieldData.max_selections || '');
                     $fieldCard.find('.fb-field-searchable').prop('checked', fieldData.searchable || false);
                     $fieldCard.find('.fb-field-option-grouping').prop('checked', fieldData.option_grouping || false);
                     $fieldCard.find('.fb-field-tooltip').val(fieldData.tooltip || '');
                     $fieldCard.find('.fb-field-help-text').val(fieldData.help_text || '');
+                    
+                    // Show/hide multi-select options based on multi_select value
+                    const $multiSelectOptions = $fieldCard.find('.fb-multi-select-options');
+                    if (fieldData.multi_select) {
+                        $multiSelectOptions.show();
+                    } else {
+                        $multiSelectOptions.hide();
+                    }
                     break;
                 case 'radio':
                     $fieldCard.find('.fb-field-tooltip').val(fieldData.tooltip || '');
