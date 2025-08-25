@@ -145,9 +145,7 @@ class Form_Builder {
         if ( $field['readonly'] ) {
             $advanced_attrs[] = 'readonly';
         }
-        if ( ! empty( $field['tooltip'] ) ) {
-            $advanced_attrs[] = 'title="' . esc_attr( $field['tooltip'] ) . '"';
-        }
+        // Note: Tooltip is now handled separately with tooltip icon, not as title attribute
         if ( ! empty( $field['min_length'] ) && in_array( $field['type'], array( 'textbox', 'textarea', 'email', 'password' ) ) ) {
             $advanced_attrs[] = 'minlength="' . esc_attr( $field['min_length'] ) . '"';
         }
@@ -179,6 +177,12 @@ class Form_Builder {
             <?php if ( ! empty( $field['label'] ) ) : ?>
                 <label for="<?php echo esc_attr( $field_id ); ?>" class="fb-field-label">
                     <?php echo esc_html( $field['label'] ); ?><?php echo $required_indicator; ?>
+                    <?php if ( ! empty( $field['tooltip'] ) ) : ?>
+                        <span class="fb-tooltip-wrapper">
+                            <span class="fb-tooltip-icon dashicons dashicons-info" data-tooltip="<?php echo esc_attr( $field['tooltip'] ); ?>"></span>
+                            <span class="fb-tooltip-bubble"><?php echo esc_html( $field['tooltip'] ); ?></span>
+                        </span>
+                    <?php endif; ?>
                 </label>
             <?php endif; ?>
             

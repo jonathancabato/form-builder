@@ -1,5 +1,64 @@
 /* Form Builder Frontend Styles */
 
+/* Tooltip Styles */
+.fb-tooltip-wrapper {
+    position: relative;
+    display: inline-block;
+    margin-left: 8px;
+}
+
+.fb-tooltip-icon {
+    color: #0073aa !important;
+    font-size: 16px !important;
+    cursor: help;
+    vertical-align: middle;
+    display: inline-block;
+}
+
+.fb-tooltip-icon:hover {
+    color: #005a87 !important;
+}
+
+.fb-tooltip-bubble {
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #333;
+    color: white;
+    padding: 8px 12px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: normal;
+    white-space: nowrap;
+    z-index: 1000;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.3s ease, visibility 0.3s ease;
+    margin-bottom: 5px;
+    max-width: 250px;
+    white-space: normal;
+    text-align: left;
+    line-height: 1.4;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+}
+
+.fb-tooltip-bubble::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    border: 5px solid transparent;
+    border-top-color: #333;
+}
+
+.fb-tooltip-icon:hover + .fb-tooltip-bubble,
+.fb-tooltip-wrapper:hover .fb-tooltip-bubble {
+    opacity: 1;
+    visibility: visible;
+}
+
 /* Form Container */
 .form-builder-wrapper {
     max-width: 600px;

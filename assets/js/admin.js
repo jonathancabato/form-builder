@@ -783,6 +783,15 @@
             $fieldCard.find('.fb-field-preview').hide();
             $fieldCard.find('.fb-field-settings').show();
             
+            // Ensure advanced options panel state is correctly set based on checkbox
+            const $advancedCheckbox = $fieldCard.find('.fb-field-advanced-options');
+            const $advancedPanel = $fieldCard.find('.fb-advanced-options-panel');
+            if ($advancedCheckbox.is(':checked')) {
+                $advancedPanel.show();
+            } else {
+                $advancedPanel.hide();
+            }
+            
             // Focus on label field
             setTimeout(() => {
                 $fieldCard.find('.fb-field-label').focus().select();
