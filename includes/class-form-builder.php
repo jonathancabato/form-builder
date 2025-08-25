@@ -119,13 +119,52 @@ class Form_Builder {
             'required' => false,
             'options' => array(),
             'custom_class' => '',
-            'advanced_options' => false
+            'advanced_options' => false,
+            'tooltip' => '',
+            'help_text' => '',
+            'disabled' => false,
+            'readonly' => false,
+            'min_length' => '',
+            'max_length' => '',
+            'character_counter' => false,
+            'min_value' => '',
+            'max_value' => '',
+            'step' => ''
         ) );
 
         $field_name = 'fb_field_' . $index;
         $field_id = 'fb_field_' . $index;
         $required_attr = $field['required'] ? 'required' : '';
         $required_indicator = $field['required'] ? ' <span class="fb-required">*</span>' : '';
+        
+        // Build advanced attributes
+        $advanced_attrs = array();
+        if ( $field['disabled'] ) {
+            $advanced_attrs[] = 'disabled';
+        }
+        if ( $field['readonly'] ) {
+            $advanced_attrs[] = 'readonly';
+        }
+        if ( ! empty( $field['tooltip'] ) ) {
+            $advanced_attrs[] = 'title="' . esc_attr( $field['tooltip'] ) . '"';
+        }
+        if ( ! empty( $field['min_length'] ) && in_array( $field['type'], array( 'textbox', 'textarea', 'email', 'password' ) ) ) {
+            $advanced_attrs[] = 'minlength="' . esc_attr( $field['min_length'] ) . '"';
+        }
+        if ( ! empty( $field['max_length'] ) && in_array( $field['type'], array( 'textbox', 'textarea', 'email', 'password' ) ) ) {
+            $advanced_attrs[] = 'maxlength="' . esc_attr( $field['max_length'] ) . '"';
+        }
+        if ( ! empty( $field['min_value'] ) && $field['type'] === 'number' ) {
+            $advanced_attrs[] = 'min="' . esc_attr( $field['min_value'] ) . '"';
+        }
+        if ( ! empty( $field['max_value'] ) && $field['type'] === 'number' ) {
+            $advanced_attrs[] = 'max="' . esc_attr( $field['max_value'] ) . '"';
+        }
+        if ( ! empty( $field['step'] ) && $field['type'] === 'number' ) {
+            $advanced_attrs[] = 'step="' . esc_attr( $field['step'] ) . '"';
+        }
+        
+        $advanced_attrs_string = implode( ' ', $advanced_attrs );
 
         ob_start();
         
@@ -155,6 +194,7 @@ class Form_Builder {
                             value="<?php echo esc_attr( $field['default_value'] ); ?>"
                             placeholder="<?php echo esc_attr( $field['placeholder'] ); ?>"
                             <?php echo $required_attr; ?>
+                            <?php echo $advanced_attrs_string; ?>
                         />
                         <?php
                         break;
@@ -168,6 +208,7 @@ class Form_Builder {
                             value="<?php echo esc_attr( $field['default_value'] ); ?>"
                             placeholder="<?php echo esc_attr( $field['placeholder'] ); ?>"
                             <?php echo $required_attr; ?>
+                            <?php echo $advanced_attrs_string; ?>
                         />
                         <?php
                         break;
@@ -181,6 +222,7 @@ class Form_Builder {
                             value="<?php echo esc_attr( $field['default_value'] ); ?>"
                             placeholder="<?php echo esc_attr( $field['placeholder'] ); ?>"
                             <?php echo $required_attr; ?>
+                            <?php echo $advanced_attrs_string; ?>
                         />
                         <?php
                         break;
@@ -194,6 +236,7 @@ class Form_Builder {
                             value="<?php echo esc_attr( $field['default_value'] ); ?>"
                             placeholder="<?php echo esc_attr( $field['placeholder'] ); ?>"
                             <?php echo $required_attr; ?>
+                            <?php echo $advanced_attrs_string; ?>
                         />
                         <?php
                         break;
@@ -206,6 +249,7 @@ class Form_Builder {
                             placeholder="<?php echo esc_attr( $field['placeholder'] ); ?>"
                             rows="4"
                             <?php echo $required_attr; ?>
+                            <?php echo $advanced_attrs_string; ?>
                         ><?php echo esc_textarea( $field['default_value'] ); ?></textarea>
                         <?php
                         break;
@@ -340,6 +384,41 @@ class Form_Builder {
                 }
                 ?>
             </div>
+            
+            <?php 
+            // Add character counter for text fields if enabled
+            if ( $field['character_counter'] && ! empty( $field['max_length'] ) && in_array( $field['type'], array( 'textbox', 'textarea', 'email', 'password' ) ) ) :
+                ?>
+                <div class="fb-character-counter" id="<?php echo esc_attr( $field_id ); ?>_counter">
+                    <span class="fb-char-count">0</span> / <span class="fb-char-max"><?php echo esc_html( $field['max_length'] ); ?></span>
+                </div>
+                <script>
+                    (function() {
+                        const field = document.getElementById('<?php echo esc_js( $field_id ); ?>');
+                        const counter = document.getElementById('<?php echo esc_js( $field_id ); ?>_counter');
+                        const charCount = counter.querySelector('.fb-char-count');
+                        
+                        function updateCounter() {
+                            charCount.textContent = field.value.length;
+                        }
+                        
+                        field.addEventListener('input', updateCounter);
+                        field.addEventListener('keyup', updateCounter);
+                        updateCounter();
+                    })();
+                </script>
+                <?php
+            endif;
+            
+            // Add help text if provided
+            if ( ! empty( $field['help_text'] ) ) :
+                ?>
+                <div class="fb-help-text">
+                    <?php echo esc_html( $field['help_text'] ); ?>
+                </div>
+                <?php
+            endif;
+            ?>
         </div>
         <?php
         return ob_get_clean();
@@ -2253,6 +2332,9 @@ class Form_Builder {
                 if ( isset( $field['max_length'] ) ) {
                     $sanitized_field['max_length'] = (int) $field['max_length'];
                 }
+                if ( isset( $field['character_counter'] ) ) {
+                    $sanitized_field['character_counter'] = (bool) $field['character_counter'];
+                }
                 if ( isset( $field['readonly'] ) ) {
                     $sanitized_field['readonly'] = (bool) $field['readonly'];
                 }
@@ -2277,6 +2359,15 @@ class Form_Builder {
                 if ( isset( $field['max_value'] ) ) {
                     $sanitized_field['max_value'] = (float) $field['max_value'];
                 }
+                if ( isset( $field['step'] ) ) {
+                    $sanitized_field['step'] = (float) $field['step'];
+                }
+                if ( isset( $field['disabled'] ) ) {
+                    $sanitized_field['disabled'] = (bool) $field['disabled'];
+                }
+                if ( isset( $field['readonly'] ) ) {
+                    $sanitized_field['readonly'] = (bool) $field['readonly'];
+                }
                 if ( isset( $field['validation_rules'] ) ) {
                     $sanitized_field['validation_rules'] = sanitize_text_field( $field['validation_rules'] );
                 }
@@ -2289,27 +2380,53 @@ class Form_Builder {
                 break;
                 
             case 'email':
-                if ( isset( $field['domain_restrictions'] ) ) {
-                    $sanitized_field['domain_restrictions'] = sanitize_text_field( $field['domain_restrictions'] );
+            case 'password':
+                // Text field properties for email and password
+                if ( isset( $field['min_length'] ) ) {
+                    $sanitized_field['min_length'] = (int) $field['min_length'];
                 }
-                if ( isset( $field['allowed_domains'] ) ) {
-                    $sanitized_field['allowed_domains'] = sanitize_textarea_field( $field['allowed_domains'] );
+                if ( isset( $field['max_length'] ) ) {
+                    $sanitized_field['max_length'] = (int) $field['max_length'];
                 }
-                if ( isset( $field['blocked_domains'] ) ) {
-                    $sanitized_field['blocked_domains'] = sanitize_textarea_field( $field['blocked_domains'] );
+                if ( isset( $field['character_counter'] ) ) {
+                    $sanitized_field['character_counter'] = (bool) $field['character_counter'];
                 }
-                if ( isset( $field['confirm_email'] ) ) {
-                    $sanitized_field['confirm_email'] = (bool) $field['confirm_email'];
+                if ( isset( $field['readonly'] ) ) {
+                    $sanitized_field['readonly'] = (bool) $field['readonly'];
                 }
-                if ( isset( $field['block_disposable'] ) ) {
-                    $sanitized_field['block_disposable'] = (bool) $field['block_disposable'];
+                if ( isset( $field['disabled'] ) ) {
+                    $sanitized_field['disabled'] = (bool) $field['disabled'];
+                }
+                if ( isset( $field['validation_rules'] ) ) {
+                    $sanitized_field['validation_rules'] = sanitize_text_field( $field['validation_rules'] );
                 }
                 if ( isset( $field['custom_regex'] ) ) {
                     $sanitized_field['custom_regex'] = sanitize_text_field( $field['custom_regex'] );
                 }
+                
+                // Email-specific properties
+                if ( $field_type === 'email' ) {
+                    if ( isset( $field['domain_restrictions'] ) ) {
+                        $sanitized_field['domain_restrictions'] = sanitize_text_field( $field['domain_restrictions'] );
+                    }
+                    if ( isset( $field['allowed_domains'] ) ) {
+                        $sanitized_field['allowed_domains'] = sanitize_textarea_field( $field['allowed_domains'] );
+                    }
+                    if ( isset( $field['blocked_domains'] ) ) {
+                        $sanitized_field['blocked_domains'] = sanitize_textarea_field( $field['blocked_domains'] );
+                    }
+                    if ( isset( $field['confirm_email'] ) ) {
+                        $sanitized_field['confirm_email'] = (bool) $field['confirm_email'];
+                    }
+                    if ( isset( $field['block_disposable'] ) ) {
+                        $sanitized_field['block_disposable'] = (bool) $field['block_disposable'];
+                    }
+                }
                 break;
                 
-            case 'password':
+            // Password-specific properties are now handled in the email/password case above
+            // but we can add password-specific validations here if needed
+            case 'password_specific':
                 if ( isset( $field['require_uppercase'] ) ) {
                     $sanitized_field['require_uppercase'] = (bool) $field['require_uppercase'];
                 }
@@ -2322,8 +2439,10 @@ class Form_Builder {
                 if ( isset( $field['require_symbols'] ) ) {
                     $sanitized_field['require_symbols'] = (bool) $field['require_symbols'];
                 }
-                if ( isset( $field['min_length'] ) ) {
-                    $sanitized_field['min_length'] = (int) $field['min_length'];
+                if ( isset( $field['show_strength_meter'] ) ) {
+                    $sanitized_field['show_strength_meter'] = (bool) $field['show_strength_meter'];
+                }
+                break;
                 }
                 if ( isset( $field['show_strength_meter'] ) ) {
                     $sanitized_field['show_strength_meter'] = (bool) $field['show_strength_meter'];
