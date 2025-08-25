@@ -773,8 +773,8 @@
                     </td>
                 </tr>
                 <tr>
-                    <td><label>Domain Restriction:</label></td>
-                    <td><input type="text" class="fb-field-domain-restriction" value="${this.escapeHtml(field.domain_restriction || '')}" placeholder="e.g., example.com" /></td>
+                    <td><label>Block Email Domains:</label></td>
+                    <td><input type="text" class="fb-field-domain-restriction" value="${this.escapeHtml(field.domain_restriction || '')}" placeholder="e.g., tempmail.com, 10minutemail.com" /></td>
                 </tr>
                 <tr>
                     <td><label>Block Disposable Email:</label></td>

@@ -34,13 +34,17 @@ jQuery(document).ready(function($) {
         }
         
         if (isValid && fieldData) {
-            // Domain restriction validation
+            // Domain restriction validation (blacklist)
             if (fieldData.domain_restriction && fieldData.domain_restriction.trim()) {
-                const allowedDomain = fieldData.domain_restriction.trim().toLowerCase();
+                const restrictedDomains = fieldData.domain_restriction.trim().toLowerCase()
+                    .split(',')
+                    .map(domain => domain.trim().replace('@', ''))
+                    .filter(domain => domain.length > 0);
                 const emailDomain = email.split('@')[1];
                 
-                if (emailDomain !== allowedDomain) {
-                    errorMessages.push(`Email must be from ${allowedDomain}`);
+                if (restrictedDomains.includes(emailDomain)) {
+                    const domainList = restrictedDomains.map(domain => '@' + domain).join(', ');
+                    errorMessages.push(`Email addresses from ${domainList} are not allowed`);
                     isValid = false;
                 }
             }
