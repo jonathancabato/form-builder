@@ -2422,42 +2422,36 @@ class Form_Builder {
                         $sanitized_field['block_disposable'] = (bool) $field['block_disposable'];
                     }
                 }
-                break;
                 
-            // Password-specific properties are now handled in the email/password case above
-            // but we can add password-specific validations here if needed
-            case 'password_specific':
-                if ( isset( $field['require_uppercase'] ) ) {
-                    $sanitized_field['require_uppercase'] = (bool) $field['require_uppercase'];
-                }
-                if ( isset( $field['require_lowercase'] ) ) {
-                    $sanitized_field['require_lowercase'] = (bool) $field['require_lowercase'];
-                }
-                if ( isset( $field['require_numbers'] ) ) {
-                    $sanitized_field['require_numbers'] = (bool) $field['require_numbers'];
-                }
-                if ( isset( $field['require_symbols'] ) ) {
-                    $sanitized_field['require_symbols'] = (bool) $field['require_symbols'];
-                }
-                if ( isset( $field['show_strength_meter'] ) ) {
-                    $sanitized_field['show_strength_meter'] = (bool) $field['show_strength_meter'];
-                }
-                break;
-                }
-                if ( isset( $field['show_strength_meter'] ) ) {
-                    $sanitized_field['show_strength_meter'] = (bool) $field['show_strength_meter'];
-                }
-                if ( isset( $field['show_toggle'] ) ) {
-                    $sanitized_field['show_toggle'] = (bool) $field['show_toggle'];
-                }
-                if ( isset( $field['confirm_password'] ) ) {
-                    $sanitized_field['confirm_password'] = (bool) $field['confirm_password'];
-                }
-                if ( isset( $field['block_common_passwords'] ) ) {
-                    $sanitized_field['block_common_passwords'] = (bool) $field['block_common_passwords'];
-                }
-                if ( isset( $field['prevent_copy_paste'] ) ) {
-                    $sanitized_field['prevent_copy_paste'] = (bool) $field['prevent_copy_paste'];
+                // Password-specific properties
+                if ( $field_type === 'password' ) {
+                    if ( isset( $field['require_uppercase'] ) ) {
+                        $sanitized_field['require_uppercase'] = (bool) $field['require_uppercase'];
+                    }
+                    if ( isset( $field['require_lowercase'] ) ) {
+                        $sanitized_field['require_lowercase'] = (bool) $field['require_lowercase'];
+                    }
+                    if ( isset( $field['require_numbers'] ) ) {
+                        $sanitized_field['require_numbers'] = (bool) $field['require_numbers'];
+                    }
+                    if ( isset( $field['require_symbols'] ) ) {
+                        $sanitized_field['require_symbols'] = (bool) $field['require_symbols'];
+                    }
+                    if ( isset( $field['show_strength_meter'] ) ) {
+                        $sanitized_field['show_strength_meter'] = (bool) $field['show_strength_meter'];
+                    }
+                    if ( isset( $field['show_toggle'] ) ) {
+                        $sanitized_field['show_toggle'] = (bool) $field['show_toggle'];
+                    }
+                    if ( isset( $field['confirm_password'] ) ) {
+                        $sanitized_field['confirm_password'] = (bool) $field['confirm_password'];
+                    }
+                    if ( isset( $field['block_common_passwords'] ) ) {
+                        $sanitized_field['block_common_passwords'] = (bool) $field['block_common_passwords'];
+                    }
+                    if ( isset( $field['prevent_copy_paste'] ) ) {
+                        $sanitized_field['prevent_copy_paste'] = (bool) $field['prevent_copy_paste'];
+                    }
                 }
                 break;
                 

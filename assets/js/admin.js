@@ -106,8 +106,17 @@
                 $fieldCard.find('.fb-option-default input[type="radio"]').not(e.target).prop('checked', false);
             });
             
-            // Auto-save on form submit
+            // Auto-save on form submit - collect all field data before submission
             $('form#post').on('submit', () => {
+                // Save any currently editing fields before form submission
+                $('.fb-field-card.fb-editing').each((index, element) => {
+                    const $fieldCard = $(element);
+                    const fieldData = this.getFieldDataFromCard($fieldCard);
+                    // Update the field data immediately
+                    $fieldCard.find('.fb-field-data').text(JSON.stringify(fieldData));
+                });
+                
+                // Update the hidden field with all current data
                 this.updateHiddenField();
             });
             
