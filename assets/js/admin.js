@@ -519,13 +519,15 @@
                                     <td><label>Label:</label></td>
                                     <td><input type="text" class="fb-field-label" value="${this.escapeHtml(field.label)}" /></td>
                                 </tr>
+                                ${field.type !== 'date' && field.type !== 'time' ? `
                                 <tr>
                                     <td><label>Placeholder:</label></td>
                                     <td><input type="text" class="fb-field-placeholder" value="${this.escapeHtml(field.placeholder)}" /></td>
                                 </tr>
+                                ` : ''}
                                 <tr>
                                     <td><label>Default Value:</label></td>
-                                    <td><input type="text" class="fb-field-default-value" value="${this.escapeHtml(field.default_value)}" /></td>
+                                    <td><input type="${field.type === 'date' ? 'date' : field.type === 'time' ? 'time' : 'text'}" class="fb-field-default-value" value="${this.escapeHtml(field.default_value)}" /></td>
                                 </tr>
                                 <tr>
                                     <td><label>Required:</label></td>
@@ -1467,7 +1469,7 @@
             const fieldData = {
                 type: originalData.type,
                 label: $fieldCard.find('.fb-field-label').val(),
-                placeholder: $fieldCard.find('.fb-field-placeholder').val(),
+                placeholder: $fieldCard.find('.fb-field-placeholder').length ? $fieldCard.find('.fb-field-placeholder').val() : '',
                 default_value: $fieldCard.find('.fb-field-default-value').val(),
                 required: $fieldCard.find('.fb-field-required').is(':checked'),
                 custom_class: $fieldCard.find('.fb-field-custom-class').val(),
@@ -1624,7 +1626,9 @@
         
         populateFieldSettings($fieldCard, fieldData) {
             $fieldCard.find('.fb-field-label').val(fieldData.label || '');
-            $fieldCard.find('.fb-field-placeholder').val(fieldData.placeholder || '');
+            if ($fieldCard.find('.fb-field-placeholder').length) {
+                $fieldCard.find('.fb-field-placeholder').val(fieldData.placeholder || '');
+            }
             $fieldCard.find('.fb-field-default-value').val(fieldData.default_value || '');
             $fieldCard.find('.fb-field-required').prop('checked', fieldData.required || false);
             $fieldCard.find('.fb-field-custom-class').val(fieldData.custom_class || '');
