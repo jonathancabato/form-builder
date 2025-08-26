@@ -1077,8 +1077,8 @@
                     <td>
                         <select class="fb-field-validation-rule fb-validation-rule-select">
                             <option value="" ${!field.validation_rule ? 'selected' : ''}>None</option>
-                            <option value="alphanumeric" ${field.validation_rule === 'alphanumeric' ? 'selected' : ''}>Alphanumeric Only</option>
-                            <option value="alpha" ${field.validation_rule === 'alpha' ? 'selected' : ''}>Letters Only</option>
+                            <option value="no_links" ${field.validation_rule === 'no_links' ? 'selected' : ''}>No Links Allowed</option>
+                            <option value="letters_only" ${field.validation_rule === 'letters_only' ? 'selected' : ''}>Letters Only</option>
                             <option value="no_html" ${field.validation_rule === 'no_html' ? 'selected' : ''}>No HTML Tags</option>
                             <option value="custom_regex" ${field.validation_rule === 'custom_regex' ? 'selected' : ''}>Custom Regex</option>
                         </select>

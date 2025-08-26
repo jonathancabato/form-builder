@@ -679,19 +679,29 @@ jQuery(document).ready(function($) {
         
         if (validationRule && validationRule.trim() !== '') {
             switch (validationRule.trim()) {
+                case 'no_links':
+                    // Check for URLs/links (http, https, www, or typical link patterns)
+                    const urlPattern = /(https?:\/\/[^\s]+|www\.[^\s]+|[^\s]+\.[^\s]{2,})/gi;
+                    if (urlPattern.test(value)) {
+                        errorMessage = 'Links are not allowed in this field';
+                        isValid = false;
+                    }
+                    break;
+                case 'letters_only':
+                case 'alpha': // Backward compatibility
+                    if (!/^[a-zA-Z\s]*$/.test(value)) {
+                        errorMessage = 'Only letters and spaces are allowed';
+                        isValid = false;
+                    }
+                    break;
                 case 'alphanumeric':
                     if (!/^[a-zA-Z0-9\s]*$/.test(value)) {
                         errorMessage = 'Only letters, numbers, and spaces are allowed';
                         isValid = false;
                     }
                     break;
-                case 'alpha':
-                    if (!/^[a-zA-Z\s]*$/.test(value)) {
-                        errorMessage = 'Only letters and spaces are allowed';
-                        isValid = false;
-                    }
-                    break;
                 case 'no_html':
+                    // More comprehensive HTML detection - checks for any HTML tags
                     if (/<[^>]*>/g.test(value)) {
                         errorMessage = 'HTML tags are not allowed';
                         isValid = false;
