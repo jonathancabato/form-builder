@@ -354,6 +354,15 @@ class Form_Builder {
                         if ( isset( $field['resizable'] ) && ! $field['resizable'] ) {
                             $resizable_style = ' style="resize: none;"';
                         }
+                        
+                        // Build validation data attributes only if they have values
+                        $validation_attrs = '';
+                        if ( ! empty( $field['validation_rule'] ) ) {
+                            $validation_attrs .= ' data-validation-rule="' . esc_attr( $field['validation_rule'] ) . '"';
+                        }
+                        if ( ! empty( $field['custom_validation_regex'] ) ) {
+                            $validation_attrs .= ' data-custom-regex="' . esc_attr( $field['custom_validation_regex'] ) . '"';
+                        }
                         ?>
                         <textarea 
                             id="<?php echo esc_attr( $field_id ); ?>" 
@@ -363,8 +372,7 @@ class Form_Builder {
                             <?php echo $required_attr; ?>
                             <?php echo $advanced_attrs_string; ?>
                             <?php echo $resizable_style; ?>
-                            data-validation-rule="<?php echo esc_attr( $field['validation_rule'] ?? '' ); ?>"
-                            data-custom-regex="<?php echo esc_attr( $field['custom_validation_regex'] ?? '' ); ?>"
+                            <?php echo $validation_attrs; ?>
                         ><?php echo esc_textarea( $field['default_value'] ); ?></textarea>
                         <?php
                         break;

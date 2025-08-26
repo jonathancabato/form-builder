@@ -677,8 +677,8 @@ jQuery(document).ready(function($) {
             return true; // Don't validate empty fields (required validation handles this)
         }
         
-        if (validationRule) {
-            switch (validationRule) {
+        if (validationRule && validationRule.trim() !== '') {
+            switch (validationRule.trim()) {
                 case 'alphanumeric':
                     if (!/^[a-zA-Z0-9\s]*$/.test(value)) {
                         errorMessage = 'Only letters, numbers, and spaces are allowed';
@@ -698,9 +698,9 @@ jQuery(document).ready(function($) {
                     }
                     break;
                 case 'custom_regex':
-                    if (customRegex) {
+                    if (customRegex && customRegex.trim() !== '') {
                         try {
-                            const regex = new RegExp(customRegex);
+                            const regex = new RegExp(customRegex.trim());
                             if (!regex.test(value)) {
                                 errorMessage = 'Input does not match the required format';
                                 isValid = false;
@@ -725,13 +725,18 @@ jQuery(document).ready(function($) {
     }
     
     // Handle textarea field validation
-    $(document).on('blur', 'textarea[data-validation-rule]', function() {
+    $(document).on('blur', 'textarea', function() {
         const $field = $(this);
-        validateTextareaField($field);
+        const validationRule = $field.data('validation-rule');
+        
+        // Only validate if there's actually a validation rule set
+        if (validationRule && validationRule.trim() !== '') {
+            validateTextareaField($field);
+        }
     });
     
     // Clear validation errors on input
-    $(document).on('input', 'textarea[data-validation-rule]', function() {
+    $(document).on('input', 'textarea', function() {
         const $field = $(this);
         if ($field.hasClass('fb-validation-error')) {
             const $wrapper = $field.closest('.fb-form-field');
@@ -746,11 +751,11 @@ jQuery(document).ready(function($) {
         let textareaValid = true;
         
         // Validate all textarea fields with validation rules
-        $form.find('textarea[data-validation-rule]').each(function() {
+        $form.find('textarea').each(function() {
             const $field = $(this);
             const validationRule = $field.data('validation-rule');
             
-            if (validationRule && validationRule !== '') {
+            if (validationRule && validationRule.trim() !== '') {
                 if (!validateTextareaField($field)) {
                     textareaValid = false;
                 }
