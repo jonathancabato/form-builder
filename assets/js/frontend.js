@@ -659,4 +659,114 @@ jQuery(document).ready(function($) {
             e.preventDefault();
         }
     });
+
+    // Textarea validation function
+    function validateTextareaField($field) {
+        const value = $field.val();
+        const $wrapper = $field.closest('.fb-form-field');
+        const validationRule = $field.data('validation-rule');
+        const customRegex = $field.data('custom-regex');
+        let isValid = true;
+        let errorMessage = '';
+        
+        // Remove existing error messages
+        $wrapper.find('.fb-textarea-error').remove();
+        $field.removeClass('fb-validation-error');
+        
+        if (!value.trim()) {
+            return true; // Don't validate empty fields (required validation handles this)
+        }
+        
+        if (validationRule) {
+            switch (validationRule) {
+                case 'alphanumeric':
+                    if (!/^[a-zA-Z0-9\s]*$/.test(value)) {
+                        errorMessage = 'Only letters, numbers, and spaces are allowed';
+                        isValid = false;
+                    }
+                    break;
+                case 'alpha':
+                    if (!/^[a-zA-Z\s]*$/.test(value)) {
+                        errorMessage = 'Only letters and spaces are allowed';
+                        isValid = false;
+                    }
+                    break;
+                case 'no_html':
+                    if (/<[^>]*>/g.test(value)) {
+                        errorMessage = 'HTML tags are not allowed';
+                        isValid = false;
+                    }
+                    break;
+                case 'custom_regex':
+                    if (customRegex) {
+                        try {
+                            const regex = new RegExp(customRegex);
+                            if (!regex.test(value)) {
+                                errorMessage = 'Input does not match the required format';
+                                isValid = false;
+                            }
+                        } catch (e) {
+                            errorMessage = 'Invalid validation pattern';
+                            isValid = false;
+                        }
+                    }
+                    break;
+            }
+        }
+        
+        if (!isValid) {
+            $field.addClass('fb-validation-error');
+            const $errorDiv = $('<div class="fb-textarea-error" style="color: #dc3232; font-size: 12px; margin-top: 5px;"></div>');
+            $errorDiv.text(errorMessage);
+            $wrapper.append($errorDiv);
+        }
+        
+        return isValid;
+    }
+    
+    // Handle textarea field validation
+    $(document).on('blur', 'textarea[data-validation-rule]', function() {
+        const $field = $(this);
+        validateTextareaField($field);
+    });
+    
+    // Clear validation errors on input
+    $(document).on('input', 'textarea[data-validation-rule]', function() {
+        const $field = $(this);
+        if ($field.hasClass('fb-validation-error')) {
+            const $wrapper = $field.closest('.fb-form-field');
+            $wrapper.find('.fb-textarea-error').remove();
+            $field.removeClass('fb-validation-error');
+        }
+    });
+    
+    // Form validation for textarea fields
+    $(document).on('submit', '.form-builder-form', function(e) {
+        const $form = $(this);
+        let textareaValid = true;
+        
+        // Validate all textarea fields with validation rules
+        $form.find('textarea[data-validation-rule]').each(function() {
+            const $field = $(this);
+            const validationRule = $field.data('validation-rule');
+            
+            if (validationRule && validationRule !== '') {
+                if (!validateTextareaField($field)) {
+                    textareaValid = false;
+                }
+            }
+        });
+        
+        if (!textareaValid) {
+            e.preventDefault();
+            
+            // Scroll to first error
+            const $firstError = $form.find('.fb-textarea-error').first();
+            if ($firstError.length > 0) {
+                $('html, body').animate({
+                    scrollTop: $firstError.offset().top - 50
+                }, 500);
+            }
+        }
+    });
 });

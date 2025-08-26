@@ -349,14 +349,22 @@ class Form_Builder {
                         break;
                         
                     case 'textarea':
+                        $rows = ! empty( $field['rows'] ) ? (int) $field['rows'] : 4;
+                        $resizable_style = '';
+                        if ( isset( $field['resizable'] ) && ! $field['resizable'] ) {
+                            $resizable_style = ' style="resize: none;"';
+                        }
                         ?>
                         <textarea 
                             id="<?php echo esc_attr( $field_id ); ?>" 
                             name="<?php echo esc_attr( $field_name ); ?>" 
                             placeholder="<?php echo esc_attr( $field['placeholder'] ); ?>"
-                            rows="4"
+                            rows="<?php echo esc_attr( $rows ); ?>"
                             <?php echo $required_attr; ?>
                             <?php echo $advanced_attrs_string; ?>
+                            <?php echo $resizable_style; ?>
+                            data-validation-rule="<?php echo esc_attr( $field['validation_rule'] ?? '' ); ?>"
+                            data-custom-regex="<?php echo esc_attr( $field['custom_validation_regex'] ?? '' ); ?>"
                         ><?php echo esc_textarea( $field['default_value'] ); ?></textarea>
                         <?php
                         break;
@@ -2458,14 +2466,24 @@ class Form_Builder {
                 if ( isset( $field['disabled'] ) ) {
                     $sanitized_field['disabled'] = (bool) $field['disabled'];
                 }
-                if ( isset( $field['validation_rules'] ) ) {
-                    $sanitized_field['validation_rules'] = sanitize_text_field( $field['validation_rules'] );
+                // Handle both validation_rule (JS) and validation_rules (legacy) for textarea
+                if ( isset( $field['validation_rule'] ) ) {
+                    $sanitized_field['validation_rule'] = sanitize_text_field( $field['validation_rule'] );
+                } elseif ( isset( $field['validation_rules'] ) ) {
+                    $sanitized_field['validation_rule'] = sanitize_text_field( $field['validation_rules'] );
                 }
-                if ( isset( $field['custom_regex'] ) ) {
-                    $sanitized_field['custom_regex'] = sanitize_text_field( $field['custom_regex'] );
+                if ( isset( $field['custom_validation_regex'] ) ) {
+                    $sanitized_field['custom_validation_regex'] = sanitize_text_field( $field['custom_validation_regex'] );
+                } elseif ( isset( $field['custom_regex'] ) ) {
+                    $sanitized_field['custom_validation_regex'] = sanitize_text_field( $field['custom_regex'] );
                 }
-                if ( $field_type === 'textarea' && isset( $field['resizable'] ) ) {
-                    $sanitized_field['resizable'] = (bool) $field['resizable'];
+                if ( $field_type === 'textarea' ) {
+                    if ( isset( $field['resizable'] ) ) {
+                        $sanitized_field['resizable'] = (bool) $field['resizable'];
+                    }
+                    if ( isset( $field['rows'] ) ) {
+                        $sanitized_field['rows'] = (int) $field['rows'];
+                    }
                 }
                 break;
                 
