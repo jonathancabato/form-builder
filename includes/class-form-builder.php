@@ -378,14 +378,63 @@ class Form_Builder {
                         break;
                         
                     case 'date':
+                        // Prepare date field attributes
+                        $date_config = array(
+                            'format' => $field['date_format'] ?? 'YYYY-MM-DD',
+                            'disable_past' => $field['disable_past_dates'] ?? false,
+                            'disable_future' => $field['disable_future_dates'] ?? false,
+                            'min_date' => $field['min_date'] ?? '',
+                            'max_date' => $field['max_date'] ?? '',
+                            'relative_rule' => $field['relative_date_rule'] ?? '',
+                            'relative_days' => $field['relative_date_days'] ?? '',
+                            'auto_fill_today' => $field['auto_fill_today'] ?? false,
+                        );
+                        
+                        // Auto-fill today's date if enabled
+                        $initial_value = $field['default_value'];
+                        if (empty($initial_value) && $date_config['auto_fill_today']) {
+                            $initial_value = date('Y-m-d');
+                        }
+                        
+                        // Format the date according to the selected format (for both default and auto-fill)
+                        if (!empty($initial_value)) {
+                            // Parse the date (assuming it's in Y-m-d format from admin)
+                            $date_obj = DateTime::createFromFormat('Y-m-d', $initial_value);
+                            if ($date_obj) {
+                                // Format according to field format
+                                if ($date_config['format'] === 'MM/DD/YYYY') {
+                                    $initial_value = $date_obj->format('m/d/Y');
+                                } elseif ($date_config['format'] === 'DD/MM/YYYY') {
+                                    $initial_value = $date_obj->format('d/m/Y');
+                                } elseif ($date_config['format'] === 'DD-MM-YYYY') {
+                                    $initial_value = $date_obj->format('d-m-Y');
+                                } else {
+                                    // Default to YYYY-MM-DD
+                                    $initial_value = $date_obj->format('Y-m-d');
+                                }
+                            }
+                        }
+                        
+                        // Check if field should be disabled
+                        $disabled_attr = '';
+                        if (isset($field['disabled']) && $field['disabled']) {
+                            $disabled_attr = 'disabled';
+                        }
                         ?>
-                        <input 
-                            type="date" 
-                            id="<?php echo esc_attr( $field_id ); ?>" 
-                            name="<?php echo esc_attr( $field_name ); ?>" 
-                            value="<?php echo esc_attr( $field['default_value'] ); ?>"
-                            <?php echo $required_attr; ?>
-                        />
+                        <div class="fb-date-input-wrapper">
+                            <input 
+                                type="text" 
+                                id="<?php echo esc_attr( $field_id ); ?>" 
+                                name="<?php echo esc_attr( $field_name ); ?>" 
+                                class="fb-date-picker"
+                                value="<?php echo esc_attr( $initial_value ); ?>"
+                                data-date-config="<?php echo esc_attr( wp_json_encode( $date_config ) ); ?>"
+                                readonly
+                                <?php echo $disabled_attr; ?>
+                                <?php echo $required_attr; ?>
+                            />
+                            <span class="fb-date-icon dashicons dashicons-calendar-alt"></span>
+                        </div>
                         <?php
                         break;
                         
@@ -1079,7 +1128,13 @@ class Form_Builder {
                         </tr>
                         <?php endif; ?>
                         <tr>
-                            <td><label><?php esc_html_e( 'Default Value:', 'form-builder' ); ?></label></td>
+                            <td><label><?php 
+                                if ( $field['type'] === 'date' ) {
+                                    esc_html_e( 'Default Date:', 'form-builder' );
+                                } else {
+                                    esc_html_e( 'Default Value:', 'form-builder' );
+                                }
+                            ?></label></td>
                             <td>
                                 <?php
                                 $default_input_type = 'text';
@@ -1660,21 +1715,13 @@ class Form_Builder {
         ) );
         ?>
         <tr>
-            <td><label><?php esc_html_e( 'Read-Only:', 'form-builder' ); ?></label></td>
-            <td>
-                <label class="fb-toggle">
-                    <input type="checkbox" class="fb-field-readonly" <?php checked( $field['readonly'] ); ?> />
-                    <span class="fb-toggle-slider"></span>
-                </label>
-            </td>
-        </tr>
-        <tr>
             <td><label><?php esc_html_e( 'Disabled:', 'form-builder' ); ?></label></td>
             <td>
                 <label class="fb-toggle">
                     <input type="checkbox" class="fb-field-disabled" <?php checked( $field['disabled'] ); ?> />
                     <span class="fb-toggle-slider"></span>
                 </label>
+                <p class="description"><?php esc_html_e( 'Disable the date field completely', 'form-builder' ); ?></p>
             </td>
         </tr>
         <tr>
@@ -1688,16 +1735,7 @@ class Form_Builder {
                 </select>
             </td>
         </tr>
-        <tr>
-            <td><label><?php esc_html_e( 'Date Picker UI:', 'form-builder' ); ?></label></td>
-            <td>
-                <label class="fb-toggle">
-                    <input type="checkbox" class="fb-field-date-picker-ui" <?php checked( $field['date_picker_ui'] ); ?> />
-                    <span class="fb-toggle-slider"></span>
-                </label>
-                <p class="description"><?php esc_html_e( 'Show calendar popup for easy selection', 'form-builder' ); ?></p>
-            </td>
-        </tr>
+        <!-- Date Picker UI option removed - now using custom date picker by default -->
         <tr>
             <td><label><?php esc_html_e( 'Disable Past Dates:', 'form-builder' ); ?></label></td>
             <td>
@@ -1739,7 +1777,7 @@ class Form_Builder {
         </tr>
         <tr class="fb-relative-date-days-row" style="<?php echo !empty($field['relative_date_rule']) ? '' : 'display: none;'; ?>">
             <td><label><?php esc_html_e( 'Number of Days:', 'form-builder' ); ?></label></td>
-            <td><input type="number" class="fb-field-relative-date-days" value="<?php echo esc_attr( $field['relative_date_days'] ); ?>" min="1" placeholder="<?php esc_attr_e( 'Number of days', 'form-builder' ); ?>" /></td>
+            <td><input type="number" class="fb-field-relative-date-days" value="<?php echo esc_attr( $field['relative_date_days'] ); ?>" min="0" placeholder="<?php esc_attr_e( 'Number of days', 'form-builder' ); ?>" /></td>
         </tr>
         <tr>
             <td><label><?php esc_html_e( 'Auto-fill Today\'s Date:', 'form-builder' ); ?></label></td>
@@ -2037,10 +2075,15 @@ class Form_Builder {
         // Enqueue styles and scripts on pages that have the shortcode
         if ( has_shortcode( get_post()->post_content ?? '', 'form_builder' ) ) {
             wp_enqueue_style( 'dashicons' ); // Ensure dashicons are available on frontend
-            wp_enqueue_style( 'form-builder-frontend', FORM_BUILDER_PLUGIN_URL . 'assets/css/frontend.css', array( 'dashicons' ), FORM_BUILDER_VERSION );
+            
+            // Enqueue Flatpickr for custom date picker - use specific version to avoid CDN caching issues
+            wp_enqueue_style( 'flatpickr', 'https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css', array(), '4.6.13' );
+            wp_enqueue_script( 'flatpickr', 'https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js', array(), '4.6.13', true );
+            
+            wp_enqueue_style( 'form-builder-frontend', FORM_BUILDER_PLUGIN_URL . 'assets/css/frontend.css', array( 'dashicons', 'flatpickr' ), FORM_BUILDER_VERSION );
             
             // Enqueue frontend JavaScript for validation
-            wp_enqueue_script( 'form-builder-frontend', FORM_BUILDER_PLUGIN_URL . 'assets/js/frontend.js', array( 'jquery' ), FORM_BUILDER_VERSION, true );
+            wp_enqueue_script( 'form-builder-frontend', FORM_BUILDER_PLUGIN_URL . 'assets/js/frontend.js', array( 'jquery', 'flatpickr' ), FORM_BUILDER_VERSION, true );
             
             // Pass disposable email domains to frontend
             wp_localize_script( 'form-builder-frontend', 'formBuilderAjax', array(
@@ -2614,23 +2657,31 @@ class Form_Builder {
                 if ( isset( $field['date_format'] ) ) {
                     $sanitized_field['date_format'] = sanitize_text_field( $field['date_format'] );
                 }
-                if ( isset( $field['restrict_past'] ) ) {
-                    $sanitized_field['restrict_past'] = (bool) $field['restrict_past'];
+                if ( isset( $field['disabled'] ) ) {
+                    $sanitized_field['disabled'] = (bool) $field['disabled'];
                 }
-                if ( isset( $field['restrict_future'] ) ) {
-                    $sanitized_field['restrict_future'] = (bool) $field['restrict_future'];
+                // Always enable date picker UI (using custom date picker)
+                $sanitized_field['date_picker_ui'] = true;
+                if ( isset( $field['disable_past_dates'] ) ) {
+                    $sanitized_field['disable_past_dates'] = (bool) $field['disable_past_dates'];
                 }
-                if ( isset( $field['relative_days'] ) ) {
-                    $sanitized_field['relative_days'] = (int) $field['relative_days'];
-                }
-                if ( isset( $field['autofill_current'] ) ) {
-                    $sanitized_field['autofill_current'] = (bool) $field['autofill_current'];
+                if ( isset( $field['disable_future_dates'] ) ) {
+                    $sanitized_field['disable_future_dates'] = (bool) $field['disable_future_dates'];
                 }
                 if ( isset( $field['min_date'] ) ) {
                     $sanitized_field['min_date'] = sanitize_text_field( $field['min_date'] );
                 }
                 if ( isset( $field['max_date'] ) ) {
                     $sanitized_field['max_date'] = sanitize_text_field( $field['max_date'] );
+                }
+                if ( isset( $field['relative_date_rule'] ) ) {
+                    $sanitized_field['relative_date_rule'] = sanitize_text_field( $field['relative_date_rule'] );
+                }
+                if ( isset( $field['relative_date_days'] ) ) {
+                    $sanitized_field['relative_date_days'] = (int) $field['relative_date_days'];
+                }
+                if ( isset( $field['auto_fill_today'] ) ) {
+                    $sanitized_field['auto_fill_today'] = (bool) $field['auto_fill_today'];
                 }
                 break;
                 

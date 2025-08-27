@@ -383,7 +383,19 @@
                     required: false,
                     custom_class: '',
                     advanced_options: false,
-                    options: []
+                    options: [],
+                    date_picker_ui: true,
+                    date_format: 'YYYY-MM-DD',
+                    disable_past_dates: false,
+                    disable_future_dates: false,
+                    min_date: '',
+                    max_date: '',
+                    relative_date_rule: '',
+                    relative_date_days: '',
+                    auto_fill_today: false,
+                    disabled: false,
+                    tooltip: '',
+                    help_text: ''
                 },
                 time: {
                     type: 'time',
@@ -1104,21 +1116,13 @@
         generateDateAdvancedOptions(field) {
             return `
                 <tr>
-                    <td><label>Read-Only:</label></td>
-                    <td>
-                        <label class="fb-toggle">
-                            <input type="checkbox" class="fb-field-readonly" ${field.readonly ? 'checked' : ''} />
-                            <span class="fb-toggle-slider"></span>
-                        </label>
-                    </td>
-                </tr>
-                <tr>
                     <td><label>Disabled:</label></td>
                     <td>
                         <label class="fb-toggle">
                             <input type="checkbox" class="fb-field-disabled" ${field.disabled ? 'checked' : ''} />
                             <span class="fb-toggle-slider"></span>
                         </label>
+                        <p class="description">Disable the date field completely</p>
                     </td>
                 </tr>
                 <tr>
@@ -1132,16 +1136,7 @@
                         </select>
                     </td>
                 </tr>
-                <tr>
-                    <td><label>Date Picker UI:</label></td>
-                    <td>
-                        <label class="fb-toggle">
-                            <input type="checkbox" class="fb-field-date-picker-ui" ${field.date_picker_ui !== false ? 'checked' : ''} />
-                            <span class="fb-toggle-slider"></span>
-                        </label>
-                        <p class="description">Show interactive date picker</p>
-                    </td>
-                </tr>
+                <!-- Date Picker UI removed - now using custom date picker by default -->
                 <tr>
                     <td><label>Disable Past Dates:</label></td>
                     <td>
@@ -1173,15 +1168,15 @@
                     <td>
                         <select class="fb-field-relative-date-rule">
                             <option value="" ${!field.relative_date_rule ? 'selected' : ''}>None</option>
-                            <option value="days_from_today" ${field.relative_date_rule === 'days_from_today' ? 'selected' : ''}>Days from Today</option>
-                            <option value="weekdays_only" ${field.relative_date_rule === 'weekdays_only' ? 'selected' : ''}>Weekdays Only</option>
-                            <option value="weekends_only" ${field.relative_date_rule === 'weekends_only' ? 'selected' : ''}>Weekends Only</option>
+                            <option value="days_from_today" ${field.relative_date_rule === 'days_from_today' ? 'selected' : ''}>X days from today</option>
+                            <option value="days_before_today" ${field.relative_date_rule === 'days_before_today' ? 'selected' : ''}>X days before today</option>
+                            <option value="within_days" ${field.relative_date_rule === 'within_days' ? 'selected' : ''}>Within X days of today</option>
                         </select>
                     </td>
                 </tr>
                 <tr class="fb-relative-date-days-row" style="${field.relative_date_rule ? '' : 'display: none;'}">
-                    <td><label>Relative Days:</label></td>
-                    <td><input type="number" class="fb-field-relative-date-days" value="${field.relative_date_days || ''}" placeholder="Number of days" /></td>
+                    <td><label>Number of Days:</label></td>
+                    <td><input type="number" class="fb-field-relative-date-days" value="${field.relative_date_days || ''}" placeholder="Number of days" min="0" /></td>
                 </tr>
                 <tr>
                     <td><label>Auto-fill Today:</label></td>
@@ -1594,10 +1589,10 @@
                     fieldData.help_text = $fieldCard.find('.fb-field-help-text').val();
                     break;
                 case 'date':
-                    fieldData.readonly = $fieldCard.find('.fb-field-readonly').is(':checked');
                     fieldData.disabled = $fieldCard.find('.fb-field-disabled').is(':checked');
                     fieldData.date_format = $fieldCard.find('.fb-field-date-format').val();
-                    fieldData.date_picker_ui = $fieldCard.find('.fb-field-date-picker-ui').is(':checked');
+                    // date_picker_ui is always true now - using custom date picker
+                    fieldData.date_picker_ui = true;
                     fieldData.disable_past_dates = $fieldCard.find('.fb-field-disable-past-dates').is(':checked');
                     fieldData.disable_future_dates = $fieldCard.find('.fb-field-disable-future-dates').is(':checked');
                     fieldData.min_date = $fieldCard.find('.fb-field-min-date').val();
@@ -1755,10 +1750,9 @@
                     $fieldCard.find('.fb-field-help-text').val(fieldData.help_text || '');
                     break;
                 case 'date':
-                    $fieldCard.find('.fb-field-readonly').prop('checked', fieldData.readonly || false);
                     $fieldCard.find('.fb-field-disabled').prop('checked', fieldData.disabled || false);
                     $fieldCard.find('.fb-field-date-format').val(fieldData.date_format || 'YYYY-MM-DD');
-                    $fieldCard.find('.fb-field-date-picker-ui').prop('checked', fieldData.date_picker_ui !== false);
+                    // date_picker_ui is always true now - using custom date picker
                     $fieldCard.find('.fb-field-disable-past-dates').prop('checked', fieldData.disable_past_dates || false);
                     $fieldCard.find('.fb-field-disable-future-dates').prop('checked', fieldData.disable_future_dates || false);
                     $fieldCard.find('.fb-field-min-date').val(fieldData.min_date || '');
@@ -1768,6 +1762,15 @@
                     $fieldCard.find('.fb-field-auto-fill-today').prop('checked', fieldData.auto_fill_today || false);
                     $fieldCard.find('.fb-field-tooltip').val(fieldData.tooltip || '');
                     $fieldCard.find('.fb-field-help-text').val(fieldData.help_text || '');
+                    
+                    // Show/hide relative date days row based on relative rule selection
+                    const $relativeDateRule = $fieldCard.find('.fb-field-relative-date-rule');
+                    const $relativeDateDaysRow = $fieldCard.find('.fb-relative-date-days-row');
+                    if (fieldData.relative_date_rule) {
+                        $relativeDateDaysRow.show();
+                    } else {
+                        $relativeDateDaysRow.hide();
+                    }
                     break;
                 case 'time':
                     $fieldCard.find('.fb-field-readonly').prop('checked', fieldData.readonly || false);

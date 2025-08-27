@@ -1,5 +1,118 @@
 /* Form Builder Frontend Styles */
 
+/* Custom Date Picker Styles */
+.fb-date-input-wrapper {
+    position: relative !important;
+    display: block !important;
+    width: 100% !important;
+}
+
+.fb-date-picker {
+    width: 100% !important;
+    padding: 12px 40px 12px 12px !important;
+    border: 1px solid #ddd !important;
+    border-radius: 4px !important;
+    font-size: 16px !important;
+    background-color: #fff !important;
+    cursor: pointer !important;
+    box-sizing: border-box !important;
+}
+
+.fb-date-picker:focus {
+    border-color: #0073aa !important;
+    outline: none !important;
+    box-shadow: 0 0 0 2px rgba(0, 115, 170, 0.2) !important;
+}
+
+.fb-date-icon {
+    position: absolute !important;
+    right: 12px !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    color: #666 !important;
+    font-size: 18px !important;
+    cursor: pointer !important;
+    z-index: 1 !important;
+}
+
+.fb-date-input-wrapper:hover .fb-date-icon {
+    color: #0073aa !important;
+}
+
+.fb-date-picker:focus + .fb-date-icon {
+    color: #0073aa !important;
+}
+
+/* Disabled state styles */
+.fb-date-picker:disabled {
+    background-color: #f9f9f9 !important;
+    color: #999 !important;
+    cursor: not-allowed !important;
+    border-color: #ddd !important;
+}
+
+.fb-date-picker:disabled + .fb-date-icon {
+    color: #ccc !important;
+    cursor: not-allowed !important;
+}
+
+.fb-date-input-wrapper:has(.fb-date-picker:disabled) .fb-date-icon {
+    pointer-events: none !important;
+}
+
+/* Fallback for browsers that don't support :has() */
+.fb-date-input-wrapper.disabled .fb-date-icon {
+    color: #ccc !important;
+    cursor: not-allowed !important;
+    pointer-events: none !important;
+}
+
+/* Flatpickr theme customization */
+.flatpickr-calendar {
+    box-shadow: 0 8px 25px rgba(0,0,0,0.15) !important;
+    border: 1px solid #ddd !important;
+    border-radius: 8px !important;
+}
+
+.flatpickr-current-month .flatpickr-monthDropdown-months {
+    background: transparent !important;
+}
+
+.flatpickr-day.selected,
+.flatpickr-day.startRange,
+.flatpickr-day.endRange {
+    background: #0073aa !important;
+    border-color: #0073aa !important;
+}
+
+.flatpickr-day.selected:hover,
+.flatpickr-day.startRange:hover,
+.flatpickr-day.endRange:hover {
+    background: #005a87 !important;
+    border-color: #005a87 !important;
+}
+
+.flatpickr-day:hover {
+    background: #e6f7ff !important;
+    border-color: #0073aa !important;
+}
+
+.flatpickr-day.today {
+    border-color: #0073aa !important;
+    color: #005a87 !important;
+    
+}
+
+.flatpickr-day.today:hover {
+    background: #e6f7ff !important;
+    color: #0073aa !important;
+}
+
+.flatpickr-day.today.selected{
+    color: #FFFFFF !important;
+    font-weight: 700;
+}
+
 /* Tooltip Styles */
 .fb-tooltip-wrapper {
     position: relative;
@@ -371,4 +484,27 @@
     font-size: 12px;
     margin-top: 4px;
     display: block;
+}
+
+/* Enhanced year input styling for Flatpickr */
+.flatpickr-calendar .flatpickr-current-month .cur-year {
+    cursor: pointer !important;
+    border: 1px solid transparent !important;
+    border-radius: 3px !important;
+    padding: 2px 4px !important;
+    transition: all 0.2s ease !important;
+    min-width: 60px !important;
+    text-align: center !important;
+}
+
+.flatpickr-calendar .flatpickr-current-month .cur-year:hover {
+    background-color: #f0f0f0 !important;
+    border-color: #ccc !important;
+}
+
+.flatpickr-calendar .flatpickr-current-month .cur-year:focus {
+    background-color: #fff !important;
+    border-color: #0073aa !important;
+    outline: none !important;
+    box-shadow: 0 0 0 2px rgba(0, 115, 170, 0.2) !important;
 }

@@ -12,6 +12,200 @@ jQuery(document).ready(function($) {
             });
     }
     
+    // Initialize custom date pickers
+    function initializeDatePickers() {
+        $('.fb-date-picker').each(function() {
+            const $input = $(this);
+            
+            // Skip if already initialized or disabled
+            if ($input.data('flatpickr-initialized') || $input.prop('disabled')) {
+                return;
+            }
+            
+            const config = $input.data('date-config') || {};
+            
+            // Parse the config
+            const dateFormat = config.format || 'YYYY-MM-DD';
+            const disablePast = config.disable_past || false;
+            const disableFuture = config.disable_future || false;
+            const minDate = config.min_date || null;
+            const maxDate = config.max_date || null;
+            const relativeRule = config.relative_rule || '';
+            const relativeDays = parseInt(config.relative_days) || 0;
+            
+            // Convert format to Flatpickr format
+            let flatpickrFormat = 'Y-m-d';
+            if (dateFormat === 'MM/DD/YYYY') {
+                flatpickrFormat = 'm/d/Y';
+            } else if (dateFormat === 'DD/MM/YYYY') {
+                flatpickrFormat = 'd/m/Y';
+            } else if (dateFormat === 'DD-MM-YYYY') {
+                flatpickrFormat = 'd-m-Y';
+            }
+            
+            // Build flatpickr options
+            const flatpickrOptions = {
+                dateFormat: flatpickrFormat,
+                allowInput: true,
+                clickOpens: true,
+                altInput: false,
+                showMonths: 1,
+                static: false,
+                defaultDate: $input.val() || null, // Set default date from input value
+                // Add navigation for easier year selection
+                enableTime: false,
+                nextArrow: '&gt;',
+                prevArrow: '&lt;',
+                shorthandCurrentMonth: false,
+                inline: false
+            };
+            
+            // Handle date restrictions - order matters!
+            const today = new Date();
+            const disabledDates = [];
+            
+            // First set min/max dates if specified
+            if (minDate && minDate.trim() !== '') {
+                const parsedMinDate = new Date(minDate);
+                if (!isNaN(parsedMinDate.getTime())) {
+                    flatpickrOptions.minDate = parsedMinDate;
+                }
+            }
+            
+            if (maxDate && maxDate.trim() !== '') {
+                const parsedMaxDate = new Date(maxDate);
+                if (!isNaN(parsedMaxDate.getTime())) {
+                    flatpickrOptions.maxDate = parsedMaxDate;
+                }
+            }
+            
+            // Then handle past/future restrictions (these will take precedence if more restrictive)
+            if (disablePast) {
+                if (!flatpickrOptions.minDate || today > flatpickrOptions.minDate) {
+                    flatpickrOptions.minDate = today;
+                }
+            }
+            
+            if (disableFuture) {
+                if (!flatpickrOptions.maxDate || today < flatpickrOptions.maxDate) {
+                    flatpickrOptions.maxDate = today;
+                }
+            }
+            
+            // Handle relative date rules (but don't override explicit min/max dates)
+            if (relativeRule && relativeRule.trim() !== '' && relativeDays > 0) {
+                const targetDate = new Date();
+                
+                switch (relativeRule) {
+                    case 'days_from_today':
+                        targetDate.setDate(today.getDate() + relativeDays);
+                        // Only set if no explicit dates are already set
+                        if (!flatpickrOptions.minDate) {
+                            flatpickrOptions.minDate = targetDate;
+                        }
+                        if (!flatpickrOptions.maxDate) {
+                            flatpickrOptions.maxDate = targetDate;
+                        }
+                        break;
+                    case 'days_before_today':
+                        targetDate.setDate(today.getDate() - relativeDays);
+                        if (!flatpickrOptions.minDate) {
+                            flatpickrOptions.minDate = targetDate;
+                        }
+                        if (!flatpickrOptions.maxDate) {
+                            flatpickrOptions.maxDate = targetDate;
+                        }
+                        break;
+                    case 'within_days':
+                        const beforeDate = new Date();
+                        const afterDate = new Date();
+                        beforeDate.setDate(today.getDate() - relativeDays);
+                        afterDate.setDate(today.getDate() + relativeDays);
+                        if (!flatpickrOptions.minDate) {
+                            flatpickrOptions.minDate = beforeDate;
+                        }
+                        if (!flatpickrOptions.maxDate) {
+                            flatpickrOptions.maxDate = afterDate;
+                        }
+                        break;
+                }
+            }
+            
+            // Initialize Flatpickr
+            if (typeof flatpickr !== 'undefined') {
+                const fp = flatpickr($input[0], flatpickrOptions);
+                
+                // Add custom year navigation - Flatpickr doesn't have built-in year dropdown
+                // We'll enhance the year input to be more user-friendly
+                if (fp && fp.calendarContainer) {
+                    setTimeout(function() {
+                        const yearElement = fp.calendarContainer.querySelector('.flatpickr-current-month .cur-year');
+                        if (yearElement) {
+                            // Make year input more accessible
+                            yearElement.setAttribute('type', 'number');
+                            yearElement.setAttribute('min', '1900');
+                            yearElement.setAttribute('max', '2100');
+                            yearElement.setAttribute('step', '1');
+                            yearElement.style.width = '80px';
+                            yearElement.style.textAlign = 'center';
+                            
+                            // Add click event to select all text for easy editing
+                            yearElement.addEventListener('click', function() {
+                                this.select();
+                            });
+                            
+                            // Add focus event to select all text
+                            yearElement.addEventListener('focus', function() {
+                                this.select();
+                            });
+                        }
+                    }, 100);
+                }
+                
+                // Mark as initialized
+                $input.data('flatpickr-initialized', true);
+                
+                // Store flatpickr instance for calendar icon click
+                $input.data('flatpickr-instance', fp);
+            } else {
+                console.warn('Flatpickr library not loaded');
+            }
+        });
+    }
+    
+    // Initialize date pickers when DOM is ready
+    initializeDatePickers();
+    
+    // Apply disabled class to wrapper for disabled date inputs (for better CSS support)
+    $('.fb-date-picker:disabled').closest('.fb-date-input-wrapper').addClass('disabled');
+    
+    // Handle calendar icon clicks
+    $(document).on('click', '.fb-date-icon', function() {
+        const $input = $(this).siblings('.fb-date-picker');
+        
+        // Don't open if disabled
+        if ($input.prop('disabled')) {
+            return false;
+        }
+        
+        const fp = $input.data('flatpickr-instance');
+        if (fp) {
+            fp.open();
+        }
+    });
+    
+    // Re-initialize date pickers when new content is added (for AJAX-loaded content)
+    $(document).on('DOMNodeInserted', function(e) {
+        if ($(e.target).find('.fb-date-picker').length || $(e.target).hasClass('fb-date-picker')) {
+            setTimeout(initializeDatePickers, 100);
+        }
+    });
+    
+    // Also re-initialize on form updates (if needed)
+    $(document).on('fb-form-updated', function() {
+        setTimeout(initializeDatePickers, 100);
+    });
+    
     // Email validation function
     function validateEmailField($field, fieldData) {
         const email = $field.val().trim().toLowerCase();
