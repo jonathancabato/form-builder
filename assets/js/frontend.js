@@ -154,6 +154,132 @@ jQuery(document).ready(function($) {
     // Initialize date pickers when DOM is ready
     initializeDatePickers();
     
+    // Initialize time fields
+    function initializeTimeFields() {
+        $('.fb-time-field').each(function() {
+            const $input = $(this);
+            
+            // Skip if already initialized or disabled
+            if ($input.data('time-initialized') || $input.prop('disabled')) {
+                return;
+            }
+            
+            // Get advanced options from data attributes
+            const autoFillCurrent = $input.data('auto-fill-current');
+            const defaultTime = $input.data('default-time');
+            const customTimeValue = $input.data('custom-time-value');
+            const excludeTimes = $input.data('exclude-times');
+            const timeFormat = $input.data('time-format') || '24-hour';
+            
+            // Auto-fill current time if enabled and no value is set
+            if (autoFillCurrent && !$input.val()) {
+                const now = new Date();
+                const hours = String(now.getHours()).padStart(2, '0');
+                const minutes = String(now.getMinutes()).padStart(2, '0');
+                $input.val(`${hours}:${minutes}`);
+            }
+            
+            // Handle default time options
+            if (!$input.val() && defaultTime) {
+                if (defaultTime === 'current') {
+                    const now = new Date();
+                    const hours = String(now.getHours()).padStart(2, '0');
+                    const minutes = String(now.getMinutes()).padStart(2, '0');
+                    $input.val(`${hours}:${minutes}`);
+                } else if (defaultTime === 'opening_hours') {
+                    $input.val('09:00');
+                } else if (defaultTime === 'custom' && customTimeValue) {
+                    $input.val(customTimeValue);
+                }
+            }
+            
+            // Handle excluded times validation
+            if (excludeTimes) {
+                $input.on('change blur', function() {
+                    validateTimeField($input);
+                });
+            }
+            
+            // Mark as initialized
+            $input.data('time-initialized', true);
+        });
+    }
+    
+    // Time field validation function
+    function validateTimeField($field) {
+        const timeValue = $field.val();
+        const excludeTimes = $field.data('exclude-times');
+        const $wrapper = $field.closest('.fb-form-field');
+        
+        // Remove existing error messages
+        $wrapper.find('.fb-time-error').remove();
+        
+        if (!timeValue || !excludeTimes) {
+            return true;
+        }
+        
+        // Parse excluded times
+        const excludedRanges = excludeTimes.split('\n').map(line => line.trim()).filter(line => line);
+        
+        for (let range of excludedRanges) {
+            // Support both single times and time ranges
+            if (range.includes('-')) {
+                const [start, end] = range.split('-').map(time => time.trim());
+                if (isTimeInRange(timeValue, start, end)) {
+                    showTimeError($wrapper, `Time ${timeValue} is not available during ${range}.`);
+                    return false;
+                }
+            } else {
+                // Single excluded time
+                if (timeValue === range.trim()) {
+                    showTimeError($wrapper, `Time ${timeValue} is not available.`);
+                    return false;
+                }
+            }
+        }
+        
+        return true;
+    }
+    
+    // Helper function to check if time is in range
+    function isTimeInRange(time, startTime, endTime) {
+        const timeToCheck = parseTime(time);
+        const start = parseTime(startTime);
+        const end = parseTime(endTime);
+        
+        if (!timeToCheck || !start || !end) {
+            return false;
+        }
+        
+        return timeToCheck >= start && timeToCheck <= end;
+    }
+    
+    // Helper function to parse time string to minutes since midnight
+    function parseTime(timeStr) {
+        if (!timeStr) return null;
+        
+        const parts = timeStr.split(':');
+        if (parts.length !== 2) return null;
+        
+        const hours = parseInt(parts[0]);
+        const minutes = parseInt(parts[1]);
+        
+        if (isNaN(hours) || isNaN(minutes) || hours < 0 || hours > 23 || minutes < 0 || minutes > 59) {
+            return null;
+        }
+        
+        return hours * 60 + minutes;
+    }
+    
+    // Show time error message
+    function showTimeError($wrapper, message) {
+        const $errorMsg = $('<div class="fb-time-error fb-error-message">' + message + '</div>');
+        $wrapper.append($errorMsg);
+    }
+    
+    // Initialize time fields when DOM is ready
+    initializeTimeFields();
+    
     // Apply disabled class to wrapper for disabled date inputs (for better CSS support)
     $('.fb-date-picker:disabled').closest('.fb-date-input-wrapper').addClass('disabled');
     
@@ -172,10 +298,13 @@ jQuery(document).ready(function($) {
         }
     });
     
-    // Re-initialize date pickers when new content is added (for AJAX-loaded content)
+    // Re-initialize date pickers and time fields when new content is added (for AJAX-loaded content)
     $(document).on('DOMNodeInserted', function(e) {
         if ($(e.target).find('.fb-date-picker').length || $(e.target).hasClass('fb-date-picker')) {
             setTimeout(initializeDatePickers, 100);
+        }
+        if ($(e.target).find('.fb-time-field').length || $(e.target).hasClass('fb-time-field')) {
+            setTimeout(initializeTimeFields, 100);
         }
     });
     
@@ -247,6 +376,7 @@ jQuery(document).ready(function($) {
     // Also re-initialize on form updates (if needed)
     $(document).on('fb-form-updated', function() {
         setTimeout(initializeDatePickers, 100);
+        setTimeout(initializeTimeFields, 100);
     });
     
     // Email validation function

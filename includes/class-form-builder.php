@@ -147,7 +147,15 @@ class Form_Builder {
             'show_hide_toggle' => false,
             'confirm_password' => false,
             'disallow_common' => false,
-            'prevent_copy_paste' => false
+            'prevent_copy_paste' => false,
+            // Time field specific defaults
+            'time_format' => '24-hour',
+            'default_time' => '',
+            'min_time' => '',
+            'max_time' => '',
+            'auto_fill_current_time' => false,
+            'exclude_times' => '',
+            'time_step' => '15'
         ) );
 
         $field_name = 'fb_field_' . $index;
@@ -439,13 +447,58 @@ class Form_Builder {
                         break;
                         
                     case 'time':
+                        // Build time field attributes from advanced options
+                        $time_attrs = array();
+                        if ( ! empty( $field['min_time'] ) ) {
+                            $time_attrs[] = 'min="' . esc_attr( $field['min_time'] ) . '"';
+                        }
+                        if ( ! empty( $field['max_time'] ) ) {
+                            $time_attrs[] = 'max="' . esc_attr( $field['max_time'] ) . '"';
+                        }
+                        
+                        // Add data attributes for frontend processing
+                        $data_attrs = array();
+                        if ( ! empty( $field['time_format'] ) ) {
+                            $data_attrs[] = 'data-time-format="' . esc_attr( $field['time_format'] ) . '"';
+                        }
+                        if ( ! empty( $field['auto_fill_current_time'] ) ) {
+                            $data_attrs[] = 'data-auto-fill-current="true"';
+                        }
+                        if ( ! empty( $field['exclude_times'] ) ) {
+                            $data_attrs[] = 'data-exclude-times="' . esc_attr( $field['exclude_times'] ) . '"';
+                        }
+                        if ( ! empty( $field['default_time'] ) ) {
+                            $data_attrs[] = 'data-default-time="' . esc_attr( $field['default_time'] ) . '"';
+                        }
+                        if ( ! empty( $field['custom_time_value'] ) ) {
+                            $data_attrs[] = 'data-custom-time-value="' . esc_attr( $field['custom_time_value'] ) . '"';
+                        }
+                        
+                        $all_time_attrs = array_merge( $time_attrs, $data_attrs );
+                        $time_attrs_string = implode( ' ', $all_time_attrs );
+                        
+                        // Determine default value
+                        $time_default_value = $field['default_value'];
+                        if ( empty( $time_default_value ) && ! empty( $field['auto_fill_current_time'] ) ) {
+                            $time_default_value = current_time( 'H:i' );
+                        } elseif ( empty( $time_default_value ) && $field['default_time'] === 'current' ) {
+                            $time_default_value = current_time( 'H:i' );
+                        } elseif ( empty( $time_default_value ) && $field['default_time'] === 'opening_hours' ) {
+                            $time_default_value = '09:00';
+                        } elseif ( empty( $time_default_value ) && $field['default_time'] === 'custom' && ! empty( $field['custom_time_value'] ) ) {
+                            $time_default_value = $field['custom_time_value'];
+                        }
+                        
                         ?>
                         <input 
                             type="time" 
                             id="<?php echo esc_attr( $field_id ); ?>" 
                             name="<?php echo esc_attr( $field_name ); ?>" 
-                            value="<?php echo esc_attr( $field['default_value'] ); ?>"
+                            value="<?php echo esc_attr( $time_default_value ); ?>"
                             <?php echo $required_attr; ?>
+                            <?php echo $advanced_attrs_string; ?>
+                            <?php echo $time_attrs_string; ?>
+                            class="fb-time-field"
                         />
                         <?php
                         break;
@@ -1127,6 +1180,7 @@ class Form_Builder {
                             <td><input type="text" class="fb-field-placeholder" value="<?php echo esc_attr( $field['placeholder'] ); ?>" /></td>
                         </tr>
                         <?php endif; ?>
+                        <?php if ( $field['type'] !== 'time' ) : ?>
                         <tr>
                             <td><label><?php 
                                 if ( $field['type'] === 'date' ) {
@@ -1140,13 +1194,12 @@ class Form_Builder {
                                 $default_input_type = 'text';
                                 if ( $field['type'] === 'date' ) {
                                     $default_input_type = 'date';
-                                } elseif ( $field['type'] === 'time' ) {
-                                    $default_input_type = 'time';
                                 }
                                 ?>
                                 <input type="<?php echo esc_attr( $default_input_type ); ?>" class="fb-field-default-value" value="<?php echo esc_attr( $field['default_value'] ); ?>" />
                             </td>
                         </tr>
+                        <?php endif; ?>
                         <tr>
                             <td><label><?php esc_html_e( 'Required:', 'form-builder' ); ?></label></td>
                             <td>
@@ -1806,29 +1859,19 @@ class Form_Builder {
     private function render_time_advanced_options( $field ) {
         // Set default values for advanced options
         $field = wp_parse_args( $field, array(
-            'readonly' => false,
             'disabled' => false,
             'tooltip' => '',
             'help_text' => '',
             'time_format' => '24-hour',
             'default_time' => '',
+            'custom_time_value' => '',
             'min_time' => '',
             'max_time' => '',
             'auto_fill_current_time' => false,
             'exclude_times' => '',
-            'time_step' => '15',
             'linked_time_field' => ''
         ) );
         ?>
-        <tr>
-            <td><label><?php esc_html_e( 'Read-Only:', 'form-builder' ); ?></label></td>
-            <td>
-                <label class="fb-toggle">
-                    <input type="checkbox" class="fb-field-readonly" <?php checked( $field['readonly'] ); ?> />
-                    <span class="fb-toggle-slider"></span>
-                </label>
-            </td>
-        </tr>
         <tr>
             <td><label><?php esc_html_e( 'Disabled:', 'form-builder' ); ?></label></td>
             <td>
@@ -1858,6 +1901,10 @@ class Form_Builder {
                 </select>
             </td>
         </tr>
+        <tr class="fb-custom-time-row" style="<?php echo $field['default_time'] === 'custom' ? '' : 'display: none;'; ?>">
+            <td><label><?php esc_html_e( 'Custom Time Value:', 'form-builder' ); ?></label></td>
+            <td><input type="time" class="fb-field-custom-time-value" value="<?php echo esc_attr( $field['custom_time_value'] ); ?>" placeholder="<?php esc_attr_e( 'Select custom time', 'form-builder' ); ?>" /></td>
+        </tr>
         <tr>
             <td><label><?php esc_html_e( 'Min Time:', 'form-builder' ); ?></label></td>
             <td><input type="time" class="fb-field-min-time" value="<?php echo esc_attr( $field['min_time'] ); ?>" /></td>
@@ -1865,18 +1912,6 @@ class Form_Builder {
         <tr>
             <td><label><?php esc_html_e( 'Max Time:', 'form-builder' ); ?></label></td>
             <td><input type="time" class="fb-field-max-time" value="<?php echo esc_attr( $field['max_time'] ); ?>" /></td>
-        </tr>
-        <tr>
-            <td><label><?php esc_html_e( 'Time Step (minutes):', 'form-builder' ); ?></label></td>
-            <td>
-                <select class="fb-field-time-step">
-                    <option value="1" <?php selected( $field['time_step'], '1' ); ?>><?php esc_html_e( '1 minute', 'form-builder' ); ?></option>
-                    <option value="5" <?php selected( $field['time_step'], '5' ); ?>><?php esc_html_e( '5 minutes', 'form-builder' ); ?></option>
-                    <option value="15" <?php selected( $field['time_step'], '15' ); ?>><?php esc_html_e( '15 minutes', 'form-builder' ); ?></option>
-                    <option value="30" <?php selected( $field['time_step'], '30' ); ?>><?php esc_html_e( '30 minutes', 'form-builder' ); ?></option>
-                    <option value="60" <?php selected( $field['time_step'], '60' ); ?>><?php esc_html_e( '1 hour', 'form-builder' ); ?></option>
-                </select>
-            </td>
         </tr>
         <tr>
             <td><label><?php esc_html_e( 'Auto-fill Current Time:', 'form-builder' ); ?></label></td>
@@ -1891,8 +1926,13 @@ class Form_Builder {
         <tr>
             <td><label><?php esc_html_e( 'Exclude Times:', 'form-builder' ); ?></label></td>
             <td>
-                <textarea class="fb-field-exclude-times" rows="3" placeholder="<?php esc_attr_e( 'e.g., 12:00-13:00 (lunch break), one per line', 'form-builder' ); ?>"><?php echo esc_textarea( $field['exclude_times'] ); ?></textarea>
-                <p class="description"><?php esc_html_e( 'Time ranges to exclude (format: HH:MM-HH:MM)', 'form-builder' ); ?></p>
+                <div class="fb-exclude-times">
+                    <?php echo $this->render_exclude_times_html( $field ); ?>
+                    <button type="button" class="fb-add-exclude-time button button-small">
+                        <?php esc_html_e( 'Add Exclude Time', 'form-builder' ); ?>
+                    </button>
+                </div>
+                <p class="description"><?php esc_html_e( 'Time ranges to exclude from selection', 'form-builder' ); ?></p>
             </td>
         </tr>
         <tr>
@@ -1904,6 +1944,87 @@ class Form_Builder {
             <td><textarea class="fb-field-help-text" rows="2" placeholder="<?php esc_attr_e( 'Help text below field', 'form-builder' ); ?>"><?php echo esc_textarea( $field['help_text'] ); ?></textarea></td>
         </tr>
         <?php
+    }
+
+    /**
+     * Render exclude times HTML for time fields.
+     */
+    private function render_exclude_times_html( $field ) {
+        $exclude_times_list = isset( $field['exclude_times_list'] ) ? $field['exclude_times_list'] : array();
+        
+        // If no new format, try to parse from old format
+        if ( empty( $exclude_times_list ) && ! empty( $field['exclude_times'] ) ) {
+            $exclude_times_list = $this->parse_exclude_times_from_string( $field['exclude_times'] );
+        }
+        
+        $html = '';
+        if ( ! empty( $exclude_times_list ) ) {
+            foreach ( $exclude_times_list as $index => $time_range ) {
+                $from_time = isset( $time_range['from'] ) ? esc_attr( $time_range['from'] ) : '';
+                $to_time = isset( $time_range['to'] ) ? esc_attr( $time_range['to'] ) : '';
+                $label = isset( $time_range['label'] ) ? esc_attr( $time_range['label'] ) : '';
+                
+                $html .= sprintf(
+                    '<div class="fb-exclude-time-row" data-exclude-index="%d">
+                        <input type="time" class="fb-exclude-from-time" value="%s" placeholder="%s" />
+                        <span class="fb-exclude-time-separator">%s</span>
+                        <input type="time" class="fb-exclude-to-time" value="%s" placeholder="%s" />
+                        <input type="text" class="fb-exclude-time-label" value="%s" placeholder="%s" />
+                        <button type="button" class="fb-remove-exclude-time" title="%s">
+                            <span class="dashicons dashicons-no-alt"></span>
+                        </button>
+                    </div>',
+                    $index,
+                    $from_time,
+                    esc_attr__( 'From time', 'form-builder' ),
+                    esc_html__( 'to', 'form-builder' ),
+                    $to_time,
+                    esc_attr__( 'To time', 'form-builder' ),
+                    $label,
+                    esc_attr__( 'Label (optional)', 'form-builder' ),
+                    esc_attr__( 'Remove Time Range', 'form-builder' )
+                );
+            }
+        }
+        
+        return $html;
+    }
+
+    /**
+     * Parse exclude times from old string format.
+     */
+    private function parse_exclude_times_from_string( $exclude_times_string ) {
+        if ( empty( $exclude_times_string ) ) {
+            return array();
+        }
+        
+        $lines = explode( "\n", $exclude_times_string );
+        $exclude_times_list = array();
+        
+        foreach ( $lines as $line ) {
+            $line = trim( $line );
+            if ( empty( $line ) ) {
+                continue;
+            }
+            
+            // Match patterns like "12:00-13:00", "12:00-13:00 (lunch)", etc.
+            if ( preg_match( '/^(\d{1,2}:\d{2})-(\d{1,2}:\d{2})(?:\s*\(([^)]+)\))?/', $line, $matches ) ) {
+                $exclude_times_list[] = array(
+                    'from' => $matches[1],
+                    'to' => $matches[2],
+                    'label' => isset( $matches[3] ) ? $matches[3] : ''
+                );
+            } elseif ( preg_match( '/^(\d{1,2}:\d{2})(?:\s*\(([^)]+)\))?/', $line, $matches ) ) {
+                // Handle single time
+                $exclude_times_list[] = array(
+                    'from' => $matches[1],
+                    'to' => '',
+                    'label' => isset( $matches[2] ) ? $matches[2] : ''
+                );
+            }
+        }
+        
+        return $exclude_times_list;
     }
 
     /**
@@ -2686,9 +2807,44 @@ class Form_Builder {
                 break;
                 
             case 'time':
+                if ( isset( $field['disabled'] ) ) {
+                    $sanitized_field['disabled'] = (bool) $field['disabled'];
+                }
                 if ( isset( $field['time_format'] ) ) {
                     $sanitized_field['time_format'] = sanitize_text_field( $field['time_format'] );
                 }
+                if ( isset( $field['default_time'] ) ) {
+                    $sanitized_field['default_time'] = sanitize_text_field( $field['default_time'] );
+                }
+                if ( isset( $field['custom_time_value'] ) ) {
+                    $sanitized_field['custom_time_value'] = sanitize_text_field( $field['custom_time_value'] );
+                }
+                if ( isset( $field['min_time'] ) ) {
+                    $sanitized_field['min_time'] = sanitize_text_field( $field['min_time'] );
+                }
+                if ( isset( $field['max_time'] ) ) {
+                    $sanitized_field['max_time'] = sanitize_text_field( $field['max_time'] );
+                }
+                if ( isset( $field['auto_fill_current_time'] ) ) {
+                    $sanitized_field['auto_fill_current_time'] = (bool) $field['auto_fill_current_time'];
+                }
+                if ( isset( $field['exclude_times'] ) ) {
+                    $sanitized_field['exclude_times'] = sanitize_textarea_field( $field['exclude_times'] );
+                }
+                if ( isset( $field['exclude_times_list'] ) && is_array( $field['exclude_times_list'] ) ) {
+                    $sanitized_exclude_times = array();
+                    foreach ( $field['exclude_times_list'] as $time_range ) {
+                        if ( is_array( $time_range ) ) {
+                            $sanitized_exclude_times[] = array(
+                                'from' => isset( $time_range['from'] ) ? sanitize_text_field( $time_range['from'] ) : '',
+                                'to' => isset( $time_range['to'] ) ? sanitize_text_field( $time_range['to'] ) : '',
+                                'label' => isset( $time_range['label'] ) ? sanitize_text_field( $time_range['label'] ) : ''
+                            );
+                        }
+                    }
+                    $sanitized_field['exclude_times_list'] = $sanitized_exclude_times;
+                }
+                // Legacy field support
                 if ( isset( $field['business_hours_only'] ) ) {
                     $sanitized_field['business_hours_only'] = (bool) $field['business_hours_only'];
                 }

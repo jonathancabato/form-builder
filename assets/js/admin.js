@@ -88,6 +88,17 @@
                 $(e.currentTarget).closest('.fb-option-row').remove();
             });
             
+            // Add/Remove exclude times
+            $(document).on('click', '.fb-add-exclude-time', (e) => {
+                e.preventDefault();
+                this.addExcludeTime($(e.currentTarget).closest('.fb-exclude-times'));
+            });
+            
+            $(document).on('click', '.fb-remove-exclude-time', (e) => {
+                e.preventDefault();
+                $(e.currentTarget).closest('.fb-exclude-time-row').remove();
+            });
+            
             // Option reordering
             $(document).on('click', '.fb-option-move-up', (e) => {
                 e.preventDefault();
@@ -147,6 +158,19 @@
                     } else {
                         $customRegexRow.hide();
                     }
+                }
+            });
+            
+            // Handle default time selection change to show/hide custom time input
+            $(document).on('change', '.fb-field-default-time', (e) => {
+                const $select = $(e.target);
+                const $fieldCard = $select.closest('.fb-field-card');
+                const $customTimeRow = $fieldCard.find('.fb-custom-time-row');
+                
+                if ($select.val() === 'custom') {
+                    $customTimeRow.show();
+                } else {
+                    $customTimeRow.hide();
                 }
             });
             
@@ -537,10 +561,12 @@
                                     <td><input type="text" class="fb-field-placeholder" value="${this.escapeHtml(field.placeholder)}" /></td>
                                 </tr>
                                 ` : ''}
+                                ${field.type !== 'time' ? `
                                 <tr>
-                                    <td><label>Default Value:</label></td>
-                                    <td><input type="${field.type === 'date' ? 'date' : field.type === 'time' ? 'time' : 'text'}" class="fb-field-default-value" value="${this.escapeHtml(field.default_value)}" /></td>
+                                    <td><label>${field.type === 'date' ? 'Default Date:' : 'Default Value:'}</label></td>
+                                    <td><input type="${field.type === 'date' ? 'date' : 'text'}" class="fb-field-default-value" value="${this.escapeHtml(field.default_value)}" /></td>
                                 </tr>
+                                ` : ''}
                                 <tr>
                                     <td><label>Required:</label></td>
                                     <td>
@@ -1202,15 +1228,6 @@
         generateTimeAdvancedOptions(field) {
             return `
                 <tr>
-                    <td><label>Read-Only:</label></td>
-                    <td>
-                        <label class="fb-toggle">
-                            <input type="checkbox" class="fb-field-readonly" ${field.readonly ? 'checked' : ''} />
-                            <span class="fb-toggle-slider"></span>
-                        </label>
-                    </td>
-                </tr>
-                <tr>
                     <td><label>Disabled:</label></td>
                     <td>
                         <label class="fb-toggle">
@@ -1230,7 +1247,18 @@
                 </tr>
                 <tr>
                     <td><label>Default Time:</label></td>
-                    <td><input type="time" class="fb-field-default-time" value="${field.default_time || ''}" /></td>
+                    <td>
+                        <select class="fb-field-default-time">
+                            <option value="" ${field.default_time === '' ? 'selected' : ''}>None</option>
+                            <option value="current" ${field.default_time === 'current' ? 'selected' : ''}>Current Time</option>
+                            <option value="opening_hours" ${field.default_time === 'opening_hours' ? 'selected' : ''}>Opening Hours (9:00 AM)</option>
+                            <option value="custom" ${field.default_time === 'custom' ? 'selected' : ''}>Custom Time</option>
+                        </select>
+                    </td>
+                </tr>
+                <tr class="fb-custom-time-row" style="${field.default_time === 'custom' ? '' : 'display: none;'}">
+                    <td><label>Custom Time Value:</label></td>
+                    <td><input type="time" class="fb-field-custom-time-value" value="${field.custom_time_value || ''}" placeholder="Select custom time" /></td>
                 </tr>
                 <tr>
                     <td><label>Min Time:</label></td>
@@ -1239,18 +1267,6 @@
                 <tr>
                     <td><label>Max Time:</label></td>
                     <td><input type="time" class="fb-field-max-time" value="${field.max_time || ''}" /></td>
-                </tr>
-                <tr>
-                    <td><label>Time Step (minutes):</label></td>
-                    <td>
-                        <select class="fb-field-time-step">
-                            <option value="1" ${field.time_step === '1' ? 'selected' : ''}>1 minute</option>
-                            <option value="5" ${field.time_step === '5' ? 'selected' : ''}>5 minutes</option>
-                            <option value="15" ${field.time_step === '15' ? 'selected' : ''}>15 minutes</option>
-                            <option value="30" ${field.time_step === '30' ? 'selected' : ''}>30 minutes</option>
-                            <option value="60" ${field.time_step === '60' ? 'selected' : ''}>60 minutes</option>
-                        </select>
-                    </td>
                 </tr>
                 <tr>
                     <td><label>Auto-fill Current Time:</label></td>
@@ -1264,7 +1280,15 @@
                 </tr>
                 <tr>
                     <td><label>Exclude Times:</label></td>
-                    <td><input type="text" class="fb-field-exclude-times" value="${this.escapeHtml(field.exclude_times || '')}" placeholder="e.g., 12:00,13:00,18:30" /></td>
+                    <td>
+                        <div class="fb-exclude-times">
+                            ${this.generateExcludeTimesHtml(field.exclude_times_list || [])}
+                            <button type="button" class="fb-add-exclude-time button button-small">
+                                Add Exclude Time
+                            </button>
+                        </div>
+                        <p class="description">Time ranges to exclude from selection</p>
+                    </td>
                 </tr>
                 <tr>
                     <td><label>Tooltip:</label></td>
@@ -1458,6 +1482,83 @@
             });
         }
         
+        generateExcludeTimesHtml(excludeTimes) {
+            if (!Array.isArray(excludeTimes)) return '';
+            
+            return excludeTimes.map((timeRange, index) => {
+                const fromTime = timeRange.from || '';
+                const toTime = timeRange.to || '';
+                const label = timeRange.label || '';
+                
+                return `
+                    <div class="fb-exclude-time-row" data-exclude-index="${index}">
+                        <input type="time" class="fb-exclude-from-time" value="${this.escapeHtml(fromTime)}" placeholder="From time" />
+                        <span class="fb-exclude-time-separator">to</span>
+                        <input type="time" class="fb-exclude-to-time" value="${this.escapeHtml(toTime)}" placeholder="To time" />
+                        <input type="text" class="fb-exclude-time-label" value="${this.escapeHtml(label)}" placeholder="Label (optional)" />
+                        <button type="button" class="fb-remove-exclude-time" title="Remove Time Range">
+                            <span class="dashicons dashicons-no-alt"></span>
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        addExcludeTime($excludeTimesContainer) {
+            const newIndex = $excludeTimesContainer.find('.fb-exclude-time-row').length;
+            
+            const excludeTimeHtml = `
+                <div class="fb-exclude-time-row" data-exclude-index="${newIndex}">
+                    <input type="time" class="fb-exclude-from-time" value="" placeholder="From time" />
+                    <span class="fb-exclude-time-separator">to</span>
+                    <input type="time" class="fb-exclude-to-time" value="" placeholder="To time" />
+                    <input type="text" class="fb-exclude-time-label" value="" placeholder="Label (optional)" />
+                    <button type="button" class="fb-remove-exclude-time" title="Remove Time Range">
+                        <span class="dashicons dashicons-no-alt"></span>
+                    </button>
+                </div>
+            `;
+            
+            $excludeTimesContainer.find('.fb-add-exclude-time').before(excludeTimeHtml);
+            
+            // Focus on new from time input
+            $excludeTimesContainer.find('.fb-exclude-from-time').last().focus();
+        }
+        
+        parseExcludeTimesFromString(excludeTimesString) {
+            if (!excludeTimesString) return [];
+            
+            const lines = excludeTimesString.split('\n');
+            const excludeTimesList = [];
+            
+            lines.forEach(line => {
+                line = line.trim();
+                if (!line) return;
+                
+                // Match patterns like "12:00-13:00", "12:00-13:00 (lunch)", etc.
+                const timeRangeMatch = line.match(/^(\d{1,2}:\d{2})-(\d{1,2}:\d{2})(?:\s*\(([^)]+)\))?/);
+                if (timeRangeMatch) {
+                    excludeTimesList.push({
+                        from: timeRangeMatch[1],
+                        to: timeRangeMatch[2],
+                        label: timeRangeMatch[3] || ''
+                    });
+                } else {
+                    // Handle single time or other formats
+                    const singleTimeMatch = line.match(/^(\d{1,2}:\d{2})(?:\s*\(([^)]+)\))?/);
+                    if (singleTimeMatch) {
+                        excludeTimesList.push({
+                            from: singleTimeMatch[1],
+                            to: '',
+                            label: singleTimeMatch[2] || ''
+                        });
+                    }
+                }
+            });
+            
+            return excludeTimesList;
+        }
+        
         getFieldDataFromCard($fieldCard) {
             const originalData = JSON.parse($fieldCard.find('.fb-field-data').text());
             
@@ -1604,15 +1705,44 @@
                     fieldData.help_text = $fieldCard.find('.fb-field-help-text').val();
                     break;
                 case 'time':
-                    fieldData.readonly = $fieldCard.find('.fb-field-readonly').is(':checked');
                     fieldData.disabled = $fieldCard.find('.fb-field-disabled').is(':checked');
                     fieldData.time_format = $fieldCard.find('.fb-field-time-format').val();
                     fieldData.default_time = $fieldCard.find('.fb-field-default-time').val();
+                    fieldData.custom_time_value = $fieldCard.find('.fb-field-custom-time-value').val();
                     fieldData.min_time = $fieldCard.find('.fb-field-min-time').val();
                     fieldData.max_time = $fieldCard.find('.fb-field-max-time').val();
-                    fieldData.time_step = $fieldCard.find('.fb-field-time-step').val();
                     fieldData.auto_fill_current_time = $fieldCard.find('.fb-field-auto-fill-current-time').is(':checked');
-                    fieldData.exclude_times = $fieldCard.find('.fb-field-exclude-times').val();
+                    
+                    // Collect exclude times from dynamic interface
+                    const excludeTimesList = [];
+                    $fieldCard.find('.fb-exclude-time-row').each(function() {
+                        const fromTime = $(this).find('.fb-exclude-from-time').val();
+                        const toTime = $(this).find('.fb-exclude-to-time').val();
+                        const label = $(this).find('.fb-exclude-time-label').val();
+                        
+                        if (fromTime || toTime) {
+                            excludeTimesList.push({
+                                from: fromTime,
+                                to: toTime,
+                                label: label
+                            });
+                        }
+                    });
+                    fieldData.exclude_times_list = excludeTimesList;
+                    
+                    // Convert to old format for backward compatibility
+                    fieldData.exclude_times = excludeTimesList.map(range => {
+                        let timeStr = '';
+                        if (range.from && range.to) {
+                            timeStr = `${range.from}-${range.to}`;
+                        } else if (range.from) {
+                            timeStr = range.from;
+                        } else if (range.to) {
+                            timeStr = range.to;
+                        }
+                        return range.label ? `${timeStr} (${range.label})` : timeStr;
+                    }).join('\n');
+                    
                     fieldData.tooltip = $fieldCard.find('.fb-field-tooltip').val();
                     fieldData.help_text = $fieldCard.find('.fb-field-help-text').val();
                     break;
@@ -1773,15 +1903,40 @@
                     }
                     break;
                 case 'time':
-                    $fieldCard.find('.fb-field-readonly').prop('checked', fieldData.readonly || false);
                     $fieldCard.find('.fb-field-disabled').prop('checked', fieldData.disabled || false);
                     $fieldCard.find('.fb-field-time-format').val(fieldData.time_format || '24-hour');
                     $fieldCard.find('.fb-field-default-time').val(fieldData.default_time || '');
+                    $fieldCard.find('.fb-field-custom-time-value').val(fieldData.custom_time_value || '');
                     $fieldCard.find('.fb-field-min-time').val(fieldData.min_time || '');
                     $fieldCard.find('.fb-field-max-time').val(fieldData.max_time || '');
-                    $fieldCard.find('.fb-field-time-step').val(fieldData.time_step || '15');
                     $fieldCard.find('.fb-field-auto-fill-current-time').prop('checked', fieldData.auto_fill_current_time || false);
-                    $fieldCard.find('.fb-field-exclude-times').val(fieldData.exclude_times || '');
+                    
+                    // Handle exclude times - populate dynamic interface
+                    const $excludeTimesContainer = $fieldCard.find('.fb-exclude-times');
+                    
+                    // Clear existing exclude times
+                    $excludeTimesContainer.find('.fb-exclude-time-row').remove();
+                    
+                    // Parse exclude times from old format if no new format exists
+                    let excludeTimesList = fieldData.exclude_times_list || [];
+                    if (!excludeTimesList.length && fieldData.exclude_times) {
+                        excludeTimesList = this.parseExcludeTimesFromString(fieldData.exclude_times);
+                    }
+                    
+                    // Generate and insert exclude times HTML
+                    if (excludeTimesList.length > 0) {
+                        const excludeTimesHtml = this.generateExcludeTimesHtml(excludeTimesList);
+                        $excludeTimesContainer.find('.fb-add-exclude-time').before(excludeTimesHtml);
+                    }
+                    
+                    // Show/hide custom time input based on default time selection
+                    const $customTimeRow = $fieldCard.find('.fb-custom-time-row');
+                    if (fieldData.default_time === 'custom') {
+                        $customTimeRow.show();
+                    } else {
+                        $customTimeRow.hide();
+                    }
+                    
                     $fieldCard.find('.fb-field-tooltip').val(fieldData.tooltip || '');
                     $fieldCard.find('.fb-field-help-text').val(fieldData.help_text || '');
                     break;

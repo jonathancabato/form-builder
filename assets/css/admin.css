@@ -895,3 +895,64 @@ input:checked + .fb-toggle-slider:before {
 .fb-remove-option:hover {
     background: #c82333;
 }
+
+/* Exclude Times Styles */
+.fb-exclude-times {
+    max-width: 100%;
+}
+
+.fb-exclude-time-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    padding: 8px;
+    background: #f9f9f9;
+    border-radius: 4px;
+    border: 1px solid #e1e1e1;
+}
+
+.fb-exclude-from-time,
+.fb-exclude-to-time {
+    flex: 0 0 120px;
+    padding: 6px 8px;
+    border: 1px solid #ddd;
+    border-radius: 3px;
+    font-size: 14px;
+}
+
+.fb-exclude-time-separator {
+    font-weight: 500;
+    color: #666;
+    margin: 0 4px;
+}
+
+.fb-exclude-time-label {
+    flex: 1;
+    padding: 6px 8px;
+    border: 1px solid #ddd;
+    border-radius: 3px;
+    font-size: 14px;
+}
+
+.fb-remove-exclude-time {
+    background: #dc3545;
+    border: none;
+    color: white;
+    width: 28px;
+    height: 28px;
+    border-radius: 4px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.fb-remove-exclude-time:hover {
+    background: #c82333;
+}
+
+.fb-add-exclude-time {
+    margin-top: 8px;
+}
