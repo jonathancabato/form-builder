@@ -154,7 +154,7 @@ jQuery(document).ready(function($) {
     // Initialize date pickers when DOM is ready
     initializeDatePickers();
     
-    // Initialize time fields
+    // Initialize time fields with custom time picker
     function initializeTimeFields() {
         $('.fb-time-field').each(function() {
             const $input = $(this);
@@ -164,111 +164,361 @@ jQuery(document).ready(function($) {
                 return;
             }
             
-            // Get advanced options from data attributes
-            const autoFillCurrent = $input.data('auto-fill-current');
-            const defaultTime = $input.data('default-time');
-            const customTimeValue = $input.data('custom-time-value');
-            const excludeTimes = $input.data('exclude-times');
-            const timeFormat = $input.data('time-format') || '24-hour';
+            const $wrapper = $input.closest('.fb-time-input-wrapper');
+            const $customPicker = $wrapper.find('.fb-custom-time-picker');
             
-            // Auto-fill current time if enabled and no value is set
-            if (autoFillCurrent && !$input.val()) {
-                const now = new Date();
-                const hours = String(now.getHours()).padStart(2, '0');
-                const minutes = String(now.getMinutes()).padStart(2, '0');
-                $input.val(`${hours}:${minutes}`);
+            if ($customPicker.length === 0) {
+                return; // Skip if no custom picker wrapper found
             }
             
-            // Handle default time options
-            if (!$input.val() && defaultTime) {
-                if (defaultTime === 'current') {
-                    const now = new Date();
-                    const hours = String(now.getHours()).padStart(2, '0');
-                    const minutes = String(now.getMinutes()).padStart(2, '0');
-                    $input.val(`${hours}:${minutes}`);
-                } else if (defaultTime === 'opening_hours') {
-                    $input.val('09:00');
-                } else if (defaultTime === 'custom' && customTimeValue) {
-                    $input.val(customTimeValue);
-                }
-            }
+            // Get configuration from data attributes
+            const config = $input.data('time-config') || {};
             
-            // Handle excluded times validation
-            if (excludeTimes) {
-                $input.on('change blur', function() {
-                    validateTimeField($input);
-                });
-            }
+            // Initialize the custom time picker
+            initCustomTimePicker($input, $wrapper, $customPicker, config);
             
             // Mark as initialized
             $input.data('time-initialized', true);
         });
     }
     
+    // Initialize custom time picker
+    function initCustomTimePicker($input, $wrapper, $customPicker, config) {
+        const fieldId = $customPicker.data('field-id');
+        const timeFormat = config.format || '24-hour';
+        const autoFillCurrent = config.auto_fill_current || false;
+        const timeSource = config.time_source || 'local';
+        const excludeTimes = config.exclude_times_list || [];
+        const minTime = config.min_time || '';
+        const maxTime = config.max_time || '';
+        const timeStep = parseInt(config.time_step) || 15;
+        const defaultTime = config.default_time || '';
+        const customTimeValue = config.custom_time_value || '';
+        
+        // Create dropdown container
+        const $dropdown = $('<div class="fb-time-picker-dropdown"></div>');
+        $wrapper.append($dropdown);
+        
+        // Generate time options
+        generateTimeOptions($dropdown, timeFormat, timeStep, minTime, maxTime, excludeTimes);
+        
+        // Set initial value based on configuration
+        setInitialTimeValue($input, $customPicker, config);
+        
+        // Update display from input value
+        updateTimeDisplay($input, $customPicker, timeFormat);
+        
+        // Handle click on custom picker to open dropdown
+        $customPicker.on('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            
+            if ($customPicker.hasClass('disabled')) {
+                return;
+            }
+            
+            // Close other dropdowns
+            $('.fb-time-picker-dropdown').removeClass('active');
+            
+            // Toggle this dropdown
+            $dropdown.toggleClass('active');
+            $customPicker.toggleClass('active');
+            
+            // Scroll to selected option
+            if ($dropdown.hasClass('active')) {
+                const currentValue = $input.val();
+                if (currentValue) {
+                    const $selectedOption = $dropdown.find('.fb-time-option[data-value="' + currentValue + '"]');
+                    if ($selectedOption.length) {
+                        $selectedOption.addClass('selected');
+                        $dropdown.scrollTop($selectedOption.position().top - 50);
+                    }
+                }
+            }
+        });
+        
+        // Handle time option selection
+        $dropdown.on('click', '.fb-time-option:not(.disabled)', function(e) {
+            e.preventDefault();
+            const selectedValue = $(this).data('value');
+            
+            // Update input value
+            $input.val(selectedValue);
+            
+            // Update display
+            updateTimeDisplay($input, $customPicker, timeFormat);
+            
+            // Close dropdown
+            $dropdown.removeClass('active');
+            $customPicker.removeClass('active');
+            
+            // Trigger change event
+            $input.trigger('change');
+            
+            // Update selected option
+            $dropdown.find('.fb-time-option').removeClass('selected');
+            $(this).addClass('selected');
+        });
+        
+        // Close dropdown when clicking outside
+        $(document).on('click', function(e) {
+            if (!$wrapper.is(e.target) && $wrapper.has(e.target).length === 0) {
+                $dropdown.removeClass('active');
+                $customPicker.removeClass('active');
+            }
+        });
+        
+        // Handle keyboard navigation
+        $customPicker.on('keydown', function(e) {
+            if ($customPicker.hasClass('disabled')) {
+                return;
+            }
+            
+            if (e.keyCode === 13 || e.keyCode === 32) { // Enter or Space
+                e.preventDefault();
+                $customPicker.click();
+            } else if (e.keyCode === 27) { // Escape
+                $dropdown.removeClass('active');
+                $customPicker.removeClass('active');
+            }
+        });
+        
+        // Make custom picker focusable
+        $customPicker.attr('tabindex', '0');
+        
+        // Handle form validation
+        $input.on('invalid', function() {
+            $wrapper.closest('.fb-form-field').addClass('error');
+        });
+        
+        $input.on('input change', function() {
+            $wrapper.closest('.fb-form-field').removeClass('error');
+            validateTimeField($input);
+        });
+    }
+    
+    // Generate time options for dropdown
+    function generateTimeOptions($dropdown, timeFormat, timeStep, minTime, maxTime, excludeTimes) {
+        $dropdown.empty();
+        
+        const is24Hour = timeFormat === '24-hour';
+        const startHour = 0;
+        const endHour = 23;
+        
+        // Convert min/max times to minutes for comparison
+        const minMinutes = minTime ? timeToMinutes(minTime) : 0;
+        const maxMinutes = maxTime ? timeToMinutes(maxTime) : 24 * 60 - 1;
+        
+        for (let hour = startHour; hour <= endHour; hour++) {
+            for (let minute = 0; minute < 60; minute += timeStep) {
+                const totalMinutes = hour * 60 + minute;
+                
+                // Check if time is within min/max range
+                if (totalMinutes < minMinutes || totalMinutes > maxMinutes) {
+                    continue;
+                }
+                
+                const timeValue = String(hour).padStart(2, '0') + ':' + String(minute).padStart(2, '0');
+                const displayTime = formatTimeForDisplay(timeValue, timeFormat);
+                
+                // Check if time is excluded
+                const isExcluded = isTimeExcluded(timeValue, excludeTimes);
+                
+                const $option = $('<div class="fb-time-option' + (isExcluded ? ' disabled' : '') + '">')
+                    .attr('data-value', timeValue)
+                    .text(displayTime);
+                
+                $dropdown.append($option);
+            }
+        }
+    }
+    
+    // Set initial time value based on configuration
+    function setInitialTimeValue($input, $customPicker, config) {
+        let initialValue = $input.val();
+        
+        if (!initialValue) {
+            if (config.auto_fill_current) {
+                if (config.time_source === 'local') {
+                    // Use local browser time
+                    const now = new Date();
+                    const hours = String(now.getHours()).padStart(2, '0');
+                    const minutes = String(now.getMinutes()).padStart(2, '0');
+                    initialValue = `${hours}:${minutes}`;
+                } else {
+                    // Server time is already set in PHP for server source
+                    initialValue = $input.val();
+                }
+            } else if (config.default_time === 'current') {
+                const now = new Date();
+                const hours = String(now.getHours()).padStart(2, '0');
+                const minutes = String(now.getMinutes()).padStart(2, '0');
+                initialValue = `${hours}:${minutes}`;
+            } else if (config.default_time === 'opening_hours') {
+                initialValue = '09:00';
+            } else if (config.default_time === 'custom' && config.custom_time_value) {
+                initialValue = config.custom_time_value;
+            }
+            
+            if (initialValue) {
+                $input.val(initialValue);
+            }
+        }
+    }
+    
+    // Update time display in custom picker
+    function updateTimeDisplay($input, $customPicker, timeFormat) {
+        const timeValue = $input.val();
+        const $hoursSpan = $customPicker.find('.fb-time-hours');
+        const $minutesSpan = $customPicker.find('.fb-time-minutes');
+        const $periodSpan = $customPicker.find('.fb-time-period');
+        
+        if (!timeValue || timeValue === '') {
+            $hoursSpan.text('--');
+            $minutesSpan.text('--');
+            $periodSpan.text('AM');
+            return;
+        }
+        
+        const [hours, minutes] = timeValue.split(':').map(Number);
+        
+        if (timeFormat === '12-hour') {
+            let displayHours = hours;
+            let period = 'AM';
+            
+            if (hours === 0) {
+                displayHours = 12;
+            } else if (hours > 12) {
+                displayHours = hours - 12;
+                period = 'PM';
+            } else if (hours === 12) {
+                period = 'PM';
+            }
+            
+            $hoursSpan.text(String(displayHours));
+            $minutesSpan.text(String(minutes).padStart(2, '0'));
+            $periodSpan.text(period).show();
+        } else {
+            $hoursSpan.text(String(hours).padStart(2, '0'));
+            $minutesSpan.text(String(minutes).padStart(2, '0'));
+            $periodSpan.hide();
+        }
+    }
+    
+    // Format time for display in dropdown
+    function formatTimeForDisplay(timeValue, timeFormat) {
+        const [hours, minutes] = timeValue.split(':').map(Number);
+        
+        if (timeFormat === '12-hour') {
+            let displayHours = hours;
+            let period = 'AM';
+            
+            if (hours === 0) {
+                displayHours = 12;
+            } else if (hours > 12) {
+                displayHours = hours - 12;
+                period = 'PM';
+            } else if (hours === 12) {
+                period = 'PM';
+            }
+            
+            return `${displayHours}:${String(minutes).padStart(2, '0')} ${period}`;
+        } else {
+            return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+        }
+    }
+    
+    // Check if time is excluded
+    function isTimeExcluded(timeValue, excludeTimes) {
+        if (!excludeTimes || excludeTimes.length === 0) {
+            return false;
+        }
+        
+        const timeMinutes = timeToMinutes(timeValue);
+        
+        for (const excludeRange of excludeTimes) {
+            if (excludeRange.from && excludeRange.to) {
+                const fromMinutes = timeToMinutes(excludeRange.from);
+                const toMinutes = timeToMinutes(excludeRange.to);
+                
+                // Check for overnight range (e.g., 23:30 to 03:00)
+                if (toMinutes < fromMinutes) {
+                    // Overnight range: time is excluded if it's after 'from' OR before 'to'
+                    if (timeMinutes >= fromMinutes || timeMinutes <= toMinutes) {
+                        return true;
+                    }
+                } else {
+                    // Normal range: time is excluded if it's between 'from' and 'to'
+                    if (timeMinutes >= fromMinutes && timeMinutes <= toMinutes) {
+                        return true;
+                    }
+                }
+            } else if (excludeRange.from && !excludeRange.to) {
+                // Single excluded time
+                if (timeValue === excludeRange.from) {
+                    return true;
+                }
+            }
+        }
+        
+        return false;
+    }
+    
+    // Convert time string to minutes since midnight
+    function timeToMinutes(timeStr) {
+        if (!timeStr) return 0;
+        
+        const parts = timeStr.split(':');
+        if (parts.length !== 2) return 0;
+        
+        const hours = parseInt(parts[0]);
+        const minutes = parseInt(parts[1]);
+        
+        if (isNaN(hours) || isNaN(minutes)) return 0;
+        
+        return hours * 60 + minutes;
+    }
+    
     // Time field validation function
     function validateTimeField($field) {
         const timeValue = $field.val();
-        const excludeTimes = $field.data('exclude-times');
+        const config = $field.data('time-config') || {};
+        const excludeTimes = config.exclude_times_list || [];
         const $wrapper = $field.closest('.fb-form-field');
         
         // Remove existing error messages
         $wrapper.find('.fb-time-error').remove();
         
-        if (!timeValue || !excludeTimes) {
+        if (!timeValue || excludeTimes.length === 0) {
             return true;
         }
         
-        // Parse excluded times
-        const excludedRanges = excludeTimes.split('\n').map(line => line.trim()).filter(line => line);
-        
-        for (let range of excludedRanges) {
-            // Support both single times and time ranges
-            if (range.includes('-')) {
-                const [start, end] = range.split('-').map(time => time.trim());
-                if (isTimeInRange(timeValue, start, end)) {
-                    showTimeError($wrapper, `Time ${timeValue} is not available during ${range}.`);
-                    return false;
+        // Check if time is excluded
+        if (isTimeExcluded(timeValue, excludeTimes)) {
+            const excludeRange = excludeTimes.find(range => {
+                if (range.from && range.to) {
+                    const timeMinutes = timeToMinutes(timeValue);
+                    const fromMinutes = timeToMinutes(range.from);
+                    const toMinutes = timeToMinutes(range.to);
+                    return timeMinutes >= fromMinutes && timeMinutes <= toMinutes;
+                } else if (range.from && !range.to) {
+                    return timeValue === range.from;
                 }
-            } else {
-                // Single excluded time
-                if (timeValue === range.trim()) {
-                    showTimeError($wrapper, `Time ${timeValue} is not available.`);
-                    return false;
-                }
+                return false;
+            });
+            
+            let errorMessage = `Time ${timeValue} is not available.`;
+            if (excludeRange && excludeRange.label) {
+                errorMessage = `Time ${timeValue} is not available (${excludeRange.label}).`;
+            } else if (excludeRange && excludeRange.from && excludeRange.to) {
+                errorMessage = `Time ${timeValue} is not available during ${excludeRange.from} - ${excludeRange.to}.`;
             }
-        }
-        
-        return true;
-    }
-    
-    // Helper function to check if time is in range
-    function isTimeInRange(time, startTime, endTime) {
-        const timeToCheck = parseTime(time);
-        const start = parseTime(startTime);
-        const end = parseTime(endTime);
-        
-        if (!timeToCheck || !start || !end) {
+            
+            showTimeError($wrapper, errorMessage);
             return false;
         }
         
-        return timeToCheck >= start && timeToCheck <= end;
-    }
-    
-    // Helper function to parse time string to minutes since midnight
-    function parseTime(timeStr) {
-        if (!timeStr) return null;
-        
-        const parts = timeStr.split(':');
-        if (parts.length !== 2) return null;
-        
-        const hours = parseInt(parts[0]);
-        const minutes = parseInt(parts[1]);
-        
-        if (isNaN(hours) || isNaN(minutes) || hours < 0 || hours > 23 || minutes < 0 || minutes > 59) {
-            return null;
-        }
-        
-        return hours * 60 + minutes;
+        return true;
     }
     
     // Show time error message

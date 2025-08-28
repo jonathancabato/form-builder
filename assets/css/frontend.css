@@ -551,3 +551,167 @@
     align-items: center !important;
     gap: 5px !important;
 }
+
+/* Custom Time Picker Styles */
+.fb-time-input-wrapper {
+    position: relative !important;
+    display: block !important;
+    width: 100% !important;
+}
+
+.fb-custom-time-picker {
+    width: 100% !important;
+    padding: 12px 40px 12px 12px !important;
+    border: 1px solid #ddd !important;
+    border-radius: 4px !important;
+    font-size: 16px !important;
+    background-color: #fff !important;
+    cursor: pointer !important;
+    box-sizing: border-box !important;
+    display: flex !important;
+    align-items: center !important;
+    min-height: 44px !important;
+    transition: all 0.2s ease !important;
+}
+
+.fb-custom-time-picker:hover {
+    border-color: #0073aa !important;
+}
+
+.fb-custom-time-picker.active,
+.fb-custom-time-picker:focus {
+    border-color: #0073aa !important;
+    outline: none !important;
+    box-shadow: 0 0 0 2px rgba(0, 115, 170, 0.2) !important;
+}
+
+.fb-time-display {
+    display: flex !important;
+    align-items: center !important;
+    font-weight: 500 !important;
+    color: #333 !important;
+    flex: 1 !important;
+}
+
+.fb-time-hours,
+.fb-time-minutes {
+    font-size: 16px !important;
+    min-width: 24px !important;
+    text-align: center !important;
+}
+
+.fb-time-separator {
+    margin: 0 2px !important;
+    color: #666 !important;
+}
+
+.fb-time-period {
+    margin-left: 6px !important;
+    font-size: 14px !important;
+    color: #666 !important;
+}
+
+.fb-time-icon {
+    position: absolute !important;
+    right: 12px !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    color: #666 !important;
+    font-size: 18px !important;
+    cursor: pointer !important;
+    z-index: 1 !important;
+}
+
+.fb-custom-time-picker:hover .fb-time-icon {
+    color: #0073aa !important;
+}
+
+/* Time Picker Dropdown */
+.fb-time-picker-dropdown {
+    position: absolute !important;
+    top: 100% !important;
+    left: 0 !important;
+    right: 0 !important;
+    background: #fff !important;
+    border: 1px solid #0073aa !important;
+    border-top: none !important;
+    border-radius: 0 0 4px 4px !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15) !important;
+    z-index: 1000 !important;
+    max-height: 250px !important;
+    overflow-y: auto !important;
+    display: none !important;
+}
+
+.fb-time-picker-dropdown.active {
+    display: block !important;
+}
+
+.fb-time-option {
+    padding: 8px 12px !important;
+    cursor: pointer !important;
+    border-bottom: 1px solid #f0f0f0 !important;
+    font-size: 16px !important;
+    transition: background-color 0.2s ease !important;
+}
+
+.fb-time-option:last-child {
+    border-bottom: none !important;
+}
+
+.fb-time-option:hover {
+    background-color: #f8f9fa !important;
+}
+
+.fb-time-option.selected {
+    background-color: #0073aa !important;
+    color: #fff !important;
+}
+
+.fb-time-option.disabled {
+    color: #999 !important;
+    background-color: #f5f5f5 !important;
+    cursor: not-allowed !important;
+    text-decoration: line-through !important;
+}
+
+.fb-time-option.disabled:hover {
+    background-color: #f5f5f5 !important;
+}
+
+/* Disabled state styles */
+.fb-custom-time-picker.disabled {
+    background-color: #f9f9f9 !important;
+    color: #999 !important;
+    cursor: not-allowed !important;
+    border-color: #ddd !important;
+}
+
+.fb-custom-time-picker.disabled .fb-time-icon {
+    color: #999 !important;
+}
+
+.fb-custom-time-picker.disabled:hover {
+    border-color: #ddd !important;
+}
+
+/* Error state styles */
+.fb-form-field.error .fb-custom-time-picker {
+    border-color: #dc3232 !important;
+}
+
+.fb-form-field.error .fb-custom-time-picker:focus {
+    box-shadow: 0 0 0 2px rgba(220, 50, 50, 0.2) !important;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .fb-time-picker-dropdown {
+        max-height: 200px !important;
+    }
+    
+    .fb-time-option {
+        padding: 10px 12px !important;
+        font-size: 16px !important;
+    }
+}

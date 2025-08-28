@@ -174,6 +174,19 @@
                 }
             });
             
+            // Handle auto-fill current time toggle to show/hide time source
+            $(document).on('change', '.fb-field-auto-fill-current-time', (e) => {
+                const $checkbox = $(e.target);
+                const $fieldCard = $checkbox.closest('.fb-field-card');
+                const $timeSourceRow = $fieldCard.find('.fb-time-source-row');
+                
+                if ($checkbox.is(':checked')) {
+                    $timeSourceRow.show();
+                } else {
+                    $timeSourceRow.hide();
+                }
+            });
+            
             // ESC key to close modal
             $(document).on('keydown', (e) => {
                 if (e.keyCode === 27) {
@@ -429,7 +442,17 @@
                     required: false,
                     custom_class: '',
                     advanced_options: false,
-                    options: []
+                    options: [],
+                    time_format: '24-hour',
+                    default_time: '',
+                    custom_time_value: '',
+                    time_step: '15',
+                    auto_fill_current_time: false,
+                    time_source: 'local',
+                    exclude_times_list: [],
+                    disabled: false,
+                    tooltip: '',
+                    help_text: ''
                 },
                 selectbox: {
                     type: 'selectbox',
@@ -1261,12 +1284,17 @@
                     <td><input type="time" class="fb-field-custom-time-value" value="${field.custom_time_value || ''}" placeholder="Select custom time" /></td>
                 </tr>
                 <tr>
-                    <td><label>Min Time:</label></td>
-                    <td><input type="time" class="fb-field-min-time" value="${field.min_time || ''}" /></td>
-                </tr>
-                <tr>
-                    <td><label>Max Time:</label></td>
-                    <td><input type="time" class="fb-field-max-time" value="${field.max_time || ''}" /></td>
+                    <td><label>Time Step (Minutes):</label></td>
+                    <td>
+                        <select class="fb-field-time-step">
+                            <option value="1" ${(field.time_step || '15') === '1' ? 'selected' : ''}>1 minute</option>
+                            <option value="5" ${(field.time_step || '15') === '5' ? 'selected' : ''}>5 minutes</option>
+                            <option value="10" ${(field.time_step || '15') === '10' ? 'selected' : ''}>10 minutes</option>
+                            <option value="15" ${(field.time_step || '15') === '15' ? 'selected' : ''}>15 minutes</option>
+                            <option value="30" ${(field.time_step || '15') === '30' ? 'selected' : ''}>30 minutes</option>
+                        </select>
+                        <p class="description">Time interval for the time picker dropdown</p>
+                    </td>
                 </tr>
                 <tr>
                     <td><label>Auto-fill Current Time:</label></td>
@@ -1276,6 +1304,16 @@
                             <span class="fb-toggle-slider"></span>
                         </label>
                         <p class="description">Automatically fill with current time</p>
+                    </td>
+                </tr>
+                <tr class="fb-time-source-row" style="${field.auto_fill_current_time ? '' : 'display: none;'}">
+                    <td><label>Time Source:</label></td>
+                    <td>
+                        <select class="fb-field-time-source">
+                            <option value="local" ${(field.time_source || 'local') === 'local' ? 'selected' : ''}>Local Time (User's Computer)</option>
+                            <option value="server" ${field.time_source === 'server' ? 'selected' : ''}>Server Time</option>
+                        </select>
+                        <p class="description">Choose whether to use local browser time or server time</p>
                     </td>
                 </tr>
                 <tr>
@@ -1297,6 +1335,16 @@
                 <tr>
                     <td><label>Help Text:</label></td>
                     <td><textarea class="fb-field-help-text" rows="2" placeholder="Help text below field">${this.escapeHtml(field.help_text || '')}</textarea></td>
+                </tr>
+                <tr>
+                    <td colspan="2" style="text-align: center; padding-top: 15px; border-top: 1px solid #ddd;">
+                        <button type="button" class="fb-reset-time-settings button button-secondary">
+                            Reset Time Settings
+                        </button>
+                        <p class="description" style="margin-top: 5px; font-style: italic;">
+                            Reset all time field settings to default values
+                        </p>
+                    </td>
                 </tr>
             `;
         }
@@ -1709,9 +1757,9 @@
                     fieldData.time_format = $fieldCard.find('.fb-field-time-format').val();
                     fieldData.default_time = $fieldCard.find('.fb-field-default-time').val();
                     fieldData.custom_time_value = $fieldCard.find('.fb-field-custom-time-value').val();
-                    fieldData.min_time = $fieldCard.find('.fb-field-min-time').val();
-                    fieldData.max_time = $fieldCard.find('.fb-field-max-time').val();
+                    fieldData.time_step = $fieldCard.find('.fb-field-time-step').val();
                     fieldData.auto_fill_current_time = $fieldCard.find('.fb-field-auto-fill-current-time').is(':checked');
+                    fieldData.time_source = $fieldCard.find('.fb-field-time-source').val();
                     
                     // Collect exclude times from dynamic interface
                     const excludeTimesList = [];
@@ -1907,9 +1955,17 @@
                     $fieldCard.find('.fb-field-time-format').val(fieldData.time_format || '24-hour');
                     $fieldCard.find('.fb-field-default-time').val(fieldData.default_time || '');
                     $fieldCard.find('.fb-field-custom-time-value').val(fieldData.custom_time_value || '');
-                    $fieldCard.find('.fb-field-min-time').val(fieldData.min_time || '');
-                    $fieldCard.find('.fb-field-max-time').val(fieldData.max_time || '');
+                    $fieldCard.find('.fb-field-time-step').val(fieldData.time_step || '15');
                     $fieldCard.find('.fb-field-auto-fill-current-time').prop('checked', fieldData.auto_fill_current_time || false);
+                    $fieldCard.find('.fb-field-time-source').val(fieldData.time_source || 'local');
+                    
+                    // Show/hide time source row based on auto-fill setting
+                    const $timeSourceRow = $fieldCard.find('.fb-time-source-row');
+                    if (fieldData.auto_fill_current_time) {
+                        $timeSourceRow.show();
+                    } else {
+                        $timeSourceRow.hide();
+                    }
                     
                     // Handle exclude times - populate dynamic interface
                     const $excludeTimesContainer = $fieldCard.find('.fb-exclude-times');
