@@ -135,32 +135,10 @@ jQuery(document).ready(function($) {
             if (typeof flatpickr !== 'undefined') {
                 const fp = flatpickr($input[0], flatpickrOptions);
                 
-                // Add custom year navigation - Flatpickr doesn't have built-in year dropdown
-                // We'll enhance the year input to be more user-friendly
-                if (fp && fp.calendarContainer) {
-                    setTimeout(function() {
-                        const yearElement = fp.calendarContainer.querySelector('.flatpickr-current-month .cur-year');
-                        if (yearElement) {
-                            // Make year input more accessible
-                            yearElement.setAttribute('type', 'number');
-                            yearElement.setAttribute('min', '1900');
-                            yearElement.setAttribute('max', '2100');
-                            yearElement.setAttribute('step', '1');
-                            yearElement.style.width = '80px';
-                            yearElement.style.textAlign = 'center';
-                            
-                            // Add click event to select all text for easy editing
-                            yearElement.addEventListener('click', function() {
-                                this.select();
-                            });
-                            
-                            // Add focus event to select all text
-                            yearElement.addEventListener('focus', function() {
-                                this.select();
-                            });
-                        }
-                    }, 100);
-                }
+                // Convert year input to dropdown after initialization
+                setTimeout(function() {
+                    convertYearToDropdown(fp);
+                }, 100);
                 
                 // Mark as initialized
                 $input.data('flatpickr-initialized', true);
@@ -200,6 +178,71 @@ jQuery(document).ready(function($) {
             setTimeout(initializeDatePickers, 100);
         }
     });
+    
+    // Function to convert year input to dropdown
+    function convertYearToDropdown(instance) {
+        if (!instance || !instance.calendarContainer) return;
+        
+        const yearInput = instance.calendarContainer.querySelector('.cur-year');
+        const numInputWrapper = instance.calendarContainer.querySelector('.numInputWrapper');
+        
+        if (yearInput && numInputWrapper && !numInputWrapper.dataset.converted) {
+            const currentYear = parseInt(yearInput.value) || new Date().getFullYear();
+            
+            // Determine year range based on min/max dates
+            const currentDateYear = new Date().getFullYear();
+            let minYear = currentDateYear - 100; // Default to 100 years back
+            let maxYear = currentDateYear + 15; // Limit to 15 years ahead
+            
+            if (instance.config.minDate) {
+                minYear = Math.max(minYear, instance.config.minDate.getFullYear());
+            }
+            if (instance.config.maxDate) {
+                maxYear = Math.min(maxYear, instance.config.maxDate.getFullYear());
+            }
+            
+            // Create year dropdown
+            const yearSelect = document.createElement('select');
+            yearSelect.className = 'flatpickr-monthDropdown-months flatpickr-yearDropdown';
+            yearSelect.setAttribute('aria-label', 'Year');
+            yearSelect.setAttribute('tabindex', '-1');
+            
+            // Populate year options
+            for (let year = minYear; year <= maxYear; year++) {
+                const option = document.createElement('option');
+                option.className = 'flatpickr-monthDropdown-month';
+                option.value = year;
+                option.textContent = year;
+                option.setAttribute('tabindex', '-1');
+                
+                if (year === currentYear) {
+                    option.selected = true;
+                }
+                
+                yearSelect.appendChild(option);
+            }
+            
+            // Handle year selection change
+            yearSelect.addEventListener('change', function() {
+                const selectedYear = parseInt(this.value);
+                if (instance.changeYear) {
+                    instance.changeYear(selectedYear);
+                } else {
+                    // Fallback method
+                    const currentDate = instance.selectedDates[0] || new Date();
+                    currentDate.setFullYear(selectedYear);
+                    instance.setDate(currentDate, false);
+                }
+            });
+            
+            // Replace the numInputWrapper with the select
+            numInputWrapper.style.display = 'none';
+            numInputWrapper.parentNode.insertBefore(yearSelect, numInputWrapper.nextSibling);
+            
+            // Mark as converted to prevent re-conversion
+            numInputWrapper.dataset.converted = 'true';
+        }
+    }
     
     // Also re-initialize on form updates (if needed)
     $(document).on('fb-form-updated', function() {

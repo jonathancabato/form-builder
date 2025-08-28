@@ -508,3 +508,46 @@
     outline: none !important;
     box-shadow: 0 0 0 2px rgba(0, 115, 170, 0.2) !important;
 }
+
+/* Year dropdown styling to match month dropdown */
+.flatpickr-yearDropdown {
+    background: #fff !important;
+    border: 1px solid #e6e6e6 !important;
+    border-radius: 2px !important;
+    box-sizing: border-box !important;
+    height: 28px !important;
+    margin: 0 !important;
+    outline: none !important;
+    padding: 0 0 0 .5ch !important;
+    position: relative !important;
+    vertical-align: top !important;
+    -webkit-appearance: menulist !important;
+    -moz-appearance: menulist !important;
+    appearance: menulist !important;
+    font-family: inherit !important;
+    font-size: inherit !important;
+    min-width: 80px !important;
+    max-height: 200px !important;
+    overflow-y: auto !important;
+}
+
+.flatpickr-yearDropdown:focus {
+    border-color: #959ea9 !important;
+    outline: none !important;
+}
+
+.flatpickr-yearDropdown:hover {
+    background-color: #f8f9fa !important;
+}
+
+/* Hide the original numInputWrapper when converted */
+.numInputWrapper[data-converted="true"] {
+    display: none !important;
+}
+
+/* Ensure proper spacing in the header */
+.flatpickr-current-month {
+    display: flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+}
