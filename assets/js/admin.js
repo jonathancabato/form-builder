@@ -85,7 +85,11 @@
             
             $(document).on('click', '.fb-remove-option', (e) => {
                 e.preventDefault();
-                $(e.currentTarget).closest('.fb-option-row').remove();
+                const $optionRow = $(e.currentTarget).closest('.fb-option-row');
+                const $fieldCard = $optionRow.closest('.fb-field-card');
+                $optionRow.remove();
+                // Update field data when option is removed
+                this.updateFieldDataFromCard($fieldCard);
             });
             
             // Add/Remove exclude times
@@ -115,6 +119,26 @@
                 // For radio buttons, ensure only one default is selected
                 const $fieldCard = $(e.target).closest('.fb-field-card');
                 $fieldCard.find('.fb-option-default input[type="radio"]').not(e.target).prop('checked', false);
+                // Update field data when default option changes
+                this.updateFieldDataFromCard($fieldCard);
+            });
+
+            // Update field data when option values change
+            $(document).on('input change', '.fb-option-value', (e) => {
+                const $fieldCard = $(e.target).closest('.fb-field-card');
+                this.updateFieldDataFromCard($fieldCard);
+            });
+
+            // Update field data when option default state changes
+            $(document).on('change', '.fb-option-default input[type="checkbox"]', (e) => {
+                const $fieldCard = $(e.target).closest('.fb-field-card');
+                this.updateFieldDataFromCard($fieldCard);
+            });
+
+            // Update field data when option disabled state changes
+            $(document).on('change', '.fb-option-disabled-input', (e) => {
+                const $fieldCard = $(e.target).closest('.fb-field-card');
+                this.updateFieldDataFromCard($fieldCard);
             });
             
             // Auto-save on form submit - collect all field data before submission
@@ -1444,6 +1468,15 @@
             this.updateHiddenField();
         }
         
+        updateFieldDataFromCard($fieldCard) {
+            // Extract current field data from the card and update the stored JSON
+            const fieldData = this.getFieldDataFromCard($fieldCard);
+            $fieldCard.find('.fb-field-data').text(JSON.stringify(fieldData));
+            
+            // Update the hidden field for the form
+            this.updateHiddenField();
+        }
+        
         cancelEditField($fieldCard) {
             // Restore original data
             const originalData = JSON.parse($fieldCard.find('.fb-field-data').text());
@@ -1506,6 +1539,10 @@
             
             // Focus on new option input
             $optionsContainer.find('.fb-option-value').last().focus();
+            
+            // Update field data when option is added
+            const $parentFieldCard = $optionsContainer.closest('.fb-field-card');
+            this.updateFieldDataFromCard($parentFieldCard);
         }
         
         moveOptionUp($optionRow) {
@@ -1513,6 +1550,9 @@
             if ($prev.length) {
                 $optionRow.insertBefore($prev);
                 this.updateOptionIndexes($optionRow.closest('.fb-field-options'));
+                // Update field data when option order changes
+                const $fieldCard = $optionRow.closest('.fb-field-card');
+                this.updateFieldDataFromCard($fieldCard);
             }
         }
         
@@ -1521,6 +1561,9 @@
             if ($next.length) {
                 $optionRow.insertAfter($next);
                 this.updateOptionIndexes($optionRow.closest('.fb-field-options'));
+                // Update field data when option order changes
+                const $fieldCard = $optionRow.closest('.fb-field-card');
+                this.updateFieldDataFromCard($fieldCard);
             }
         }
         

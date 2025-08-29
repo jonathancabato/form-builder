@@ -1235,8 +1235,20 @@ class Form_Builder {
                                 <div class="fb-field-options">
                                     <?php if ( ! empty( $field['options'] ) ) : ?>
                                         <?php foreach ( $field['options'] as $option_index => $option ) : ?>
+                                            <?php 
+                                            // Handle both old format (string) and new format (array)
+                                            if ( is_array( $option ) ) {
+                                                $option_text = $option['text'] ?? '';
+                                                $is_default = $option['default'] ?? false;
+                                                $is_disabled = $option['disabled'] ?? false;
+                                            } else {
+                                                $option_text = $option;
+                                                $is_default = false;
+                                                $is_disabled = false;
+                                            }
+                                            ?>
                                             <div class="fb-option-row">
-                                                <input type="text" class="fb-option-value" value="<?php echo esc_attr( $option ); ?>" placeholder="<?php esc_attr_e( 'Option text', 'form-builder' ); ?>" />
+                                                <input type="text" class="fb-option-value" value="<?php echo esc_attr( $option_text ); ?>" placeholder="<?php esc_attr_e( 'Option text', 'form-builder' ); ?>" />
                                                 <button type="button" class="fb-remove-option">
                                                     <span class="dashicons dashicons-no-alt"></span>
                                                 </button>
