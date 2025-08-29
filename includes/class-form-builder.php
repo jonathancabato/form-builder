@@ -92,6 +92,11 @@ class Form_Builder {
                         </button>
                         <?php endif; ?>
                     </div>
+                    
+                    <!-- Pass field data to frontend JavaScript -->
+                    <script type="text/javascript">
+                        window.formBuilderFieldsData = <?php echo wp_json_encode( $form_fields ); ?>;
+                    </script>
                 <?php else : ?>
                     <p>
                         <?php if ( $post_title ) : ?>
@@ -117,20 +122,94 @@ class Form_Builder {
             'placeholder' => '',
             'default_value' => '',
             'required' => false,
-            'options' => array()
+            'options' => array(),
+            'custom_class' => '',
+            'advanced_options' => false,
+            'tooltip' => '',
+            'help_text' => '',
+            'disabled' => false,
+            'readonly' => false,
+            'min_length' => '',
+            'max_length' => '',
+            'character_counter' => false,
+            'min_value' => '',
+            'max_value' => '',
+            'step' => '',
+            'validation_rule' => '',
+            'auto_format' => false,
+            'prefix' => '',
+            'suffix' => '',
+            'password_strength' => false,
+            'require_uppercase' => false,
+            'require_lowercase' => false,
+            'require_numbers' => false,
+            'require_symbols' => false,
+            'show_hide_toggle' => false,
+            'confirm_password' => false,
+            'disallow_common' => false,
+            'prevent_copy_paste' => false,
+            // Time field specific defaults
+            'time_format' => '24-hour',
+            'default_time' => '',
+            'min_time' => '',
+            'max_time' => '',
+            'auto_fill_current_time' => false,
+            'time_source' => 'local',
+            'exclude_times' => '',
+            'time_step' => '15'
         ) );
 
         $field_name = 'fb_field_' . $index;
         $field_id = 'fb_field_' . $index;
         $required_attr = $field['required'] ? 'required' : '';
         $required_indicator = $field['required'] ? ' <span class="fb-required">*</span>' : '';
+        
+        // Build advanced attributes
+        $advanced_attrs = array();
+        if ( $field['disabled'] ) {
+            $advanced_attrs[] = 'disabled';
+        }
+        if ( $field['readonly'] ) {
+            $advanced_attrs[] = 'readonly';
+        }
+        // Note: Tooltip is now handled separately with tooltip icon, not as title attribute
+        if ( ! empty( $field['min_length'] ) && in_array( $field['type'], array( 'textbox', 'textarea', 'password' ) ) ) {
+            $advanced_attrs[] = 'minlength="' . esc_attr( $field['min_length'] ) . '"';
+        }
+        if ( ! empty( $field['max_length'] ) && in_array( $field['type'], array( 'textbox', 'textarea', 'password' ) ) ) {
+            $advanced_attrs[] = 'maxlength="' . esc_attr( $field['max_length'] ) . '"';
+        }
+        if ( ! empty( $field['min_value'] ) && $field['type'] === 'number' ) {
+            $advanced_attrs[] = 'min="' . esc_attr( $field['min_value'] ) . '"';
+        }
+        if ( ! empty( $field['max_value'] ) && $field['type'] === 'number' ) {
+            $advanced_attrs[] = 'max="' . esc_attr( $field['max_value'] ) . '"';
+        }
+        if ( ! empty( $field['step'] ) && $field['type'] === 'number' ) {
+            $advanced_attrs[] = 'step="' . esc_attr( $field['step'] ) . '"';
+        }
+        
+        $advanced_attrs_string = implode( ' ', $advanced_attrs );
 
         ob_start();
+        
+        // Build field wrapper classes
+        $field_classes = array( 'fb-form-field', 'fb-field-' . $field['type'] );
+        if ( ! empty( $field['custom_class'] ) ) {
+            $field_classes[] = esc_attr( $field['custom_class'] );
+        }
+        $field_class_string = implode( ' ', $field_classes );
         ?>
-        <div class="fb-form-field fb-field-<?php echo esc_attr( $field['type'] ); ?>">
+        <div class="<?php echo esc_attr( $field_class_string ); ?>" data-field-index="<?php echo esc_attr( $index ); ?>">
             <?php if ( ! empty( $field['label'] ) ) : ?>
                 <label for="<?php echo esc_attr( $field_id ); ?>" class="fb-field-label">
                     <?php echo esc_html( $field['label'] ); ?><?php echo $required_indicator; ?>
+                    <?php if ( ! empty( $field['tooltip'] ) ) : ?>
+                        <span class="fb-tooltip-wrapper">
+                            <span class="fb-tooltip-icon dashicons dashicons-info" data-tooltip="<?php echo esc_attr( $field['tooltip'] ); ?>"></span>
+                            <span class="fb-tooltip-bubble"><?php echo esc_html( $field['tooltip'] ); ?></span>
+                        </span>
+                    <?php endif; ?>
                 </label>
             <?php endif; ?>
             
@@ -146,6 +225,7 @@ class Form_Builder {
                             value="<?php echo esc_attr( $field['default_value'] ); ?>"
                             placeholder="<?php echo esc_attr( $field['placeholder'] ); ?>"
                             <?php echo $required_attr; ?>
+                            <?php echo $advanced_attrs_string; ?>
                         />
                         <?php
                         break;
@@ -159,20 +239,77 @@ class Form_Builder {
                             value="<?php echo esc_attr( $field['default_value'] ); ?>"
                             placeholder="<?php echo esc_attr( $field['placeholder'] ); ?>"
                             <?php echo $required_attr; ?>
+                            <?php echo $advanced_attrs_string; ?>
                         />
                         <?php
+                        // Render confirm email field if enabled
+                        if ( ! empty( $field['confirm_email'] ) ) {
+                            $confirm_field_id = $field_id . '_confirm';
+                            $confirm_field_name = $field_name . '_confirm';
+                            ?>
+                            <label for="<?php echo esc_attr( $confirm_field_id ); ?>" class="fb-field-label fb-confirm-email-label">
+                                <?php echo esc_html( $field['label'] ); ?> (Confirm)
+                                <?php if ( $field['required'] ) : ?>
+                                    <span class="fb-required">*</span>
+                                <?php endif; ?>
+                                <?php if ( ! empty( $field['tooltip'] ) ) : ?>
+                                    <span class="fb-tooltip-icon dashicons dashicons-info" data-tooltip="<?php echo esc_attr( $field['tooltip'] ); ?>"></span>
+                                <?php endif; ?>
+                            </label>
+                            <input 
+                                type="email" 
+                                id="<?php echo esc_attr( $confirm_field_id ); ?>" 
+                                name="<?php echo esc_attr( $confirm_field_name ); ?>" 
+                                value=""
+                                placeholder="Re-enter your email"
+                                <?php echo $required_attr; ?>
+                                <?php echo $advanced_attrs_string; ?>
+                            />
+                            <?php
+                        }
                         break;
                         
                     case 'number':
                         ?>
-                        <input 
-                            type="number" 
-                            id="<?php echo esc_attr( $field_id ); ?>" 
-                            name="<?php echo esc_attr( $field_name ); ?>" 
-                            value="<?php echo esc_attr( $field['default_value'] ); ?>"
-                            placeholder="<?php echo esc_attr( $field['placeholder'] ); ?>"
-                            <?php echo $required_attr; ?>
-                        />
+                        <?php if ( ! empty( $field['prefix'] ) || ! empty( $field['suffix'] ) ) : ?>
+                            <div class="fb-number-wrapper" 
+                                 data-validation-rule="<?php echo esc_attr( $field['validation_rule'] ); ?>"
+                                 data-auto-format="<?php echo esc_attr( $field['auto_format'] ? '1' : '0' ); ?>"
+                                 data-field-index="<?php echo esc_attr( $index ); ?>">
+                                <?php if ( ! empty( $field['prefix'] ) ) : ?>
+                                    <span class="fb-number-prefix"><?php echo esc_html( $field['prefix'] ); ?></span>
+                                <?php endif; ?>
+                                <input 
+                                    type="number" 
+                                    id="<?php echo esc_attr( $field_id ); ?>" 
+                                    name="<?php echo esc_attr( $field_name ); ?>" 
+                                    value="<?php echo esc_attr( $field['default_value'] ); ?>"
+                                    placeholder="<?php echo esc_attr( $field['placeholder'] ); ?>"
+                                    class="fb-number-input"
+                                    data-validation-rule="<?php echo esc_attr( $field['validation_rule'] ); ?>"
+                                    data-auto-format="<?php echo esc_attr( $field['auto_format'] ? '1' : '0' ); ?>"
+                                    <?php echo $required_attr; ?>
+                                    <?php echo $advanced_attrs_string; ?>
+                                />
+                                <?php if ( ! empty( $field['suffix'] ) ) : ?>
+                                    <span class="fb-number-suffix"><?php echo esc_html( $field['suffix'] ); ?></span>
+                                <?php endif; ?>
+                            </div>
+                        <?php else : ?>
+                            <input 
+                                type="number" 
+                                id="<?php echo esc_attr( $field_id ); ?>" 
+                                name="<?php echo esc_attr( $field_name ); ?>" 
+                                value="<?php echo esc_attr( $field['default_value'] ); ?>"
+                                placeholder="<?php echo esc_attr( $field['placeholder'] ); ?>"
+                                class="fb-number-input"
+                                data-validation-rule="<?php echo esc_attr( $field['validation_rule'] ); ?>"
+                                data-auto-format="<?php echo esc_attr( $field['auto_format'] ? '1' : '0' ); ?>"
+                                data-field-index="<?php echo esc_attr( $index ); ?>"
+                                <?php echo $required_attr; ?>
+                                <?php echo $advanced_attrs_string; ?>
+                            />
+                        <?php endif; ?>
                         <?php
                         break;
                         
@@ -185,78 +322,375 @@ class Form_Builder {
                             value="<?php echo esc_attr( $field['default_value'] ); ?>"
                             placeholder="<?php echo esc_attr( $field['placeholder'] ); ?>"
                             <?php echo $required_attr; ?>
+                            <?php echo $advanced_attrs_string; ?>
                         />
                         <?php
+                        // Render confirm password field if enabled
+                        if ( ! empty( $field['confirm_password'] ) ) {
+                            $confirm_field_id = $field_id . '_confirm';
+                            $confirm_field_name = $field_name . '_confirm';
+                            ?>
+                            </div>
+                            <div class="fb-field-input">
+                            <label for="<?php echo esc_attr( $confirm_field_id ); ?>" class="fb-field-label fb-confirm-password-label">
+                                <?php echo esc_html( $field['label'] ); ?> (Confirm)
+                                <?php if ( $field['required'] ) : ?>
+                                    <span class="fb-required">*</span>
+                                <?php endif; ?>
+                                <?php if ( ! empty( $field['tooltip'] ) ) : ?>
+                                    <span class="fb-tooltip-wrapper">
+                                        <span class="fb-tooltip-icon dashicons dashicons-info" data-tooltip="<?php echo esc_attr( $field['tooltip'] ); ?>"></span>
+                                        <span class="fb-tooltip-bubble"><?php echo esc_html( $field['tooltip'] ); ?></span>
+                                    </span>
+                                <?php endif; ?>
+                            </label>
+                            <input 
+                                type="password" 
+                                id="<?php echo esc_attr( $confirm_field_id ); ?>" 
+                                name="<?php echo esc_attr( $confirm_field_name ); ?>" 
+                                value=""
+                                placeholder="Re-enter your password"
+                                <?php echo $required_attr; ?>
+                                <?php echo $advanced_attrs_string; ?>
+                            />
+                            <?php
+                        }
                         break;
                         
                     case 'textarea':
+                        $rows = ! empty( $field['rows'] ) ? (int) $field['rows'] : 4;
+                        $resizable_style = '';
+                        if ( isset( $field['resizable'] ) && ! $field['resizable'] ) {
+                            $resizable_style = ' style="resize: none;"';
+                        }
+                        
+                        // Build validation data attributes only if they have values
+                        $validation_attrs = '';
+                        if ( ! empty( $field['validation_rule'] ) ) {
+                            $validation_attrs .= ' data-validation-rule="' . esc_attr( $field['validation_rule'] ) . '"';
+                        }
+                        if ( ! empty( $field['custom_validation_regex'] ) ) {
+                            $validation_attrs .= ' data-custom-regex="' . esc_attr( $field['custom_validation_regex'] ) . '"';
+                        }
                         ?>
                         <textarea 
                             id="<?php echo esc_attr( $field_id ); ?>" 
                             name="<?php echo esc_attr( $field_name ); ?>" 
                             placeholder="<?php echo esc_attr( $field['placeholder'] ); ?>"
-                            rows="4"
+                            rows="<?php echo esc_attr( $rows ); ?>"
                             <?php echo $required_attr; ?>
+                            <?php echo $advanced_attrs_string; ?>
+                            <?php echo $resizable_style; ?>
+                            <?php echo $validation_attrs; ?>
                         ><?php echo esc_textarea( $field['default_value'] ); ?></textarea>
                         <?php
                         break;
                         
                     case 'date':
+                        // Prepare date field attributes
+                        $date_config = array(
+                            'format' => $field['date_format'] ?? 'YYYY-MM-DD',
+                            'disable_past' => $field['disable_past_dates'] ?? false,
+                            'disable_future' => $field['disable_future_dates'] ?? false,
+                            'min_date' => $field['min_date'] ?? '',
+                            'max_date' => $field['max_date'] ?? '',
+                            'relative_rule' => $field['relative_date_rule'] ?? '',
+                            'relative_days' => $field['relative_date_days'] ?? '',
+                            'auto_fill_today' => $field['auto_fill_today'] ?? false,
+                        );
+                        
+                        // Auto-fill today's date if enabled
+                        $initial_value = $field['default_value'];
+                        if (empty($initial_value) && $date_config['auto_fill_today']) {
+                            $initial_value = date('Y-m-d');
+                        }
+                        
+                        // Format the date according to the selected format (for both default and auto-fill)
+                        if (!empty($initial_value)) {
+                            // Parse the date (assuming it's in Y-m-d format from admin)
+                            $date_obj = DateTime::createFromFormat('Y-m-d', $initial_value);
+                            if ($date_obj) {
+                                // Format according to field format
+                                if ($date_config['format'] === 'MM/DD/YYYY') {
+                                    $initial_value = $date_obj->format('m/d/Y');
+                                } elseif ($date_config['format'] === 'DD/MM/YYYY') {
+                                    $initial_value = $date_obj->format('d/m/Y');
+                                } elseif ($date_config['format'] === 'DD-MM-YYYY') {
+                                    $initial_value = $date_obj->format('d-m-Y');
+                                } else {
+                                    // Default to YYYY-MM-DD
+                                    $initial_value = $date_obj->format('Y-m-d');
+                                }
+                            }
+                        }
+                        
+                        // Check if field should be disabled
+                        $disabled_attr = '';
+                        if (isset($field['disabled']) && $field['disabled']) {
+                            $disabled_attr = 'disabled';
+                        }
                         ?>
-                        <input 
-                            type="date" 
-                            id="<?php echo esc_attr( $field_id ); ?>" 
-                            name="<?php echo esc_attr( $field_name ); ?>" 
-                            value="<?php echo esc_attr( $field['default_value'] ); ?>"
-                            <?php echo $required_attr; ?>
-                        />
+                        <div class="fb-date-input-wrapper">
+                            <input 
+                                type="text" 
+                                id="<?php echo esc_attr( $field_id ); ?>" 
+                                name="<?php echo esc_attr( $field_name ); ?>" 
+                                class="fb-date-picker"
+                                value="<?php echo esc_attr( $initial_value ); ?>"
+                                data-date-config="<?php echo esc_attr( wp_json_encode( $date_config ) ); ?>"
+                                readonly
+                                <?php echo $disabled_attr; ?>
+                                <?php echo $required_attr; ?>
+                            />
+                            <span class="fb-date-icon dashicons dashicons-calendar-alt"></span>
+                        </div>
                         <?php
                         break;
                         
                     case 'time':
+                        // Build time field attributes from advanced options
+                        $time_attrs = array();
+                        if ( ! empty( $field['min_time'] ) ) {
+                            $time_attrs[] = 'min="' . esc_attr( $field['min_time'] ) . '"';
+                        }
+                        if ( ! empty( $field['max_time'] ) ) {
+                            $time_attrs[] = 'max="' . esc_attr( $field['max_time'] ) . '"';
+                        }
+                        
+                        // Build time configuration for frontend processing
+                        $time_config = array(
+                            'format' => $field['time_format'] ?? '24-hour',
+                            'auto_fill_current' => $field['auto_fill_current_time'] ?? false,
+                            'time_source' => $field['time_source'] ?? 'local',
+                            'exclude_times' => $field['exclude_times'] ?? '',
+                            'exclude_times_list' => $field['exclude_times_list'] ?? array(),
+                            'default_time' => $field['default_time'] ?? '',
+                            'custom_time_value' => $field['custom_time_value'] ?? '',
+                            'min_time' => $field['min_time'] ?? '',
+                            'max_time' => $field['max_time'] ?? '',
+                            'time_step' => $field['time_step'] ?? '15'
+                        );
+                        
+                        // Determine default value
+                        $time_default_value = $field['default_value'];
+                        if ( empty( $time_default_value ) && ! empty( $field['auto_fill_current_time'] ) ) {
+                            if ( $field['time_source'] === 'server' ) {
+                                $time_default_value = current_time( 'H:i' );
+                            }
+                            // For local time, we'll handle this in JavaScript
+                        } elseif ( empty( $time_default_value ) && $field['default_time'] === 'current' ) {
+                            $time_default_value = current_time( 'H:i' );
+                        } elseif ( empty( $time_default_value ) && $field['default_time'] === 'opening_hours' ) {
+                            $time_default_value = '09:00';
+                        } elseif ( empty( $time_default_value ) && $field['default_time'] === 'custom' && ! empty( $field['custom_time_value'] ) ) {
+                            $time_default_value = $field['custom_time_value'];
+                        }
+                        
+                        // Check if field should be disabled
+                        $disabled_attr = '';
+                        if (isset($field['disabled']) && $field['disabled']) {
+                            $disabled_attr = 'disabled';
+                        }
                         ?>
-                        <input 
-                            type="time" 
-                            id="<?php echo esc_attr( $field_id ); ?>" 
-                            name="<?php echo esc_attr( $field_name ); ?>" 
-                            value="<?php echo esc_attr( $field['default_value'] ); ?>"
-                            <?php echo $required_attr; ?>
-                        />
+                        <div class="fb-time-input-wrapper">
+                            <input 
+                                type="time" 
+                                id="<?php echo esc_attr( $field_id ); ?>" 
+                                name="<?php echo esc_attr( $field_name ); ?>" 
+                                value="<?php echo esc_attr( $time_default_value ); ?>"
+                                class="fb-time-field fb-time-native-input"
+                                data-time-config="<?php echo esc_attr( wp_json_encode( $time_config ) ); ?>"
+                                <?php echo $disabled_attr; ?>
+                                <?php echo $required_attr; ?>
+                                <?php echo implode( ' ', $time_attrs ); ?>
+                                style="display: none;"
+                            />
+                            <div class="fb-custom-time-picker" data-field-id="<?php echo esc_attr( $field_id ); ?>">
+                                <div class="fb-time-display">
+                                    <span class="fb-time-hours">--</span>
+                                    <span class="fb-time-separator">:</span>
+                                    <span class="fb-time-minutes">--</span>
+                                    <span class="fb-time-period" style="<?php echo $time_config['format'] === '24-hour' ? 'display: none;' : ''; ?>">AM</span>
+                                </div>
+                                <span class="fb-time-icon dashicons dashicons-clock"></span>
+                            </div>
+                        </div>
                         <?php
                         break;
                         
                     case 'selectbox':
-                        ?>
-                        <select 
-                            id="<?php echo esc_attr( $field_id ); ?>" 
-                            name="<?php echo esc_attr( $field_name ); ?>"
-                            <?php echo $required_attr; ?>
-                        >
-                            <?php if ( ! empty( $field['placeholder'] ) ) : ?>
-                                <option value=""><?php echo esc_html( $field['placeholder'] ); ?></option>
-                            <?php endif; ?>
-                            <?php foreach ( $field['options'] as $option ) : ?>
-                                <option value="<?php echo esc_attr( $option ); ?>" <?php selected( $field['default_value'], $option ); ?>>
-                                    <?php echo esc_html( $option ); ?>
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
-                        <?php
+                        // Check if advanced features are enabled
+                        $use_custom_selectbox = !empty($field['multi_select']) || !empty($field['searchable']);
+                        
+                        if ($use_custom_selectbox) {
+                            // Custom selectbox for advanced features
+                            $selectbox_config = array(
+                                'multi_select' => !empty($field['multi_select']),
+                                'searchable' => !empty($field['searchable']),
+                                'min_selections' => !empty($field['min_selections']) ? (int)$field['min_selections'] : 0,
+                                'max_selections' => !empty($field['max_selections']) ? (int)$field['max_selections'] : 0,
+                                'placeholder' => !empty($field['placeholder']) ? $field['placeholder'] : 'Select an option...'
+                            );
+                            
+                            // Prepare selected values
+                            $selected_values = array();
+                            if (!empty($field['default_value'])) {
+                                if (is_array($field['default_value'])) {
+                                    $selected_values = $field['default_value'];
+                                } else {
+                                    $selected_values = explode(',', $field['default_value']);
+                                }
+                            }
+                            
+                            // Get default selections from options
+                            foreach ($field['options'] as $option) {
+                                if (is_array($option) && !empty($option['default'])) {
+                                    $selected_values[] = $option['text'];
+                                }
+                            }
+                            
+                            $selected_values = array_unique($selected_values);
+                            ?>
+                            <div class="fb-custom-selectbox-wrapper">
+                                <!-- Hidden input to store the actual values -->
+                                <input 
+                                    type="hidden" 
+                                    id="<?php echo esc_attr( $field_id ); ?>" 
+                                    name="<?php echo esc_attr( $field_name ); ?><?php echo $selectbox_config['multi_select'] ? '[]' : ''; ?>"
+                                    value="<?php echo esc_attr( implode(',', $selected_values) ); ?>"
+                                    <?php echo $required_attr; ?>
+                                />
+                                
+                                <!-- Custom selectbox -->
+                                <div 
+                                    class="fb-custom-selectbox"
+                                    data-field-id="<?php echo esc_attr( $field_id ); ?>"
+                                    data-config="<?php echo esc_attr( wp_json_encode( $selectbox_config ) ); ?>"
+                                >
+                                    <div class="fb-selectbox-trigger">
+                                        <div class="fb-selectbox-display">
+                                            <span class="fb-selectbox-placeholder"><?php echo esc_html( $selectbox_config['placeholder'] ); ?></span>
+                                            <div class="fb-selectbox-selected-items"></div>
+                                        </div>
+                                        <span class="fb-selectbox-arrow dashicons dashicons-arrow-down-alt2"></span>
+                                    </div>
+                                    
+                                    <div class="fb-selectbox-dropdown">
+                                        <?php if ($selectbox_config['searchable']) : ?>
+                                            <div class="fb-selectbox-search">
+                                                <input 
+                                                    type="text" 
+                                                    class="fb-selectbox-search-input" 
+                                                    placeholder="Search options..."
+                                                    autocomplete="off"
+                                                />
+                                                <span class="fb-selectbox-search-icon dashicons dashicons-search"></span>
+                                            </div>
+                                        <?php endif; ?>
+                                        
+                                        <div class="fb-selectbox-options">
+                                            <?php foreach ( $field['options'] as $option ) : ?>
+                                                <?php 
+                                                // Handle both old format (string) and new format (object)
+                                                if ( is_array( $option ) ) {
+                                                    $option_text = $option['text'];
+                                                    $option_value = $option['text'];
+                                                    $is_default = $option['default'] ?? false;
+                                                    $is_disabled = $option['disabled'] ?? false;
+                                                } else {
+                                                    $option_text = $option;
+                                                    $option_value = $option;
+                                                    $is_default = in_array($option, $selected_values);
+                                                    $is_disabled = false;
+                                                }
+                                                
+                                                $is_selected = in_array($option_value, $selected_values) || $is_default;
+                                                ?>
+                                                <div 
+                                                    class="fb-selectbox-option<?php echo $is_selected ? ' selected' : ''; ?><?php echo $is_disabled ? ' disabled' : ''; ?>"
+                                                    data-value="<?php echo esc_attr( $option_value ); ?>"
+                                                    <?php if ($is_disabled) echo 'data-disabled="true"'; ?>
+                                                >
+                                                    <?php if ($selectbox_config['multi_select']) : ?>
+                                                        <span class="fb-selectbox-checkbox">
+                                                            <span class="dashicons dashicons-yes"></span>
+                                                        </span>
+                                                    <?php endif; ?>
+                                                    <span class="fb-selectbox-option-text"><?php echo esc_html( $option_text ); ?></span>
+                                                </div>
+                                            <?php endforeach; ?>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <?php
+                        } else {
+                            // Standard HTML select for simple selectbox
+                            ?>
+                            <select 
+                                id="<?php echo esc_attr( $field_id ); ?>" 
+                                name="<?php echo esc_attr( $field_name ); ?>"
+                                <?php echo $required_attr; ?>
+                            >
+                                <?php if ( ! empty( $field['placeholder'] ) ) : ?>
+                                    <option value=""><?php echo esc_html( $field['placeholder'] ); ?></option>
+                                <?php endif; ?>
+                                <?php foreach ( $field['options'] as $option ) : ?>
+                                    <?php 
+                                    // Handle both old format (string) and new format (object)
+                                    if ( is_array( $option ) ) {
+                                        $option_text = $option['text'];
+                                        $option_value = $option['text'];
+                                        $is_default = $option['default'] ?? false;
+                                        $is_disabled = $option['disabled'] ?? false;
+                                    } else {
+                                        $option_text = $option;
+                                        $option_value = $option;
+                                        $is_default = ( $field['default_value'] === $option );
+                                        $is_disabled = false;
+                                    }
+                                    ?>
+                                    <option 
+                                        value="<?php echo esc_attr( $option_value ); ?>" 
+                                        <?php selected( $is_default ); ?>
+                                        <?php disabled( $is_disabled ); ?>
+                                    >
+                                        <?php echo esc_html( $option_text ); ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                            <?php
+                        }
                         break;
                         
                     case 'radio':
                         ?>
                         <div class="fb-radio-group">
                             <?php foreach ( $field['options'] as $option_index => $option ) : ?>
-                                <label class="fb-radio-option">
+                                <?php 
+                                // Handle both old format (string) and new format (object)
+                                if ( is_array( $option ) ) {
+                                    $option_text = $option['text'];
+                                    $option_value = $option['text'];
+                                    $is_default = $option['default'] ?? false;
+                                    $is_disabled = $option['disabled'] ?? false;
+                                } else {
+                                    $option_text = $option;
+                                    $option_value = $option;
+                                    $is_default = ( $field['default_value'] === $option );
+                                    $is_disabled = false;
+                                }
+                                ?>
+                                <label class="fb-radio-option<?php echo $is_disabled ? ' disabled' : ''; ?>">
                                     <input 
                                         type="radio" 
                                         name="<?php echo esc_attr( $field_name ); ?>" 
-                                        value="<?php echo esc_attr( $option ); ?>"
-                                        <?php checked( $field['default_value'], $option ); ?>
+                                        value="<?php echo esc_attr( $option_value ); ?>"
+                                        <?php checked( $is_default ); ?>
+                                        <?php disabled( $is_disabled ); ?>
                                         <?php echo $required_attr; ?>
                                     />
-                                    <span><?php echo esc_html( $option ); ?></span>
+                                    <span><?php echo esc_html( $option_text ); ?></span>
                                 </label>
                             <?php endforeach; ?>
                         </div>
@@ -267,18 +701,29 @@ class Form_Builder {
                         ?>
                         <div class="fb-checkbox-group">
                             <?php foreach ( $field['options'] as $option_index => $option ) : ?>
-                                <label class="fb-checkbox-option">
+                                <?php 
+                                // Handle both old format (string) and new format (object)
+                                if ( is_array( $option ) ) {
+                                    $option_text = $option['text'];
+                                    $option_value = $option['text'];
+                                    $is_default = $option['default'] ?? false;
+                                    $is_disabled = $option['disabled'] ?? false;
+                                } else {
+                                    $option_text = $option;
+                                    $option_value = $option;
+                                    $is_default = is_array( $field['default_value'] ) ? in_array( $option, $field['default_value'] ) : false;
+                                    $is_disabled = false;
+                                }
+                                ?>
+                                <label class="fb-checkbox-option<?php echo $is_disabled ? ' disabled' : ''; ?>">
                                     <input 
                                         type="checkbox" 
                                         name="<?php echo esc_attr( $field_name ); ?>[]" 
-                                        value="<?php echo esc_attr( $option ); ?>"
-                                        <?php 
-                                        if ( is_array( $field['default_value'] ) ) {
-                                            checked( in_array( $option, $field['default_value'] ) );
-                                        }
-                                        ?>
+                                        value="<?php echo esc_attr( $option_value ); ?>"
+                                        <?php checked( $is_default ); ?>
+                                        <?php disabled( $is_disabled ); ?>
                                     />
-                                    <span><?php echo esc_html( $option ); ?></span>
+                                    <span><?php echo esc_html( $option_text ); ?></span>
                                 </label>
                             <?php endforeach; ?>
                         </div>
@@ -287,6 +732,41 @@ class Form_Builder {
                 }
                 ?>
             </div>
+            
+            <?php 
+            // Add character counter for text fields if enabled
+            if ( $field['character_counter'] && ! empty( $field['max_length'] ) && in_array( $field['type'], array( 'textbox', 'textarea', 'password' ) ) ) :
+                ?>
+                <div class="fb-character-counter" id="<?php echo esc_attr( $field_id ); ?>_counter">
+                    <span class="fb-char-count">0</span> / <span class="fb-char-max"><?php echo esc_html( $field['max_length'] ); ?></span>
+                </div>
+                <script>
+                    (function() {
+                        const field = document.getElementById('<?php echo esc_js( $field_id ); ?>');
+                        const counter = document.getElementById('<?php echo esc_js( $field_id ); ?>_counter');
+                        const charCount = counter.querySelector('.fb-char-count');
+                        
+                        function updateCounter() {
+                            charCount.textContent = field.value.length;
+                        }
+                        
+                        field.addEventListener('input', updateCounter);
+                        field.addEventListener('keyup', updateCounter);
+                        updateCounter();
+                    })();
+                </script>
+                <?php
+            endif;
+            
+            // Add help text if provided
+            if ( ! empty( $field['help_text'] ) ) :
+                ?>
+                <div class="fb-help-text">
+                    <?php echo esc_html( $field['help_text'] ); ?>
+                </div>
+                <?php
+            endif;
+            ?>
         </div>
         <?php
         return ob_get_clean();
@@ -409,7 +889,9 @@ class Form_Builder {
             'form_background_color' => '#FFFFFF',
             'field_spacing' => '',
             'placeholder_color' => '',
-            'placeholder_italic' => false
+            'placeholder_italic' => false,
+            'enable_custom_error_messages' => false,
+            'custom_error_message_text' => __( 'Please correct the errors below:', 'form-builder' )
         );
         
         $settings = wp_parse_args( $form_settings, $defaults );
@@ -426,6 +908,22 @@ class Form_Builder {
                     </small>
                 </p>
                 
+                <p>
+                    <label>
+                        <input type="checkbox" name="fb_enable_custom_error_messages" value="1" <?php checked( $settings['enable_custom_error_messages'] ); ?> />
+                        <?php esc_html_e( 'Enable Custom Error Messages', 'form-builder' ); ?>
+                    </label>
+                    <small style="display: block; color: #666; margin-top: 4px;">
+                        <?php esc_html_e( 'Show custom error messages at the top of the form when validation fails.', 'form-builder' ); ?>
+                    </small>
+                </p>
+                
+                <div id="fb-custom-error-message-field" style="<?php echo $settings['enable_custom_error_messages'] ? '' : 'display: none;'; ?>">
+                    <p>
+                        <label for="fb-custom-error-message-text"><?php esc_html_e( 'Error Message Text:', 'form-builder' ); ?></label>
+                        <input type="text" id="fb-custom-error-message-text" name="fb_custom_error_message_text" value="<?php echo esc_attr( $settings['custom_error_message_text'] ); ?>" style="width: 100%;" placeholder="<?php esc_attr_e( 'Please correct the errors below:', 'form-builder' ); ?>" />
+                    </p>
+                </div>
 
             </div>
             
@@ -757,7 +1255,9 @@ class Form_Builder {
             'placeholder' => '',
             'default_value' => '',
             'required' => false,
-            'options' => array()
+            'options' => array(),
+            'custom_class' => '',
+            'advanced_options' => false
         ) );
         ?>
         <div class="fb-field-card" data-index="<?php echo esc_attr( $index ); ?>">
@@ -797,14 +1297,32 @@ class Form_Builder {
                             <td><label><?php esc_html_e( 'Label:', 'form-builder' ); ?></label></td>
                             <td><input type="text" class="fb-field-label" value="<?php echo esc_attr( $field['label'] ); ?>" /></td>
                         </tr>
+                        <?php if ( ! in_array( $field['type'], array( 'date', 'time', 'checkbox', 'radio' ), true ) ) : ?>
                         <tr>
                             <td><label><?php esc_html_e( 'Placeholder:', 'form-builder' ); ?></label></td>
                             <td><input type="text" class="fb-field-placeholder" value="<?php echo esc_attr( $field['placeholder'] ); ?>" /></td>
                         </tr>
+                        <?php endif; ?>
+                        <?php if ( ! in_array( $field['type'], array( 'time', 'checkbox', 'radio', 'selectbox' ), true ) ) : ?>
                         <tr>
-                            <td><label><?php esc_html_e( 'Default Value:', 'form-builder' ); ?></label></td>
-                            <td><input type="text" class="fb-field-default-value" value="<?php echo esc_attr( $field['default_value'] ); ?>" /></td>
+                            <td><label><?php 
+                                if ( $field['type'] === 'date' ) {
+                                    esc_html_e( 'Default Date:', 'form-builder' );
+                                } else {
+                                    esc_html_e( 'Default Value:', 'form-builder' );
+                                }
+                            ?></label></td>
+                            <td>
+                                <?php
+                                $default_input_type = 'text';
+                                if ( $field['type'] === 'date' ) {
+                                    $default_input_type = 'date';
+                                }
+                                ?>
+                                <input type="<?php echo esc_attr( $default_input_type ); ?>" class="fb-field-default-value" value="<?php echo esc_attr( $field['default_value'] ); ?>" />
+                            </td>
                         </tr>
+                        <?php endif; ?>
                         <tr>
                             <td><label><?php esc_html_e( 'Required:', 'form-builder' ); ?></label></td>
                             <td>
@@ -814,6 +1332,10 @@ class Form_Builder {
                                 </label>
                             </td>
                         </tr>
+                        <tr>
+                            <td><label><?php esc_html_e( 'Custom Class:', 'form-builder' ); ?></label></td>
+                            <td><input type="text" class="fb-field-custom-class" value="<?php echo esc_attr( $field['custom_class'] ); ?>" placeholder="<?php esc_attr_e( 'CSS class name', 'form-builder' ); ?>" /></td>
+                        </tr>
                         <?php if ( in_array( $field['type'], array( 'selectbox', 'radio', 'checkbox' ) ) ) : ?>
                         <tr>
                             <td><label><?php esc_html_e( 'Options:', 'form-builder' ); ?></label></td>
@@ -821,9 +1343,39 @@ class Form_Builder {
                                 <div class="fb-field-options">
                                     <?php if ( ! empty( $field['options'] ) ) : ?>
                                         <?php foreach ( $field['options'] as $option_index => $option ) : ?>
-                                            <div class="fb-option-row">
-                                                <input type="text" class="fb-option-value" value="<?php echo esc_attr( $option ); ?>" placeholder="<?php esc_attr_e( 'Option text', 'form-builder' ); ?>" />
-                                                <button type="button" class="fb-remove-option">
+                                            <?php 
+                                            // Handle both old format (string) and new format (array)
+                                            if ( is_array( $option ) ) {
+                                                $option_text = $option['text'] ?? '';
+                                                $is_default = $option['default'] ?? false;
+                                                $is_disabled = $option['disabled'] ?? false;
+                                            } else {
+                                                $option_text = $option;
+                                                $is_default = false;
+                                                $is_disabled = false;
+                                            }
+                                            ?>
+                                            <div class="fb-option-row" data-option-index="<?php echo esc_attr( $option_index ); ?>">
+                                                <div class="fb-option-controls">
+                                                    <button type="button" class="fb-option-move-up" title="<?php esc_attr_e( 'Move Up', 'form-builder' ); ?>">
+                                                        <span class="dashicons dashicons-arrow-up-alt2"></span>
+                                                    </button>
+                                                    <button type="button" class="fb-option-move-down" title="<?php esc_attr_e( 'Move Down', 'form-builder' ); ?>">
+                                                        <span class="dashicons dashicons-arrow-down-alt2"></span>
+                                                    </button>
+                                                </div>
+                                                <input type="text" class="fb-option-value" value="<?php echo esc_attr( $option_text ); ?>" placeholder="<?php esc_attr_e( 'Option text', 'form-builder' ); ?>" />
+                                                <div class="fb-option-settings">
+                                                    <label class="fb-option-default<?php echo $is_default ? ' selected' : ''; ?>" title="<?php esc_attr_e( 'Default selected', 'form-builder' ); ?>">
+                                                        <input type="<?php echo $field['type'] === 'checkbox' ? 'checkbox' : 'radio'; ?>" name="fb-default-option" <?php checked( $is_default ); ?> />
+                                                        <span class="dashicons dashicons-yes"></span>
+                                                    </label>
+                                                    <label class="fb-option-disabled<?php echo $is_disabled ? ' selected' : ''; ?>" title="<?php esc_attr_e( 'Disabled option', 'form-builder' ); ?>">
+                                                        <input type="checkbox" class="fb-option-disabled-input" <?php checked( $is_disabled ); ?> />
+                                                        <span class="dashicons dashicons-dismiss"></span>
+                                                    </label>
+                                                </div>
+                                                <button type="button" class="fb-remove-option" title="<?php esc_attr_e( 'Remove Option', 'form-builder' ); ?>">
                                                     <span class="dashicons dashicons-no-alt"></span>
                                                 </button>
                                             </div>
@@ -837,7 +1389,25 @@ class Form_Builder {
                             </td>
                         </tr>
                         <?php endif; ?>
+                        <tr>
+                            <td><label><?php esc_html_e( 'Advanced Options:', 'form-builder' ); ?></label></td>
+                            <td>
+                                <label class="fb-toggle">
+                                    <input type="checkbox" class="fb-field-advanced-options" <?php checked( $field['advanced_options'] ); ?> />
+                                    <span class="fb-toggle-slider"></span>
+                                </label>
+                                <p class="description"><?php esc_html_e( 'Enable advanced field configuration options', 'form-builder' ); ?></p>
+                            </td>
+                        </tr>
                     </table>
+                    
+                    <!-- Advanced Options Panel -->
+                    <div class="fb-advanced-options-panel" style="<?php echo $field['advanced_options'] ? '' : 'display: none;'; ?>">
+                        <h4><?php esc_html_e( 'Advanced Settings', 'form-builder' ); ?></h4>
+                        <table class="fb-field-settings-table">
+                            <?php $this->render_advanced_field_options( $field ); ?>
+                        </table>
+                    </div>
                     
                     <div class="fb-field-settings-actions">
                         <button type="button" class="fb-save-field button button-primary"><?php esc_html_e( 'Save', 'form-builder' ); ?></button>
@@ -849,6 +1419,938 @@ class Form_Builder {
             <!-- Hidden field data -->
             <script type="application/json" class="fb-field-data"><?php echo wp_json_encode( $field ); ?></script>
         </div>
+        <?php
+    }
+
+    /**
+     * Render advanced field options based on field type.
+     */
+    private function render_advanced_field_options( $field ) {
+        switch ( $field['type'] ) {
+            case 'textbox':
+                $this->render_text_advanced_options( $field );
+                break;
+            case 'email':
+                $this->render_email_advanced_options( $field );
+                break;
+            case 'number':
+                $this->render_number_advanced_options( $field );
+                break;
+            case 'password':
+                $this->render_password_advanced_options( $field );
+                break;
+            case 'textarea':
+                $this->render_textarea_advanced_options( $field );
+                break;
+            case 'date':
+                $this->render_date_advanced_options( $field );
+                break;
+            case 'time':
+                $this->render_time_advanced_options( $field );
+                break;
+            case 'selectbox':
+                $this->render_selectbox_advanced_options( $field );
+                break;
+            case 'radio':
+                $this->render_radio_advanced_options( $field );
+                break;
+            case 'checkbox':
+                $this->render_checkbox_advanced_options( $field );
+                break;
+        }
+    }
+
+    /**
+     * Render text field advanced options.
+     */
+    private function render_text_advanced_options( $field ) {
+        // Set default values for advanced options
+        $field = wp_parse_args( $field, array(
+            'min_length' => '',
+            'max_length' => '',
+            'character_counter' => false,
+            'readonly' => false,
+            'disabled' => false,
+            'tooltip' => '',
+            'help_text' => ''
+        ) );
+        ?>
+        <tr>
+            <td><label><?php esc_html_e( 'Min Length:', 'form-builder' ); ?></label></td>
+            <td><input type="number" class="fb-field-min-length" value="<?php echo esc_attr( $field['min_length'] ); ?>" min="0" placeholder="<?php esc_attr_e( 'Minimum characters', 'form-builder' ); ?>" /></td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Max Length:', 'form-builder' ); ?></label></td>
+            <td><input type="number" class="fb-field-max-length" value="<?php echo esc_attr( $field['max_length'] ); ?>" min="0" placeholder="<?php esc_attr_e( 'Maximum characters', 'form-builder' ); ?>" /></td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Character Counter:', 'form-builder' ); ?></label></td>
+            <td>
+                <label class="fb-toggle">
+                    <input type="checkbox" class="fb-field-character-counter" <?php checked( $field['character_counter'] ); ?> />
+                    <span class="fb-toggle-slider"></span>
+                </label>
+                <p class="description"><?php esc_html_e( 'Show character count vs maximum', 'form-builder' ); ?></p>
+            </td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Read-Only:', 'form-builder' ); ?></label></td>
+            <td>
+                <label class="fb-toggle">
+                    <input type="checkbox" class="fb-field-readonly" <?php checked( $field['readonly'] ); ?> />
+                    <span class="fb-toggle-slider"></span>
+                </label>
+            </td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Disabled:', 'form-builder' ); ?></label></td>
+            <td>
+                <label class="fb-toggle">
+                    <input type="checkbox" class="fb-field-disabled" <?php checked( $field['disabled'] ); ?> />
+                    <span class="fb-toggle-slider"></span>
+                </label>
+            </td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Tooltip:', 'form-builder' ); ?></label></td>
+            <td><input type="text" class="fb-field-tooltip" value="<?php echo esc_attr( $field['tooltip'] ); ?>" placeholder="<?php esc_attr_e( 'Tooltip text on hover', 'form-builder' ); ?>" /></td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Help Text:', 'form-builder' ); ?></label></td>
+            <td><textarea class="fb-field-help-text" rows="2" placeholder="<?php esc_attr_e( 'Help text below field', 'form-builder' ); ?>"><?php echo esc_textarea( $field['help_text'] ); ?></textarea></td>
+        </tr>
+        <?php
+    }
+
+    /**
+     * Render number field advanced options.
+     */
+    private function render_number_advanced_options( $field ) {
+        // Set default values for advanced options
+        $field = wp_parse_args( $field, array(
+            'min_value' => '',
+            'max_value' => '',
+            'step' => '',
+            'readonly' => false,
+            'disabled' => false,
+            'tooltip' => '',
+            'help_text' => '',
+            'validation_rule' => '',
+            'auto_format' => false,
+            'prefix' => '',
+            'suffix' => '',
+            'prefix_position' => 'left'
+        ) );
+        ?>
+        <tr>
+            <td><label><?php esc_html_e( 'Min Value:', 'form-builder' ); ?></label></td>
+            <td><input type="number" class="fb-field-min-value" value="<?php echo esc_attr( $field['min_value'] ); ?>" placeholder="<?php esc_attr_e( 'Minimum value', 'form-builder' ); ?>" /></td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Max Value:', 'form-builder' ); ?></label></td>
+            <td><input type="number" class="fb-field-max-value" value="<?php echo esc_attr( $field['max_value'] ); ?>" placeholder="<?php esc_attr_e( 'Maximum value', 'form-builder' ); ?>" /></td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Step:', 'form-builder' ); ?></label></td>
+            <td><input type="number" class="fb-field-step" value="<?php echo esc_attr( $field['step'] ); ?>" step="any" placeholder="<?php esc_attr_e( 'Step increment', 'form-builder' ); ?>" /></td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Read-Only:', 'form-builder' ); ?></label></td>
+            <td>
+                <label class="fb-toggle">
+                    <input type="checkbox" class="fb-field-readonly" <?php checked( $field['readonly'] ); ?> />
+                    <span class="fb-toggle-slider"></span>
+                </label>
+            </td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Disabled:', 'form-builder' ); ?></label></td>
+            <td>
+                <label class="fb-toggle">
+                    <input type="checkbox" class="fb-field-disabled" <?php checked( $field['disabled'] ); ?> />
+                    <span class="fb-toggle-slider"></span>
+                </label>
+            </td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Validation Rule:', 'form-builder' ); ?></label></td>
+            <td>
+                <select class="fb-field-validation-rule">
+                    <option value="" <?php selected( $field['validation_rule'], '' ); ?>><?php esc_html_e( 'None', 'form-builder' ); ?></option>
+                    <option value="integers_only" <?php selected( $field['validation_rule'], 'integers_only' ); ?>><?php esc_html_e( 'Integers Only', 'form-builder' ); ?></option>
+                    <option value="decimals_allowed" <?php selected( $field['validation_rule'], 'decimals_allowed' ); ?>><?php esc_html_e( 'Decimals Allowed', 'form-builder' ); ?></option>
+                    <option value="percentage" <?php selected( $field['validation_rule'], 'percentage' ); ?>><?php esc_html_e( 'Percentage (0-100)', 'form-builder' ); ?></option>
+                    <option value="currency" <?php selected( $field['validation_rule'], 'currency' ); ?>><?php esc_html_e( 'Currency Format', 'form-builder' ); ?></option>
+                </select>
+            </td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Auto Format:', 'form-builder' ); ?></label></td>
+            <td>
+                <label class="fb-toggle">
+                    <input type="checkbox" class="fb-field-auto-format" <?php checked( $field['auto_format'] ); ?> />
+                    <span class="fb-toggle-slider"></span>
+                </label>
+                <p class="description"><?php esc_html_e( 'Format numbers based on validation rule', 'form-builder' ); ?></p>
+            </td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Prefix:', 'form-builder' ); ?></label></td>
+            <td><input type="text" class="fb-field-prefix" value="<?php echo esc_attr( $field['prefix'] ); ?>" placeholder="<?php esc_attr_e( '$ or ₱', 'form-builder' ); ?>" /></td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Suffix:', 'form-builder' ); ?></label></td>
+            <td><input type="text" class="fb-field-suffix" value="<?php echo esc_attr( $field['suffix'] ); ?>" placeholder="<?php esc_attr_e( '% or units', 'form-builder' ); ?>" /></td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Tooltip:', 'form-builder' ); ?></label></td>
+            <td><input type="text" class="fb-field-tooltip" value="<?php echo esc_attr( $field['tooltip'] ); ?>" placeholder="<?php esc_attr_e( 'Tooltip text on hover', 'form-builder' ); ?>" /></td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Help Text:', 'form-builder' ); ?></label></td>
+            <td><textarea class="fb-field-help-text" rows="2" placeholder="<?php esc_attr_e( 'Help text below field', 'form-builder' ); ?>"><?php echo esc_textarea( $field['help_text'] ); ?></textarea></td>
+        </tr>
+        <?php
+    }
+
+    /**
+     * Render email field advanced options.
+     */
+    private function render_email_advanced_options( $field ) {
+        $field = wp_parse_args( $field, array(
+            'readonly' => false,
+            'disabled' => false,
+            'tooltip' => '',
+            'help_text' => '',
+            'confirm_email' => false,
+            'domain_restriction' => '',
+            'blacklist_disposable' => false,
+            'custom_regex' => ''
+        ) );
+        ?>
+        <tr>
+            <td><label><?php esc_html_e( 'Read-Only:', 'form-builder' ); ?></label></td>
+            <td>
+                <label class="fb-toggle">
+                    <input type="checkbox" class="fb-field-readonly" <?php checked( $field['readonly'] ); ?> />
+                    <span class="fb-toggle-slider"></span>
+                </label>
+            </td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Disabled:', 'form-builder' ); ?></label></td>
+            <td>
+                <label class="fb-toggle">
+                    <input type="checkbox" class="fb-field-disabled" <?php checked( $field['disabled'] ); ?> />
+                    <span class="fb-toggle-slider"></span>
+                </label>
+            </td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Confirm Email Field:', 'form-builder' ); ?></label></td>
+            <td>
+                <label class="fb-toggle">
+                    <input type="checkbox" class="fb-field-confirm-email" <?php checked( $field['confirm_email'] ); ?> />
+                    <span class="fb-toggle-slider"></span>
+                </label>
+                <p class="description"><?php esc_html_e( 'Add a second field for re-typing email', 'form-builder' ); ?></p>
+            </td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Domain Restriction:', 'form-builder' ); ?></label></td>
+            <td><input type="text" class="fb-field-domain-restriction" value="<?php echo esc_attr( $field['domain_restriction'] ); ?>" placeholder="<?php esc_attr_e( '@company.com (comma separated)', 'form-builder' ); ?>" /></td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Block Disposable Emails:', 'form-builder' ); ?></label></td>
+            <td>
+                <label class="fb-toggle">
+                    <input type="checkbox" class="fb-field-blacklist-disposable" <?php checked( $field['blacklist_disposable'] ); ?> />
+                    <span class="fb-toggle-slider"></span>
+                </label>
+            </td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Tooltip:', 'form-builder' ); ?></label></td>
+            <td><input type="text" class="fb-field-tooltip" value="<?php echo esc_attr( $field['tooltip'] ); ?>" placeholder="<?php esc_attr_e( 'Tooltip text on hover', 'form-builder' ); ?>" /></td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Help Text:', 'form-builder' ); ?></label></td>
+            <td><textarea class="fb-field-help-text" rows="2" placeholder="<?php esc_attr_e( 'Help text below field', 'form-builder' ); ?>"><?php echo esc_textarea( $field['help_text'] ); ?></textarea></td>
+        </tr>
+        <?php
+    }
+
+    /**
+     * Render password field advanced options.
+     */
+    private function render_password_advanced_options( $field ) {
+        // Set default values for advanced options
+        $field = wp_parse_args( $field, array(
+            'min_length' => '',
+            'max_length' => '',
+            'character_counter' => false,
+            'tooltip' => '',
+            'help_text' => '',
+            'password_strength' => false,
+            'require_uppercase' => false,
+            'require_lowercase' => false,
+            'require_numbers' => false,
+            'require_symbols' => false,
+            'show_hide_toggle' => false,
+            'confirm_password' => false,
+            'disallow_common' => false,
+            'prevent_copy_paste' => false
+        ) );
+        ?>
+        <tr>
+            <td><label><?php esc_html_e( 'Min Length:', 'form-builder' ); ?></label></td>
+            <td><input type="number" class="fb-field-min-length" value="<?php echo esc_attr( $field['min_length'] ); ?>" min="0" placeholder="<?php esc_attr_e( 'Minimum characters', 'form-builder' ); ?>" /></td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Max Length:', 'form-builder' ); ?></label></td>
+            <td><input type="number" class="fb-field-max-length" value="<?php echo esc_attr( $field['max_length'] ); ?>" min="0" placeholder="<?php esc_attr_e( 'Maximum characters', 'form-builder' ); ?>" /></td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Character Counter:', 'form-builder' ); ?></label></td>
+            <td>
+                <label class="fb-toggle">
+                    <input type="checkbox" class="fb-field-character-counter" <?php checked( $field['character_counter'] ); ?> />
+                    <span class="fb-toggle-slider"></span>
+                </label>
+                <p class="description"><?php esc_html_e( 'Show character count vs maximum', 'form-builder' ); ?></p>
+            </td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Password Strength Meter:', 'form-builder' ); ?></label></td>
+            <td>
+                <label class="fb-toggle">
+                    <input type="checkbox" class="fb-field-password-strength" <?php checked( $field['password_strength'] ); ?> />
+                    <span class="fb-toggle-slider"></span>
+                </label>
+                <p class="description"><?php esc_html_e( 'Show weak/medium/strong indicator', 'form-builder' ); ?></p>
+            </td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Show/Hide Toggle:', 'form-builder' ); ?></label></td>
+            <td>
+                <label class="fb-toggle">
+                    <input type="checkbox" class="fb-field-show-hide-toggle" <?php checked( $field['show_hide_toggle'] ); ?> />
+                    <span class="fb-toggle-slider"></span>
+                </label>
+                <p class="description"><?php esc_html_e( 'Add eye icon to reveal/hide password', 'form-builder' ); ?></p>
+            </td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Confirm Password Field:', 'form-builder' ); ?></label></td>
+            <td>
+                <label class="fb-toggle">
+                    <input type="checkbox" class="fb-field-confirm-password" <?php checked( $field['confirm_password'] ); ?> />
+                    <span class="fb-toggle-slider"></span>
+                </label>
+                <p class="description"><?php esc_html_e( 'Add second field for re-typing password', 'form-builder' ); ?></p>
+            </td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Validation Rules:', 'form-builder' ); ?></label></td>
+            <td>
+                <label>
+                    <input type="checkbox" class="fb-field-require-uppercase" <?php checked( $field['require_uppercase'] ); ?> />
+                    <?php esc_html_e( 'Require uppercase letters', 'form-builder' ); ?>
+                </label><br>
+                <label>
+                    <input type="checkbox" class="fb-field-require-lowercase" <?php checked( $field['require_lowercase'] ); ?> />
+                    <?php esc_html_e( 'Require lowercase letters', 'form-builder' ); ?>
+                </label><br>
+                <label>
+                    <input type="checkbox" class="fb-field-require-numbers" <?php checked( $field['require_numbers'] ); ?> />
+                    <?php esc_html_e( 'Require numbers', 'form-builder' ); ?>
+                </label><br>
+                <label>
+                    <input type="checkbox" class="fb-field-require-symbols" <?php checked( $field['require_symbols'] ); ?> />
+                    <?php esc_html_e( 'Require symbols', 'form-builder' ); ?>
+                </label>
+            </td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Disallow Common Passwords:', 'form-builder' ); ?></label></td>
+            <td>
+                <label class="fb-toggle">
+                    <input type="checkbox" class="fb-field-disallow-common" <?php checked( $field['disallow_common'] ); ?> />
+                    <span class="fb-toggle-slider"></span>
+                </label>
+                <p class="description"><?php esc_html_e( 'Block passwords like "123456" or "password"', 'form-builder' ); ?></p>
+            </td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Prevent Copy/Paste:', 'form-builder' ); ?></label></td>
+            <td>
+                <label class="fb-toggle">
+                    <input type="checkbox" class="fb-field-prevent-copy-paste" <?php checked( $field['prevent_copy_paste'] ); ?> />
+                    <span class="fb-toggle-slider"></span>
+                </label>
+                <p class="description"><?php esc_html_e( 'Disable copy/paste for password fields', 'form-builder' ); ?></p>
+            </td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Tooltip:', 'form-builder' ); ?></label></td>
+            <td><input type="text" class="fb-field-tooltip" value="<?php echo esc_attr( $field['tooltip'] ); ?>" placeholder="<?php esc_attr_e( 'Tooltip text on hover', 'form-builder' ); ?>" /></td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Help Text:', 'form-builder' ); ?></label></td>
+            <td><textarea class="fb-field-help-text" rows="2" placeholder="<?php esc_attr_e( 'Help text below field', 'form-builder' ); ?>"><?php echo esc_textarea( $field['help_text'] ); ?></textarea></td>
+        </tr>
+        <?php
+    }
+
+    /**
+     * Render textarea field advanced options.
+     */
+    private function render_textarea_advanced_options( $field ) {
+        // Set default values for advanced options
+        $field = wp_parse_args( $field, array(
+            'min_length' => '',
+            'max_length' => '',
+            'character_counter' => false,
+            'readonly' => false,
+            'disabled' => false,
+            'tooltip' => '',
+            'help_text' => '',
+            'resizable' => true,
+            'rows' => '4',
+            'validation_rule' => '',
+            'custom_validation_regex' => ''
+        ) );
+        ?>
+        <tr>
+            <td><label><?php esc_html_e( 'Min Length:', 'form-builder' ); ?></label></td>
+            <td><input type="number" class="fb-field-min-length" value="<?php echo esc_attr( $field['min_length'] ); ?>" min="0" placeholder="<?php esc_attr_e( 'Minimum characters', 'form-builder' ); ?>" /></td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Max Length:', 'form-builder' ); ?></label></td>
+            <td><input type="number" class="fb-field-max-length" value="<?php echo esc_attr( $field['max_length'] ); ?>" min="0" placeholder="<?php esc_attr_e( 'Maximum characters', 'form-builder' ); ?>" /></td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Character Counter:', 'form-builder' ); ?></label></td>
+            <td>
+                <label class="fb-toggle">
+                    <input type="checkbox" class="fb-field-character-counter" <?php checked( $field['character_counter'] ); ?> />
+                    <span class="fb-toggle-slider"></span>
+                </label>
+                <p class="description"><?php esc_html_e( 'Show character count vs maximum', 'form-builder' ); ?></p>
+            </td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Rows:', 'form-builder' ); ?></label></td>
+            <td><input type="number" class="fb-field-rows" value="<?php echo esc_attr( $field['rows'] ); ?>" min="1" max="20" placeholder="<?php esc_attr_e( 'Number of rows', 'form-builder' ); ?>" /></td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Resizable:', 'form-builder' ); ?></label></td>
+            <td>
+                <label class="fb-toggle">
+                    <input type="checkbox" class="fb-field-resizable" <?php checked( $field['resizable'] ); ?> />
+                    <span class="fb-toggle-slider"></span>
+                </label>
+                <p class="description"><?php esc_html_e( 'Allow user to drag-resize or keep fixed', 'form-builder' ); ?></p>
+            </td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Read-Only:', 'form-builder' ); ?></label></td>
+            <td>
+                <label class="fb-toggle">
+                    <input type="checkbox" class="fb-field-readonly" <?php checked( $field['readonly'] ); ?> />
+                    <span class="fb-toggle-slider"></span>
+                </label>
+            </td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Disabled:', 'form-builder' ); ?></label></td>
+            <td>
+                <label class="fb-toggle">
+                    <input type="checkbox" class="fb-field-disabled" <?php checked( $field['disabled'] ); ?> />
+                    <span class="fb-toggle-slider"></span>
+                </label>
+            </td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Validation Rule:', 'form-builder' ); ?></label></td>
+            <td>
+                <select class="fb-field-validation-rule">
+                    <option value="" <?php selected( $field['validation_rule'], '' ); ?>><?php esc_html_e( 'None', 'form-builder' ); ?></option>
+                    <option value="no_links" <?php selected( $field['validation_rule'], 'no_links' ); ?>><?php esc_html_e( 'No Links Allowed', 'form-builder' ); ?></option>
+                    <option value="letters_only" <?php selected( $field['validation_rule'], 'letters_only' ); ?>><?php esc_html_e( 'Letters Only', 'form-builder' ); ?></option>
+                    <option value="no_html" <?php selected( $field['validation_rule'], 'no_html' ); ?>><?php esc_html_e( 'No HTML Tags', 'form-builder' ); ?></option>
+                    <option value="custom_regex" <?php selected( $field['validation_rule'], 'custom_regex' ); ?>><?php esc_html_e( 'Custom Regex', 'form-builder' ); ?></option>
+                </select>
+            </td>
+        </tr>
+        <tr class="fb-custom-regex-row" style="<?php echo $field['validation_rule'] === 'custom_regex' ? '' : 'display: none;'; ?>">
+            <td><label><?php esc_html_e( 'Custom Regex:', 'form-builder' ); ?></label></td>
+            <td><input type="text" class="fb-field-custom-validation-regex" value="<?php echo esc_attr( $field['custom_validation_regex'] ); ?>" placeholder="<?php esc_attr_e( 'Regular expression pattern', 'form-builder' ); ?>" /></td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Tooltip:', 'form-builder' ); ?></label></td>
+            <td><input type="text" class="fb-field-tooltip" value="<?php echo esc_attr( $field['tooltip'] ); ?>" placeholder="<?php esc_attr_e( 'Tooltip text on hover', 'form-builder' ); ?>" /></td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Help Text:', 'form-builder' ); ?></label></td>
+            <td><textarea class="fb-field-help-text" rows="2" placeholder="<?php esc_attr_e( 'Help text below field', 'form-builder' ); ?>"><?php echo esc_textarea( $field['help_text'] ); ?></textarea></td>
+        </tr>
+        <?php
+    }
+
+    /**
+     * Render date field advanced options.
+     */
+    private function render_date_advanced_options( $field ) {
+        // Set default values for advanced options
+        $field = wp_parse_args( $field, array(
+            'readonly' => false,
+            'disabled' => false,
+            'tooltip' => '',
+            'help_text' => '',
+            'date_format' => 'YYYY-MM-DD',
+            'date_picker_ui' => true,
+            'disable_past_dates' => false,
+            'disable_future_dates' => false,
+            'relative_date_rule' => '',
+            'relative_date_days' => '',
+            'auto_fill_today' => false,
+            'linked_date_field' => '',
+            'min_date' => '',
+            'max_date' => ''
+        ) );
+        ?>
+        <tr>
+            <td><label><?php esc_html_e( 'Disabled:', 'form-builder' ); ?></label></td>
+            <td>
+                <label class="fb-toggle">
+                    <input type="checkbox" class="fb-field-disabled" <?php checked( $field['disabled'] ); ?> />
+                    <span class="fb-toggle-slider"></span>
+                </label>
+                <p class="description"><?php esc_html_e( 'Disable the date field completely', 'form-builder' ); ?></p>
+            </td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Date Format:', 'form-builder' ); ?></label></td>
+            <td>
+                <select class="fb-field-date-format">
+                    <option value="YYYY-MM-DD" <?php selected( $field['date_format'], 'YYYY-MM-DD' ); ?>><?php esc_html_e( 'YYYY-MM-DD (2024-03-15)', 'form-builder' ); ?></option>
+                    <option value="MM/DD/YYYY" <?php selected( $field['date_format'], 'MM/DD/YYYY' ); ?>><?php esc_html_e( 'MM/DD/YYYY (03/15/2024)', 'form-builder' ); ?></option>
+                    <option value="DD/MM/YYYY" <?php selected( $field['date_format'], 'DD/MM/YYYY' ); ?>><?php esc_html_e( 'DD/MM/YYYY (15/03/2024)', 'form-builder' ); ?></option>
+                    <option value="DD-MM-YYYY" <?php selected( $field['date_format'], 'DD-MM-YYYY' ); ?>><?php esc_html_e( 'DD-MM-YYYY (15-03-2024)', 'form-builder' ); ?></option>
+                </select>
+            </td>
+        </tr>
+        <!-- Date Picker UI option removed - now using custom date picker by default -->
+        <tr>
+            <td><label><?php esc_html_e( 'Disable Past Dates:', 'form-builder' ); ?></label></td>
+            <td>
+                <label class="fb-toggle">
+                    <input type="checkbox" class="fb-field-disable-past-dates" <?php checked( $field['disable_past_dates'] ); ?> />
+                    <span class="fb-toggle-slider"></span>
+                </label>
+                <p class="description"><?php esc_html_e( 'Prevent selection of past dates', 'form-builder' ); ?></p>
+            </td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Disable Future Dates:', 'form-builder' ); ?></label></td>
+            <td>
+                <label class="fb-toggle">
+                    <input type="checkbox" class="fb-field-disable-future-dates" <?php checked( $field['disable_future_dates'] ); ?> />
+                    <span class="fb-toggle-slider"></span>
+                </label>
+                <p class="description"><?php esc_html_e( 'Prevent selection of future dates', 'form-builder' ); ?></p>
+            </td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Min Date:', 'form-builder' ); ?></label></td>
+            <td><input type="date" class="fb-field-min-date" value="<?php echo esc_attr( $field['min_date'] ); ?>" /></td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Max Date:', 'form-builder' ); ?></label></td>
+            <td><input type="date" class="fb-field-max-date" value="<?php echo esc_attr( $field['max_date'] ); ?>" /></td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Relative Date Rule:', 'form-builder' ); ?></label></td>
+            <td>
+                <select class="fb-field-relative-date-rule">
+                    <option value="" <?php selected( $field['relative_date_rule'], '' ); ?>><?php esc_html_e( 'None', 'form-builder' ); ?></option>
+                    <option value="days_from_today" <?php selected( $field['relative_date_rule'], 'days_from_today' ); ?>><?php esc_html_e( 'X days from today', 'form-builder' ); ?></option>
+                    <option value="days_before_today" <?php selected( $field['relative_date_rule'], 'days_before_today' ); ?>><?php esc_html_e( 'X days before today', 'form-builder' ); ?></option>
+                    <option value="within_days" <?php selected( $field['relative_date_rule'], 'within_days' ); ?>><?php esc_html_e( 'Within X days of today', 'form-builder' ); ?></option>
+                </select>
+            </td>
+        </tr>
+        <tr class="fb-relative-date-days-row" style="<?php echo !empty($field['relative_date_rule']) ? '' : 'display: none;'; ?>">
+            <td><label><?php esc_html_e( 'Number of Days:', 'form-builder' ); ?></label></td>
+            <td><input type="number" class="fb-field-relative-date-days" value="<?php echo esc_attr( $field['relative_date_days'] ); ?>" min="0" placeholder="<?php esc_attr_e( 'Number of days', 'form-builder' ); ?>" /></td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Auto-fill Today\'s Date:', 'form-builder' ); ?></label></td>
+            <td>
+                <label class="fb-toggle">
+                    <input type="checkbox" class="fb-field-auto-fill-today" <?php checked( $field['auto_fill_today'] ); ?> />
+                    <span class="fb-toggle-slider"></span>
+                </label>
+                <p class="description"><?php esc_html_e( 'Automatically fill with today\'s date', 'form-builder' ); ?></p>
+            </td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Tooltip:', 'form-builder' ); ?></label></td>
+            <td><input type="text" class="fb-field-tooltip" value="<?php echo esc_attr( $field['tooltip'] ); ?>" placeholder="<?php esc_attr_e( 'Tooltip text on hover', 'form-builder' ); ?>" /></td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Help Text:', 'form-builder' ); ?></label></td>
+            <td><textarea class="fb-field-help-text" rows="2" placeholder="<?php esc_attr_e( 'Help text below field', 'form-builder' ); ?>"><?php echo esc_textarea( $field['help_text'] ); ?></textarea></td>
+        </tr>
+        <?php
+    }
+
+    /**
+     * Render time field advanced options.
+     */
+    private function render_time_advanced_options( $field ) {
+        // Set default values for advanced options
+        $field = wp_parse_args( $field, array(
+            'disabled' => false,
+            'tooltip' => '',
+            'help_text' => '',
+            'time_format' => '24-hour',
+            'default_time' => '',
+            'custom_time_value' => '',
+            'min_time' => '',
+            'max_time' => '',
+            'auto_fill_current_time' => false,
+            'time_source' => 'local',
+            'exclude_times' => '',
+            'linked_time_field' => ''
+        ) );
+        ?>
+        <tr>
+            <td><label><?php esc_html_e( 'Disabled:', 'form-builder' ); ?></label></td>
+            <td>
+                <label class="fb-toggle">
+                    <input type="checkbox" class="fb-field-disabled" <?php checked( $field['disabled'] ); ?> />
+                    <span class="fb-toggle-slider"></span>
+                </label>
+            </td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Time Format:', 'form-builder' ); ?></label></td>
+            <td>
+                <select class="fb-field-time-format">
+                    <option value="12-hour" <?php selected( $field['time_format'], '12-hour' ); ?>><?php esc_html_e( '12-hour (3:30 PM)', 'form-builder' ); ?></option>
+                    <option value="24-hour" <?php selected( $field['time_format'], '24-hour' ); ?>><?php esc_html_e( '24-hour (15:30)', 'form-builder' ); ?></option>
+                </select>
+            </td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Default Time:', 'form-builder' ); ?></label></td>
+            <td>
+                <select class="fb-field-default-time">
+                    <option value="" <?php selected( $field['default_time'], '' ); ?>><?php esc_html_e( 'None', 'form-builder' ); ?></option>
+                    <option value="current" <?php selected( $field['default_time'], 'current' ); ?>><?php esc_html_e( 'Current Time', 'form-builder' ); ?></option>
+                    <option value="opening_hours" <?php selected( $field['default_time'], 'opening_hours' ); ?>><?php esc_html_e( 'Opening Hours (9:00 AM)', 'form-builder' ); ?></option>
+                    <option value="custom" <?php selected( $field['default_time'], 'custom' ); ?>><?php esc_html_e( 'Custom Time', 'form-builder' ); ?></option>
+                </select>
+            </td>
+        </tr>
+        <tr class="fb-custom-time-row" style="<?php echo $field['default_time'] === 'custom' ? '' : 'display: none;'; ?>">
+            <td><label><?php esc_html_e( 'Custom Time Value:', 'form-builder' ); ?></label></td>
+            <td><input type="time" class="fb-field-custom-time-value" value="<?php echo esc_attr( $field['custom_time_value'] ); ?>" placeholder="<?php esc_attr_e( 'Select custom time', 'form-builder' ); ?>" /></td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Time Step:', 'form-builder' ); ?></label></td>
+            <td>
+                <select class="fb-field-time-step">
+                    <option value="1" <?php selected( $field['time_step'], '1' ); ?>><?php esc_html_e( '1 Minute', 'form-builder' ); ?></option>
+                    <option value="5" <?php selected( $field['time_step'], '5' ); ?>><?php esc_html_e( '5 Minutes', 'form-builder' ); ?></option>
+                    <option value="10" <?php selected( $field['time_step'], '10' ); ?>><?php esc_html_e( '10 Minutes', 'form-builder' ); ?></option>
+                    <option value="15" <?php selected( $field['time_step'], '15' ); ?>><?php esc_html_e( '15 Minutes', 'form-builder' ); ?></option>
+                    <option value="30" <?php selected( $field['time_step'], '30' ); ?>><?php esc_html_e( '30 Minutes', 'form-builder' ); ?></option>
+                </select>
+                <p class="description"><?php esc_html_e( 'Time interval between selectable options', 'form-builder' ); ?></p>
+            </td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Auto-fill Current Time:', 'form-builder' ); ?></label></td>
+            <td>
+                <label class="fb-toggle">
+                    <input type="checkbox" class="fb-field-auto-fill-current-time" <?php checked( $field['auto_fill_current_time'] ); ?> />
+                    <span class="fb-toggle-slider"></span>
+                </label>
+                <p class="description"><?php esc_html_e( 'Automatically fill with current time', 'form-builder' ); ?></p>
+            </td>
+        </tr>
+        <tr class="fb-time-source-row" style="<?php echo $field['auto_fill_current_time'] ? '' : 'display: none;'; ?>">
+            <td><label><?php esc_html_e( 'Time Source:', 'form-builder' ); ?></label></td>
+            <td>
+                <select class="fb-field-time-source">
+                    <option value="local" <?php selected( $field['time_source'], 'local' ); ?>><?php esc_html_e( 'Local Time (User\'s Computer)', 'form-builder' ); ?></option>
+                    <option value="server" <?php selected( $field['time_source'], 'server' ); ?>><?php esc_html_e( 'Server Time', 'form-builder' ); ?></option>
+                </select>
+                <p class="description"><?php esc_html_e( 'Choose whether to use local browser time or server time', 'form-builder' ); ?></p>
+            </td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Exclude Times:', 'form-builder' ); ?></label></td>
+            <td>
+                <div class="fb-exclude-times">
+                    <?php echo $this->render_exclude_times_html( $field ); ?>
+                    <button type="button" class="fb-add-exclude-time button button-small">
+                        <?php esc_html_e( 'Add Exclude Time', 'form-builder' ); ?>
+                    </button>
+                </div>
+                <p class="description"><?php esc_html_e( 'Time ranges to exclude from selection', 'form-builder' ); ?></p>
+            </td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Tooltip:', 'form-builder' ); ?></label></td>
+            <td><input type="text" class="fb-field-tooltip" value="<?php echo esc_attr( $field['tooltip'] ); ?>" placeholder="<?php esc_attr_e( 'Tooltip text on hover', 'form-builder' ); ?>" /></td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Help Text:', 'form-builder' ); ?></label></td>
+            <td><textarea class="fb-field-help-text" rows="2" placeholder="<?php esc_attr_e( 'Help text below field', 'form-builder' ); ?>"><?php echo esc_textarea( $field['help_text'] ); ?></textarea></td>
+        </tr>
+        <tr>
+            <td></td>
+            <td>
+                <button type="button" class="fb-reset-time-settings button button-secondary" style="margin-top: 10px;">
+                    <?php esc_html_e( 'Reset Time Settings', 'form-builder' ); ?>
+                </button>
+                <p class="description"><?php esc_html_e( 'Reset all time field settings to default values', 'form-builder' ); ?></p>
+            </td>
+        </tr>
+        <script type="text/javascript">
+        jQuery(document).ready(function($) {
+            // Handle auto-fill current time toggle for PHP admin form
+            $(document).on('change', '.fb-field-auto-fill-current-time', function() {
+                const $checkbox = $(this);
+                const $row = $checkbox.closest('tr');
+                const $timeSourceRow = $row.next('.fb-time-source-row');
+                
+                if ($checkbox.is(':checked')) {
+                    $timeSourceRow.show();
+                } else {
+                    $timeSourceRow.hide();
+                }
+            });
+            
+            // Initialize state on page load
+            $('.fb-field-auto-fill-current-time').each(function() {
+                const $checkbox = $(this);
+                const $row = $checkbox.closest('tr');
+                const $timeSourceRow = $row.next('.fb-time-source-row');
+                
+                if ($checkbox.is(':checked')) {
+                    $timeSourceRow.show();
+                } else {
+                    $timeSourceRow.hide();
+                }
+            });
+            
+            // Handle reset time settings button
+            $(document).on('click', '.fb-reset-time-settings', function() {
+                if (confirm('Are you sure you want to reset all time field settings to default values? This action cannot be undone.')) {
+                    const $button = $(this);
+                    const $fieldCard = $button.closest('tr').closest('table').closest('.fb-advanced-options-panel').parent();
+                    
+                    // Reset all time field settings to defaults
+                    $fieldCard.find('.fb-field-time-format').val('24-hour');
+                    $fieldCard.find('.fb-field-default-time').val('');
+                    $fieldCard.find('.fb-field-custom-time-value').val('');
+                    $fieldCard.find('.fb-field-time-step').val('15');
+                    $fieldCard.find('.fb-field-auto-fill-current-time').prop('checked', false);
+                    $fieldCard.find('.fb-field-time-source').val('local');
+                    $fieldCard.find('.fb-field-tooltip').val('');
+                    $fieldCard.find('.fb-field-help-text').val('');
+                    
+                    // Hide custom time row and time source row
+                    $fieldCard.find('.fb-custom-time-row').hide();
+                    $fieldCard.find('.fb-time-source-row').hide();
+                    
+                    // Clear exclude times
+                    $fieldCard.find('.fb-exclude-times .fb-exclude-time-row').remove();
+                    
+                    alert('Time field settings have been reset to default values.');
+                }
+            });
+        });
+        </script>
+        <?php
+    }
+
+    /**
+     * Render exclude times HTML for time fields.
+     */
+    private function render_exclude_times_html( $field ) {
+        $exclude_times_list = isset( $field['exclude_times_list'] ) ? $field['exclude_times_list'] : array();
+        
+        // If no new format, try to parse from old format
+        if ( empty( $exclude_times_list ) && ! empty( $field['exclude_times'] ) ) {
+            $exclude_times_list = $this->parse_exclude_times_from_string( $field['exclude_times'] );
+        }
+        
+        $html = '';
+        if ( ! empty( $exclude_times_list ) ) {
+            foreach ( $exclude_times_list as $index => $time_range ) {
+                $from_time = isset( $time_range['from'] ) ? esc_attr( $time_range['from'] ) : '';
+                $to_time = isset( $time_range['to'] ) ? esc_attr( $time_range['to'] ) : '';
+                $label = isset( $time_range['label'] ) ? esc_attr( $time_range['label'] ) : '';
+                
+                $html .= sprintf(
+                    '<div class="fb-exclude-time-row" data-exclude-index="%d">
+                        <input type="time" class="fb-exclude-from-time" value="%s" placeholder="%s" />
+                        <span class="fb-exclude-time-separator">%s</span>
+                        <input type="time" class="fb-exclude-to-time" value="%s" placeholder="%s" />
+                        <input type="text" class="fb-exclude-time-label" value="%s" placeholder="%s" />
+                        <button type="button" class="fb-remove-exclude-time" title="%s">
+                            <span class="dashicons dashicons-no-alt"></span>
+                        </button>
+                    </div>',
+                    $index,
+                    $from_time,
+                    esc_attr__( 'From time', 'form-builder' ),
+                    esc_html__( 'to', 'form-builder' ),
+                    $to_time,
+                    esc_attr__( 'To time', 'form-builder' ),
+                    $label,
+                    esc_attr__( 'Label (optional)', 'form-builder' ),
+                    esc_attr__( 'Remove Time Range', 'form-builder' )
+                );
+            }
+        }
+        
+        return $html;
+    }
+
+    /**
+     * Parse exclude times from old string format.
+     */
+    private function parse_exclude_times_from_string( $exclude_times_string ) {
+        if ( empty( $exclude_times_string ) ) {
+            return array();
+        }
+        
+        $lines = explode( "\n", $exclude_times_string );
+        $exclude_times_list = array();
+        
+        foreach ( $lines as $line ) {
+            $line = trim( $line );
+            if ( empty( $line ) ) {
+                continue;
+            }
+            
+            // Match patterns like "12:00-13:00", "12:00-13:00 (lunch)", etc.
+            if ( preg_match( '/^(\d{1,2}:\d{2})-(\d{1,2}:\d{2})(?:\s*\(([^)]+)\))?/', $line, $matches ) ) {
+                $exclude_times_list[] = array(
+                    'from' => $matches[1],
+                    'to' => $matches[2],
+                    'label' => isset( $matches[3] ) ? $matches[3] : ''
+                );
+            } elseif ( preg_match( '/^(\d{1,2}:\d{2})(?:\s*\(([^)]+)\))?/', $line, $matches ) ) {
+                // Handle single time
+                $exclude_times_list[] = array(
+                    'from' => $matches[1],
+                    'to' => '',
+                    'label' => isset( $matches[2] ) ? $matches[2] : ''
+                );
+            }
+        }
+        
+        return $exclude_times_list;
+    }
+
+    /**
+     * Render selectbox field advanced options.
+     */
+    private function render_selectbox_advanced_options( $field ) {
+        $field = wp_parse_args( $field, array(
+            'tooltip' => '',
+            'help_text' => '',
+            'multi_select' => false,
+            'searchable' => false,
+            'disabled_options' => array()
+        ) );
+        ?>
+        <tr>
+            <td><label><?php esc_html_e( 'Multi-Select:', 'form-builder' ); ?></label></td>
+            <td>
+                <label class="fb-toggle">
+                    <input type="checkbox" class="fb-field-multi-select" <?php checked( $field['multi_select'] ); ?> />
+                    <span class="fb-toggle-slider"></span>
+                </label>
+                <p class="description"><?php esc_html_e( 'Allow selecting multiple options', 'form-builder' ); ?></p>
+            </td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Searchable/Filterable:', 'form-builder' ); ?></label></td>
+            <td>
+                <label class="fb-toggle">
+                    <input type="checkbox" class="fb-field-searchable" <?php checked( $field['searchable'] ); ?> />
+                    <span class="fb-toggle-slider"></span>
+                </label>
+                <p class="description"><?php esc_html_e( 'Type-to-search when list is long', 'form-builder' ); ?></p>
+            </td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Tooltip:', 'form-builder' ); ?></label></td>
+            <td><input type="text" class="fb-field-tooltip" value="<?php echo esc_attr( $field['tooltip'] ); ?>" placeholder="<?php esc_attr_e( 'Tooltip text on hover', 'form-builder' ); ?>" /></td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Help Text:', 'form-builder' ); ?></label></td>
+            <td><textarea class="fb-field-help-text" rows="2" placeholder="<?php esc_attr_e( 'Help text below field', 'form-builder' ); ?>"><?php echo esc_textarea( $field['help_text'] ); ?></textarea></td>
+        </tr>
+        <?php
+    }
+
+    /**
+     * Render radio field advanced options.
+     */
+    private function render_radio_advanced_options( $field ) {
+        $field = wp_parse_args( $field, array(
+            'tooltip' => '',
+            'help_text' => ''
+        ) );
+        ?>
+        <tr>
+            <td><label><?php esc_html_e( 'Tooltip:', 'form-builder' ); ?></label></td>
+            <td><input type="text" class="fb-field-tooltip" value="<?php echo esc_attr( $field['tooltip'] ); ?>" placeholder="<?php esc_attr_e( 'Tooltip text on hover', 'form-builder' ); ?>" /></td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Help Text:', 'form-builder' ); ?></label></td>
+            <td><textarea class="fb-field-help-text" rows="2" placeholder="<?php esc_attr_e( 'Help text below field', 'form-builder' ); ?>"><?php echo esc_textarea( $field['help_text'] ); ?></textarea></td>
+        </tr>
+        <?php
+    }
+
+    /**
+     * Render checkbox field advanced options.
+     */
+    private function render_checkbox_advanced_options( $field ) {
+        $field = wp_parse_args( $field, array(
+            'tooltip' => '',
+            'help_text' => '',
+            'min_selections' => '',
+            'max_selections' => ''
+        ) );
+        ?>
+        <tr>
+            <td><label><?php esc_html_e( 'Min Selections:', 'form-builder' ); ?></label></td>
+            <td><input type="number" class="fb-field-min-selections" value="<?php echo esc_attr( $field['min_selections'] ); ?>" min="0" placeholder="<?php esc_attr_e( 'Minimum selections required', 'form-builder' ); ?>" /></td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Max Selections:', 'form-builder' ); ?></label></td>
+            <td><input type="number" class="fb-field-max-selections" value="<?php echo esc_attr( $field['max_selections'] ); ?>" min="0" placeholder="<?php esc_attr_e( 'Maximum selections allowed', 'form-builder' ); ?>" /></td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Tooltip:', 'form-builder' ); ?></label></td>
+            <td><input type="text" class="fb-field-tooltip" value="<?php echo esc_attr( $field['tooltip'] ); ?>" placeholder="<?php esc_attr_e( 'Tooltip text on hover', 'form-builder' ); ?>" /></td>
+        </tr>
+        <tr>
+            <td><label><?php esc_html_e( 'Help Text:', 'form-builder' ); ?></label></td>
+            <td><textarea class="fb-field-help-text" rows="2" placeholder="<?php esc_attr_e( 'Help text below field', 'form-builder' ); ?>"><?php echo esc_textarea( $field['help_text'] ); ?></textarea></td>
+        </tr>
         <?php
     }
 
@@ -914,9 +2416,24 @@ class Form_Builder {
      * Enqueue frontend assets when shortcode is used.
      */
     public function enqueue_frontend_assets() {
-        // Enqueue styles on pages that have the shortcode
+        // Enqueue styles and scripts on pages that have the shortcode
         if ( has_shortcode( get_post()->post_content ?? '', 'form_builder' ) ) {
-            wp_enqueue_style( 'form-builder-frontend', FORM_BUILDER_PLUGIN_URL . 'assets/css/frontend.css', array(), FORM_BUILDER_VERSION );
+            wp_enqueue_style( 'dashicons' ); // Ensure dashicons are available on frontend
+            
+            // Enqueue Flatpickr for custom date picker - use specific version to avoid CDN caching issues
+            wp_enqueue_style( 'flatpickr', 'https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css', array(), '4.6.13' );
+            wp_enqueue_script( 'flatpickr', 'https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js', array(), '4.6.13', true );
+            
+            wp_enqueue_style( 'form-builder-frontend', FORM_BUILDER_PLUGIN_URL . 'assets/css/frontend.css', array( 'dashicons', 'flatpickr' ), FORM_BUILDER_VERSION );
+            
+            // Enqueue frontend JavaScript for validation
+            wp_enqueue_script( 'form-builder-frontend', FORM_BUILDER_PLUGIN_URL . 'assets/js/frontend.js', array( 'jquery', 'flatpickr' ), FORM_BUILDER_VERSION, true );
+            
+            // Pass disposable email domains to frontend
+            wp_localize_script( 'form-builder-frontend', 'formBuilderAjax', array(
+                'ajaxurl' => admin_url( 'admin-ajax.php' ),
+                'disposableDomainsUrl' => FORM_BUILDER_PLUGIN_URL . 'assets/js/disposable-email-domains.json'
+            ) );
         }
     }
 
@@ -1154,17 +2671,42 @@ class Form_Builder {
                             'placeholder' => sanitize_text_field( $field['placeholder'] ?? '' ),
                             'default_value' => sanitize_text_field( $field['default_value'] ?? '' ),
                             'required' => (bool) ( $field['required'] ?? false ),
+                            'custom_class' => sanitize_text_field( $field['custom_class'] ?? '' ),
+                            'advanced_options' => (bool) ( $field['advanced_options'] ?? false ),
                             'options' => array()
                         );
                         
                         // Sanitize options for select, radio, and checkbox fields
                         if ( isset( $field['options'] ) && is_array( $field['options'] ) ) {
                             foreach ( $field['options'] as $option ) {
-                                $sanitized_option = sanitize_text_field( $option );
-                                if ( ! empty( $sanitized_option ) ) {
-                                    $sanitized_field['options'][] = $sanitized_option;
+                                // Handle both old format (string) and new format (object)
+                                if ( is_array( $option ) ) {
+                                    // New format with text, default, disabled properties
+                                    $sanitized_option = array(
+                                        'text' => sanitize_text_field( $option['text'] ?? '' ),
+                                        'default' => (bool) ( $option['default'] ?? false ),
+                                        'disabled' => (bool) ( $option['disabled'] ?? false )
+                                    );
+                                    if ( ! empty( $sanitized_option['text'] ) ) {
+                                        $sanitized_field['options'][] = $sanitized_option;
+                                    }
+                                } else {
+                                    // Old format (simple string) - convert to new format
+                                    $sanitized_option = sanitize_text_field( $option );
+                                    if ( ! empty( $sanitized_option ) ) {
+                                        $sanitized_field['options'][] = array(
+                                            'text' => $sanitized_option,
+                                            'default' => false,
+                                            'disabled' => false
+                                        );
+                                    }
                                 }
                             }
+                        }
+                        
+                        // Sanitize advanced field properties based on field type
+                        if ( $sanitized_field['advanced_options'] ) {
+                            $this->sanitize_advanced_field_properties( $sanitized_field, $field );
                         }
                         
                         $sanitized_fields[] = $sanitized_field;
@@ -1184,6 +2726,11 @@ class Form_Builder {
             // Sanitize form settings
             // For checkbox, we need to explicitly set it to false if not checked
             $form_settings['enable_custom_styles'] = isset( $_POST['fb_enable_custom_styles'] ) ? (bool) $_POST['fb_enable_custom_styles'] : false;
+            $form_settings['enable_custom_error_messages'] = isset( $_POST['fb_enable_custom_error_messages'] ) ? (bool) $_POST['fb_enable_custom_error_messages'] : false;
+            
+            if ( isset( $_POST['fb_custom_error_message_text'] ) ) {
+                $form_settings['custom_error_message_text'] = sanitize_text_field( $_POST['fb_custom_error_message_text'] );
+            }
             
             if ( isset( $_POST['fb_submit_button_text'] ) ) {
                 $form_settings['submit_button_text'] = sanitize_text_field( $_POST['fb_submit_button_text'] );
@@ -1290,6 +2837,274 @@ class Form_Builder {
             } else {
                 delete_post_meta( $post_id, '_fb_form_settings' );
             }
+        }
+    }
+
+    /**
+     * Sanitize advanced field properties based on field type
+     */
+    private function sanitize_advanced_field_properties( &$sanitized_field, $field ) {
+        $field_type = $sanitized_field['type'];
+        
+        // Common advanced properties for all fields
+        if ( isset( $field['tooltip'] ) ) {
+            $sanitized_field['tooltip'] = sanitize_text_field( $field['tooltip'] );
+        }
+        if ( isset( $field['help_text'] ) ) {
+            $sanitized_field['help_text'] = sanitize_textarea_field( $field['help_text'] );
+        }
+        
+        // Field-specific advanced properties
+        switch ( $field_type ) {
+            case 'textbox':
+            case 'textarea':
+                if ( isset( $field['min_length'] ) ) {
+                    $sanitized_field['min_length'] = (int) $field['min_length'];
+                }
+                if ( isset( $field['max_length'] ) ) {
+                    $sanitized_field['max_length'] = (int) $field['max_length'];
+                }
+                if ( isset( $field['character_counter'] ) ) {
+                    $sanitized_field['character_counter'] = (bool) $field['character_counter'];
+                }
+                if ( isset( $field['readonly'] ) ) {
+                    $sanitized_field['readonly'] = (bool) $field['readonly'];
+                }
+                if ( isset( $field['disabled'] ) ) {
+                    $sanitized_field['disabled'] = (bool) $field['disabled'];
+                }
+                // Handle both validation_rule (JS) and validation_rules (legacy) for textarea
+                if ( isset( $field['validation_rule'] ) ) {
+                    $sanitized_field['validation_rule'] = sanitize_text_field( $field['validation_rule'] );
+                } elseif ( isset( $field['validation_rules'] ) ) {
+                    $sanitized_field['validation_rule'] = sanitize_text_field( $field['validation_rules'] );
+                }
+                if ( isset( $field['custom_validation_regex'] ) ) {
+                    $sanitized_field['custom_validation_regex'] = sanitize_text_field( $field['custom_validation_regex'] );
+                } elseif ( isset( $field['custom_regex'] ) ) {
+                    $sanitized_field['custom_validation_regex'] = sanitize_text_field( $field['custom_regex'] );
+                }
+                if ( $field_type === 'textarea' ) {
+                    if ( isset( $field['resizable'] ) ) {
+                        $sanitized_field['resizable'] = (bool) $field['resizable'];
+                    }
+                    if ( isset( $field['rows'] ) ) {
+                        $sanitized_field['rows'] = (int) $field['rows'];
+                    }
+                }
+                break;
+                
+            case 'number':
+                if ( isset( $field['min_value'] ) ) {
+                    $sanitized_field['min_value'] = (float) $field['min_value'];
+                }
+                if ( isset( $field['max_value'] ) ) {
+                    $sanitized_field['max_value'] = (float) $field['max_value'];
+                }
+                if ( isset( $field['step'] ) ) {
+                    $sanitized_field['step'] = (float) $field['step'];
+                }
+                if ( isset( $field['disabled'] ) ) {
+                    $sanitized_field['disabled'] = (bool) $field['disabled'];
+                }
+                if ( isset( $field['readonly'] ) ) {
+                    $sanitized_field['readonly'] = (bool) $field['readonly'];
+                }
+                // Handle both validation_rule (JS) and validation_rules (legacy)
+                if ( isset( $field['validation_rule'] ) ) {
+                    $sanitized_field['validation_rule'] = sanitize_text_field( $field['validation_rule'] );
+                } elseif ( isset( $field['validation_rules'] ) ) {
+                    $sanitized_field['validation_rule'] = sanitize_text_field( $field['validation_rules'] );
+                }
+                if ( isset( $field['auto_format'] ) ) {
+                    $sanitized_field['auto_format'] = (bool) $field['auto_format'];
+                }
+                if ( isset( $field['prefix'] ) ) {
+                    $sanitized_field['prefix'] = sanitize_text_field( $field['prefix'] );
+                }
+                if ( isset( $field['suffix'] ) ) {
+                    $sanitized_field['suffix'] = sanitize_text_field( $field['suffix'] );
+                }
+                break;
+                
+            case 'email':
+            case 'password':
+                // Text field properties for email and password
+                if ( isset( $field['min_length'] ) ) {
+                    $sanitized_field['min_length'] = (int) $field['min_length'];
+                }
+                if ( isset( $field['max_length'] ) ) {
+                    $sanitized_field['max_length'] = (int) $field['max_length'];
+                }
+                if ( isset( $field['character_counter'] ) ) {
+                    $sanitized_field['character_counter'] = (bool) $field['character_counter'];
+                }
+                if ( isset( $field['readonly'] ) ) {
+                    $sanitized_field['readonly'] = (bool) $field['readonly'];
+                }
+                if ( isset( $field['disabled'] ) ) {
+                    $sanitized_field['disabled'] = (bool) $field['disabled'];
+                }
+                if ( isset( $field['validation_rules'] ) ) {
+                    $sanitized_field['validation_rules'] = sanitize_text_field( $field['validation_rules'] );
+                }
+                if ( isset( $field['custom_regex'] ) ) {
+                    $sanitized_field['custom_regex'] = sanitize_text_field( $field['custom_regex'] );
+                }
+                
+                // Email-specific properties
+                if ( $field_type === 'email' ) {
+                    if ( isset( $field['domain_restriction'] ) ) {
+                        $sanitized_field['domain_restriction'] = sanitize_text_field( $field['domain_restriction'] );
+                    }
+                    if ( isset( $field['confirm_email'] ) ) {
+                        $sanitized_field['confirm_email'] = (bool) $field['confirm_email'];
+                    }
+                    if ( isset( $field['blacklist_disposable'] ) ) {
+                        $sanitized_field['blacklist_disposable'] = (bool) $field['blacklist_disposable'];
+                    }
+                }
+                
+                // Password-specific properties
+                if ( $field_type === 'password' ) {
+                    if ( isset( $field['require_uppercase'] ) ) {
+                        $sanitized_field['require_uppercase'] = (bool) $field['require_uppercase'];
+                    }
+                    if ( isset( $field['require_lowercase'] ) ) {
+                        $sanitized_field['require_lowercase'] = (bool) $field['require_lowercase'];
+                    }
+                    if ( isset( $field['require_numbers'] ) ) {
+                        $sanitized_field['require_numbers'] = (bool) $field['require_numbers'];
+                    }
+                    if ( isset( $field['require_symbols'] ) ) {
+                        $sanitized_field['require_symbols'] = (bool) $field['require_symbols'];
+                    }
+                    if ( isset( $field['password_strength'] ) ) {
+                        $sanitized_field['password_strength'] = (bool) $field['password_strength'];
+                    }
+                    if ( isset( $field['show_hide_toggle'] ) ) {
+                        $sanitized_field['show_hide_toggle'] = (bool) $field['show_hide_toggle'];
+                    }
+                    if ( isset( $field['confirm_password'] ) ) {
+                        $sanitized_field['confirm_password'] = (bool) $field['confirm_password'];
+                    }
+                    if ( isset( $field['disallow_common'] ) ) {
+                        $sanitized_field['disallow_common'] = (bool) $field['disallow_common'];
+                    }
+                    if ( isset( $field['prevent_copy_paste'] ) ) {
+                        $sanitized_field['prevent_copy_paste'] = (bool) $field['prevent_copy_paste'];
+                    }
+                }
+                break;
+                
+            case 'date':
+                if ( isset( $field['date_format'] ) ) {
+                    $sanitized_field['date_format'] = sanitize_text_field( $field['date_format'] );
+                }
+                if ( isset( $field['disabled'] ) ) {
+                    $sanitized_field['disabled'] = (bool) $field['disabled'];
+                }
+                // Always enable date picker UI (using custom date picker)
+                $sanitized_field['date_picker_ui'] = true;
+                if ( isset( $field['disable_past_dates'] ) ) {
+                    $sanitized_field['disable_past_dates'] = (bool) $field['disable_past_dates'];
+                }
+                if ( isset( $field['disable_future_dates'] ) ) {
+                    $sanitized_field['disable_future_dates'] = (bool) $field['disable_future_dates'];
+                }
+                if ( isset( $field['min_date'] ) ) {
+                    $sanitized_field['min_date'] = sanitize_text_field( $field['min_date'] );
+                }
+                if ( isset( $field['max_date'] ) ) {
+                    $sanitized_field['max_date'] = sanitize_text_field( $field['max_date'] );
+                }
+                if ( isset( $field['relative_date_rule'] ) ) {
+                    $sanitized_field['relative_date_rule'] = sanitize_text_field( $field['relative_date_rule'] );
+                }
+                if ( isset( $field['relative_date_days'] ) ) {
+                    $sanitized_field['relative_date_days'] = (int) $field['relative_date_days'];
+                }
+                if ( isset( $field['auto_fill_today'] ) ) {
+                    $sanitized_field['auto_fill_today'] = (bool) $field['auto_fill_today'];
+                }
+                break;
+                
+            case 'time':
+                if ( isset( $field['disabled'] ) ) {
+                    $sanitized_field['disabled'] = (bool) $field['disabled'];
+                }
+                if ( isset( $field['time_format'] ) ) {
+                    $sanitized_field['time_format'] = sanitize_text_field( $field['time_format'] );
+                }
+                if ( isset( $field['default_time'] ) ) {
+                    $sanitized_field['default_time'] = sanitize_text_field( $field['default_time'] );
+                }
+                if ( isset( $field['custom_time_value'] ) ) {
+                    $sanitized_field['custom_time_value'] = sanitize_text_field( $field['custom_time_value'] );
+                }
+                if ( isset( $field['time_step'] ) ) {
+                    $sanitized_field['time_step'] = sanitize_text_field( $field['time_step'] );
+                }
+                if ( isset( $field['auto_fill_current_time'] ) ) {
+                    $sanitized_field['auto_fill_current_time'] = (bool) $field['auto_fill_current_time'];
+                }
+                if ( isset( $field['time_source'] ) ) {
+                    $sanitized_field['time_source'] = sanitize_text_field( $field['time_source'] );
+                }
+                if ( isset( $field['exclude_times'] ) ) {
+                    $sanitized_field['exclude_times'] = sanitize_textarea_field( $field['exclude_times'] );
+                }
+                if ( isset( $field['exclude_times_list'] ) && is_array( $field['exclude_times_list'] ) ) {
+                    $sanitized_exclude_times = array();
+                    foreach ( $field['exclude_times_list'] as $time_range ) {
+                        if ( is_array( $time_range ) ) {
+                            $sanitized_exclude_times[] = array(
+                                'from' => isset( $time_range['from'] ) ? sanitize_text_field( $time_range['from'] ) : '',
+                                'to' => isset( $time_range['to'] ) ? sanitize_text_field( $time_range['to'] ) : '',
+                                'label' => isset( $time_range['label'] ) ? sanitize_text_field( $time_range['label'] ) : ''
+                            );
+                        }
+                    }
+                    $sanitized_field['exclude_times_list'] = $sanitized_exclude_times;
+                }
+                // Legacy field support
+                if ( isset( $field['business_hours_only'] ) ) {
+                    $sanitized_field['business_hours_only'] = (bool) $field['business_hours_only'];
+                }
+                if ( isset( $field['business_start'] ) ) {
+                    $sanitized_field['business_start'] = sanitize_text_field( $field['business_start'] );
+                }
+                if ( isset( $field['business_end'] ) ) {
+                    $sanitized_field['business_end'] = sanitize_text_field( $field['business_end'] );
+                }
+                if ( isset( $field['autofill_current'] ) ) {
+                    $sanitized_field['autofill_current'] = (bool) $field['autofill_current'];
+                }
+                break;
+                
+            case 'selectbox':
+                if ( isset( $field['multi_select'] ) ) {
+                    $sanitized_field['multi_select'] = (bool) $field['multi_select'];
+                }
+                if ( isset( $field['searchable'] ) ) {
+                    $sanitized_field['searchable'] = (bool) $field['searchable'];
+                }
+                if ( isset( $field['min_selections'] ) ) {
+                    $sanitized_field['min_selections'] = (int) $field['min_selections'];
+                }
+                if ( isset( $field['max_selections'] ) ) {
+                    $sanitized_field['max_selections'] = (int) $field['max_selections'];
+                }
+                break;
+                
+            case 'checkbox':
+                if ( isset( $field['min_selections'] ) ) {
+                    $sanitized_field['min_selections'] = (int) $field['min_selections'];
+                }
+                if ( isset( $field['max_selections'] ) ) {
+                    $sanitized_field['max_selections'] = (int) $field['max_selections'];
+                }
+                break;
         }
     }
 

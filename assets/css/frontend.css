@@ -1,8 +1,188 @@
 /* Form Builder Frontend Styles */
 
+/* Custom Date Picker Styles */
+.fb-date-input-wrapper {
+    position: relative !important;
+    display: block !important;
+    width: 100% !important;
+}
+
+.fb-date-picker {
+    width: 100% !important;
+    padding: 12px 40px 12px 12px !important;
+    border: 2px solid #ddd !important;
+    border-radius: 4px !important;
+    font-size: 16px !important;
+    background-color: #fff !important;
+    cursor: pointer !important;
+    box-sizing: border-box !important;
+}
+
+.fb-date-picker:focus {
+    border-color: #0073aa !important;
+    outline: none !important;
+    box-shadow: 0 0 0 2px rgba(0, 115, 170, 0.2) !important;
+}
+
+.fb-date-icon {
+    position: absolute !important;
+    right: 12px !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    color: #666 !important;
+    font-size: 18px !important;
+    cursor: pointer !important;
+    z-index: 1 !important;
+}
+
+.fb-date-input-wrapper:hover .fb-date-icon {
+    color: #0073aa !important;
+}
+
+.fb-date-picker:focus + .fb-date-icon {
+    color: #0073aa !important;
+}
+
+/* Disabled state styles */
+.fb-date-picker:disabled {
+    background-color: #f9f9f9 !important;
+    color: #999 !important;
+    cursor: not-allowed !important;
+    border-color: #ddd !important;
+}
+
+.fb-date-picker:disabled + .fb-date-icon {
+    color: #ccc !important;
+    cursor: not-allowed !important;
+}
+
+.fb-date-input-wrapper:has(.fb-date-picker:disabled) .fb-date-icon {
+    pointer-events: none !important;
+}
+
+/* Fallback for browsers that don't support :has() */
+.fb-date-input-wrapper.disabled .fb-date-icon {
+    color: #ccc !important;
+    cursor: not-allowed !important;
+    pointer-events: none !important;
+}
+
+/* Flatpickr theme customization */
+.flatpickr-calendar {
+    box-shadow: 0 8px 25px rgba(0,0,0,0.15) !important;
+    border: 1px solid #ddd !important;
+    border-radius: 8px !important;
+}
+
+.flatpickr-current-month .flatpickr-monthDropdown-months {
+    background: transparent !important;
+}
+
+.flatpickr-day.selected,
+.flatpickr-day.startRange,
+.flatpickr-day.endRange {
+    background: #0073aa !important;
+    border-color: #0073aa !important;
+}
+
+.flatpickr-day.selected:hover,
+.flatpickr-day.startRange:hover,
+.flatpickr-day.endRange:hover {
+    background: #005a87 !important;
+    border-color: #005a87 !important;
+}
+
+.flatpickr-day:hover {
+    background: #e6f7ff !important;
+    border-color: #0073aa !important;
+}
+
+.flatpickr-day.today {
+    border-color: #0073aa !important;
+    color: #005a87 !important;
+    
+}
+
+.flatpickr-day.today:hover {
+    background: #e6f7ff !important;
+    color: #0073aa !important;
+}
+
+.flatpickr-day.today.selected{
+    color: #FFFFFF !important;
+    font-weight: 700;
+}
+
+/* Tooltip Styles */
+.fb-tooltip-wrapper {
+    position: relative;
+    display: inline-block;
+    margin-left: 8px;
+}
+
+.fb-tooltip-icon {
+    color: #0073aa !important;
+    font-size: 16px !important;
+    vertical-align: middle;
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+}
+
+.fb-tooltip-icon:hover {
+    color: #005a87 !important;
+}
+
+/* Fallback for when dashicons aren't available */
+.fb-tooltip-icon:before {
+    content: "\f348" !important; /* dashicons-info */
+}
+
+.fb-tooltip-bubble {
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #333;
+    color: white;
+    padding: 8px 12px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: normal;
+    white-space: nowrap;
+    z-index: 1000;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.3s ease, visibility 0.3s ease;
+    margin-bottom: 5px;
+    max-width: 250px;
+    white-space: normal;
+    text-align: left;
+    line-height: 1.4;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    min-width: 100px;
+    text-align: center;
+}
+
+.fb-tooltip-bubble::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    border: 5px solid transparent;
+    border-top-color: #333;
+}
+
+.fb-tooltip-icon:hover + .fb-tooltip-bubble,
+.fb-tooltip-wrapper:hover .fb-tooltip-bubble {
+    opacity: 1;
+    visibility: visible;
+}
+
 /* Form Container */
 .form-builder-wrapper {
-    max-width: 600px;
+    max-width: inherit;
     margin: 20px 0;
 }
 
@@ -32,6 +212,29 @@
     font-weight: bold;
 }
 
+/* Character Counter */
+.fb-character-counter {
+    font-size: 12px;
+    color: #666;
+    text-align: right;
+    margin-top: 5px;
+    font-family: monospace;
+}
+
+.fb-character-counter .fb-char-count {
+    font-weight: bold;
+    color: #333;
+}
+
+/* Help Text */
+.fb-help-text {
+    font-size: 12px;
+    color: #666;
+    margin-top: 5px;
+    line-height: 1.4;
+    font-style: italic;
+}
+
 /* Input Styles */
 .fb-field-input input[type="text"],
 .fb-field-input input[type="email"],
@@ -41,6 +244,7 @@
 .fb-field-input input[type="time"],
 .fb-field-input textarea,
 .fb-field-input select {
+    background-color: #FFFFFF;
     width: 100%;
     padding: 12px 15px;
     border: 2px solid #e1e1e1;
@@ -62,6 +266,14 @@
     outline: none;
     border-color: #0073aa;
     box-shadow: 0 0 0 3px rgba(0,115,170,0.1);
+}
+
+.fb-field-input input[type="text"]:focus::placeholder,
+.fb-field-input input[type="email"]:focus::placeholder,
+.fb-field-input input[type="number"]:focus::placeholder,
+.fb-field-input input[type="password"]:focus::placeholder,
+.fb-field-input textarea:focus::placeholder {
+    color: transparent!important;
 }
 
 /* Textarea specific styles */
@@ -100,11 +312,35 @@
 .fb-checkbox-option input {
     margin: 0;
     width: auto;
+    outline: none!important;
 }
 
 .fb-radio-option span,
 .fb-checkbox-option span {
     color: #333;
+}
+
+/* Disabled radio and checkbox options */
+.fb-radio-option.disabled,
+.fb-checkbox-option.disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    background-color: #f5f5f5;
+}
+
+.fb-radio-option.disabled:hover,
+.fb-checkbox-option.disabled:hover {
+    background-color: #f5f5f5;
+}
+
+.fb-radio-option.disabled span,
+.fb-checkbox-option.disabled span {
+    color: #999;
+}
+
+.fb-radio-option.disabled input,
+.fb-checkbox-option.disabled input {
+    cursor: not-allowed;
 }
 
 /* Submit Button Group */
@@ -202,5 +438,564 @@
     .fb-submit-btn {
         width: 100%;
         padding: 14px 20px;
+    }
+}
+
+/* Number Field with Prefix/Suffix */
+.fb-number-wrapper {
+    display: flex;
+    align-items: center;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    overflow: hidden;
+    background: white;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.fb-number-wrapper:focus-within {
+    border-color: #0073aa;
+    box-shadow: 0 0 0 3px rgba(0,115,170,0.1);
+}
+
+.fb-number-prefix,
+.fb-number-suffix {
+    background-color: #f8f9fa;
+    border-color: #ddd;
+    padding: 8px 12px;
+    font-size: 14px;
+    color: #666;
+    white-space: nowrap;
+    border: none;
+    display: flex;
+    align-items: center;
+    min-height: 40px;
+    box-sizing: border-box;
+}
+
+.fb-number-prefix {
+    border-right: 1px solid #ddd;
+}
+
+.fb-number-suffix {
+    border-left: 1px solid #ddd;
+}
+
+.fb-number-wrapper .fb-number-input {
+    border: none !important;
+    border-radius: 0 !important;
+    flex: 1;
+    min-width: 0;
+    box-shadow: none !important;
+    outline: none !important;
+}
+
+.fb-number-wrapper .fb-number-input:focus {
+    border: none !important;
+    box-shadow: none !important;
+    outline: none !important;
+}
+
+/* Validation error styling for number fields */
+.fb-number-input.fb-validation-error {
+    border-color: #dc3545 !important;
+}
+
+.fb-number-wrapper.fb-validation-error {
+    border-color: #dc3545;
+}
+
+.fb-validation-message {
+    color: #dc3545;
+    font-size: 12px;
+    margin-top: 4px;
+    display: block;
+}
+
+/* Success message for auto-format */
+.fb-auto-format-message {
+    color: #28a745;
+    font-size: 12px;
+    margin-top: 4px;
+    display: block;
+}
+
+/* Enhanced year input styling for Flatpickr */
+.flatpickr-calendar .flatpickr-current-month .cur-year {
+    cursor: pointer !important;
+    border: 1px solid transparent !important;
+    border-radius: 3px !important;
+    padding: 2px 4px !important;
+    transition: all 0.2s ease !important;
+    min-width: 60px !important;
+    text-align: center !important;
+}
+
+.flatpickr-calendar .flatpickr-current-month .cur-year:hover {
+    background-color: #f0f0f0 !important;
+    border-color: #ccc !important;
+}
+
+.flatpickr-calendar .flatpickr-current-month .cur-year:focus {
+    background-color: #fff !important;
+    border-color: #0073aa !important;
+    outline: none !important;
+    box-shadow: 0 0 0 2px rgba(0, 115, 170, 0.2) !important;
+}
+
+/* Year dropdown styling to match month dropdown */
+.flatpickr-yearDropdown {
+    background: #fff !important;
+    border: 1px solid #e6e6e6 !important;
+    border-radius: 2px !important;
+    box-sizing: border-box !important;
+    height: 28px !important;
+    margin: 0 !important;
+    outline: none !important;
+    padding: 0 0 0 .5ch !important;
+    position: relative !important;
+    vertical-align: top !important;
+    -webkit-appearance: menulist !important;
+    -moz-appearance: menulist !important;
+    appearance: menulist !important;
+    font-family: inherit !important;
+    font-size: inherit !important;
+    min-width: 80px !important;
+    max-height: 200px !important;
+    overflow-y: auto !important;
+}
+
+.flatpickr-yearDropdown:focus {
+    border-color: #959ea9 !important;
+    outline: none !important;
+}
+
+.flatpickr-yearDropdown:hover {
+    background-color: #f8f9fa !important;
+}
+
+/* Hide the original numInputWrapper when converted */
+.numInputWrapper[data-converted="true"] {
+    display: none !important;
+}
+
+/* Ensure proper spacing in the header */
+.flatpickr-current-month {
+    display: flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+}
+
+/* Custom Time Picker Styles */
+.fb-time-input-wrapper {
+    position: relative !important;
+    display: block !important;
+    width: 100% !important;
+}
+
+.fb-custom-time-picker {
+    width: 100% !important;
+    padding: 12px 40px 12px 12px !important;
+    border: 2px solid #ddd !important;
+    border-radius: 4px !important;
+    font-size: 16px !important;
+    background-color: #fff !important;
+    cursor: pointer !important;
+    box-sizing: border-box !important;
+    display: flex !important;
+    align-items: center !important;
+    min-height: 44px !important;
+    transition: all 0.2s ease !important;
+}
+
+.fb-custom-time-picker:hover {
+    border-color: #0073aa !important;
+}
+
+.fb-custom-time-picker.active,
+.fb-custom-time-picker:focus {
+    border-color: #0073aa !important;
+    outline: none !important;
+    box-shadow: 0 0 0 2px rgba(0, 115, 170, 0.2) !important;
+}
+
+.fb-time-display {
+    display: flex !important;
+    align-items: center !important;
+    font-weight: 500 !important;
+    color: #333 !important;
+    flex: 1 !important;
+}
+
+.fb-time-hours,
+.fb-time-minutes {
+    font-size: 16px !important;
+    min-width: 24px !important;
+    text-align: center !important;
+}
+
+.fb-time-separator {
+    margin: 0 2px !important;
+    color: #666 !important;
+}
+
+.fb-time-period {
+    margin-left: 6px !important;
+    font-size: 14px !important;
+    color: #666 !important;
+}
+
+.fb-time-icon {
+    position: absolute !important;
+    right: 12px !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    color: #666 !important;
+    font-size: 18px !important;
+    cursor: pointer !important;
+    z-index: 1 !important;
+}
+
+.fb-custom-time-picker:hover .fb-time-icon {
+    color: #0073aa !important;
+}
+
+/* Time Picker Dropdown */
+.fb-time-picker-dropdown {
+    position: absolute !important;
+    top: 100% !important;
+    left: 0 !important;
+    right: 0 !important;
+    background: #fff !important;
+    border: 1px solid #0073aa !important;
+    border-top: none !important;
+    border-radius: 0 0 4px 4px !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15) !important;
+    z-index: 1000 !important;
+    max-height: 250px !important;
+    overflow-y: auto !important;
+    display: none !important;
+}
+
+.fb-time-picker-dropdown.active {
+    display: block !important;
+}
+
+.fb-time-option {
+    padding: 8px 12px !important;
+    cursor: pointer !important;
+    border-bottom: 1px solid #f0f0f0 !important;
+    font-size: 16px !important;
+    transition: background-color 0.2s ease !important;
+}
+
+.fb-time-option:last-child {
+    border-bottom: none !important;
+}
+
+.fb-time-option:hover {
+    background-color: #f8f9fa !important;
+}
+
+.fb-time-option.selected {
+    background-color: #0073aa !important;
+    color: #fff !important;
+}
+
+.fb-time-option.disabled {
+    color: #999 !important;
+    background-color: #f5f5f5 !important;
+    cursor: not-allowed !important;
+    text-decoration: line-through !important;
+}
+
+.fb-time-option.disabled:hover {
+    background-color: #f5f5f5 !important;
+}
+
+/* Disabled state styles */
+.fb-custom-time-picker.disabled {
+    background-color: #f9f9f9 !important;
+    color: #999 !important;
+    cursor: not-allowed !important;
+    border-color: #ddd !important;
+}
+
+.fb-custom-time-picker.disabled .fb-time-icon {
+    color: #999 !important;
+}
+
+.fb-custom-time-picker.disabled:hover {
+    border-color: #ddd !important;
+}
+
+/* Error state styles */
+.fb-form-field.error .fb-custom-time-picker {
+    border-color: #dc3232 !important;
+}
+
+.fb-form-field.error .fb-custom-time-picker:focus {
+    box-shadow: 0 0 0 2px rgba(220, 50, 50, 0.2) !important;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .fb-time-picker-dropdown {
+        max-height: 200px !important;
+    }
+    
+    .fb-time-option {
+        padding: 10px 12px !important;
+        font-size: 16px !important;
+    }
+}
+
+/* Custom Selectbox Styles */
+.fb-custom-selectbox-wrapper {
+    position: relative !important;
+    display: block !important;
+    width: 100% !important;
+}
+
+.fb-custom-selectbox {
+    position: relative !important;
+    width: 100% !important;
+    font-size: 16px !important;
+}
+
+.fb-selectbox-trigger {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    padding: 12px !important;
+    border: 2px solid #ddd !important;
+    border-radius: 4px !important;
+    background-color: #fff !important;
+    cursor: pointer !important;
+    min-height: 20px !important;
+    box-sizing: border-box !important;
+}
+
+.fb-selectbox-trigger:hover {
+    border-color: #999 !important;
+}
+
+.fb-custom-selectbox.open .fb-selectbox-trigger {
+    border-color: #0073aa !important;
+    box-shadow: 0 0 0 2px rgba(0, 115, 170, 0.2) !important;
+}
+
+.fb-selectbox-display {
+    flex: 1 !important;
+    display: flex !important;
+    align-items: center !important;
+    flex-wrap: wrap !important;
+    gap: 4px !important;
+}
+
+.fb-selectbox-placeholder {
+    color: #999 !important;
+    font-style: italic !important;
+}
+
+.fb-selectbox-selected-items {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 4px !important;
+}
+
+.fb-selectbox-selected-item {
+    display: inline-flex !important;
+    align-items: center !important;
+    background-color: #0073aa !important;
+    color: #fff !important;
+    padding: 4px 8px !important;
+    border-radius: 3px !important;
+    font-size: 14px !important;
+    gap: 4px !important;
+}
+
+.fb-selectbox-selected-item .fb-remove-item {
+    cursor: pointer !important;
+    font-size: 12px !important;
+    width: 16px !important;
+    height: 16px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border-radius: 50% !important;
+    background-color: rgba(255, 255, 255, 0.2) !important;
+}
+
+.fb-selectbox-selected-item .fb-remove-item:hover {
+    background-color: rgba(255, 255, 255, 0.3) !important;
+}
+
+.fb-selectbox-arrow {
+    font-size: 16px !important;
+    color: #666 !important;
+    transition: transform 0.2s ease !important;
+}
+
+.fb-custom-selectbox.open .fb-selectbox-arrow {
+    transform: rotate(180deg) !important;
+}
+
+.fb-selectbox-dropdown {
+    position: absolute !important;
+    top: 100% !important;
+    left: 0 !important;
+    right: 0 !important;
+    background-color: #fff !important;
+    border: 2px solid #0073aa !important;
+    border-top: none !important;
+    border-radius: 0 0 4px 4px !important;
+    max-height: 250px !important;
+    overflow: hidden !important;
+    z-index: 9999 !important;
+    display: none !important;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1) !important;
+}
+
+.fb-custom-selectbox.open .fb-selectbox-dropdown {
+    display: block !important;
+}
+
+.fb-selectbox-search {
+    position: relative !important;
+    border-bottom: 1px solid #e0e0e0 !important;
+    background-color: #f9f9f9 !important;
+}
+
+.fb-selectbox-search-input {
+    width: 100% !important;
+    padding: 12px 40px 12px 12px !important;
+    border: none !important;
+    background: transparent !important;
+    font-size: 14px !important;
+    outline: none !important;
+    box-sizing: border-box !important;
+}
+
+.fb-selectbox-search-icon {
+    position: absolute !important;
+    right: 12px !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    color: #666 !important;
+    font-size: 16px !important;
+}
+
+.fb-selectbox-options {
+    max-height: 200px !important;
+    overflow-y: auto !important;
+}
+
+.fb-selectbox-option {
+    display: flex !important;
+    align-items: center !important;
+    padding: 12px !important;
+    cursor: pointer !important;
+    border-bottom: 1px solid #f0f0f0 !important;
+    transition: background-color 0.2s ease !important;
+    gap: 8px !important;
+}
+
+.fb-selectbox-option:last-child {
+    border-bottom: none !important;
+}
+
+.fb-selectbox-option:hover {
+    background-color: #f5f5f5 !important;
+}
+
+.fb-selectbox-option.selected {
+    background-color: #e6f3ff !important;
+    color: #0073aa !important;
+}
+
+.fb-selectbox-option.disabled {
+    color: #999 !important;
+    cursor: not-allowed !important;
+    background-color: #f9f9f9 !important;
+}
+
+.fb-selectbox-option.disabled:hover {
+    background-color: #f9f9f9 !important;
+}
+
+.fb-selectbox-option.hidden {
+    display: none !important;
+}
+
+.fb-selectbox-checkbox {
+    width: 20px !important;
+    height: 20px !important;
+    border: 2px solid #ddd !important;
+    border-radius: 3px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background-color: #fff !important;
+    transition: all 0.2s ease !important;
+}
+
+.fb-selectbox-option.selected .fb-selectbox-checkbox {
+    background-color: #0073aa !important;
+    border-color: #0073aa !important;
+    color: #fff !important;
+}
+
+.fb-selectbox-checkbox .dashicons {
+    font-size: 14px !important;
+    opacity: 0 !important;
+    transition: opacity 0.2s ease !important;
+}
+
+.fb-selectbox-option.selected .fb-selectbox-checkbox .dashicons {
+    opacity: 1 !important;
+}
+
+.fb-selectbox-option-text {
+    flex: 1 !important;
+}
+
+/* Single select specific styles */
+.fb-custom-selectbox:not([data-multi-select="true"]) .fb-selectbox-checkbox {
+    display: none !important;
+}
+
+/* Error state */
+.fb-form-field.error .fb-selectbox-trigger {
+    border-color: #dc3232 !important;
+}
+
+.fb-form-field.error .fb-custom-selectbox.open .fb-selectbox-trigger {
+    box-shadow: 0 0 0 2px rgba(220, 50, 50, 0.2) !important;
+}
+
+/* No results message */
+.fb-selectbox-no-results {
+    padding: 12px !important;
+    text-align: center !important;
+    color: #999 !important;
+    font-style: italic !important;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .fb-selectbox-dropdown {
+        max-height: 200px !important;
+    }
+    
+    .fb-selectbox-option {
+        padding: 14px 12px !important;
+    }
+    
+    .fb-selectbox-trigger {
+        padding: 14px 12px !important;
+    }
+    
+    .fb-selectbox-search-input {
+        padding: 14px 40px 14px 12px !important;
     }
 }
