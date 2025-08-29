@@ -182,7 +182,7 @@
 
 /* Form Container */
 .form-builder-wrapper {
-    max-width: 600px;
+    max-width: inherit;
     margin: 20px 0;
 }
 

@@ -733,8 +733,6 @@ input:checked + .fb-toggle-slider:before {
     font-size: 14px;
     font-weight: 600;
     color: #23282d;
-    padding-bottom: 10px;
-    border-bottom: 1px solid #ddd;
 }
 
 .fb-advanced-options-panel .fb-field-settings-table {
