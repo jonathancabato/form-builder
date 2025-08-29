@@ -1189,13 +1189,13 @@ class Form_Builder {
                             <td><label><?php esc_html_e( 'Label:', 'form-builder' ); ?></label></td>
                             <td><input type="text" class="fb-field-label" value="<?php echo esc_attr( $field['label'] ); ?>" /></td>
                         </tr>
-                        <?php if ( ! in_array( $field['type'], array( 'date', 'time' ), true ) ) : ?>
+                        <?php if ( ! in_array( $field['type'], array( 'date', 'time', 'checkbox', 'radio' ), true ) ) : ?>
                         <tr>
                             <td><label><?php esc_html_e( 'Placeholder:', 'form-builder' ); ?></label></td>
                             <td><input type="text" class="fb-field-placeholder" value="<?php echo esc_attr( $field['placeholder'] ); ?>" /></td>
                         </tr>
                         <?php endif; ?>
-                        <?php if ( $field['type'] !== 'time' ) : ?>
+                        <?php if ( ! in_array( $field['type'], array( 'time', 'checkbox', 'radio', 'selectbox' ), true ) ) : ?>
                         <tr>
                             <td><label><?php 
                                 if ( $field['type'] === 'date' ) {
