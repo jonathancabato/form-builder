@@ -1247,9 +1247,27 @@ class Form_Builder {
                                                 $is_disabled = false;
                                             }
                                             ?>
-                                            <div class="fb-option-row">
+                                            <div class="fb-option-row" data-option-index="<?php echo esc_attr( $option_index ); ?>">
+                                                <div class="fb-option-controls">
+                                                    <button type="button" class="fb-option-move-up" title="<?php esc_attr_e( 'Move Up', 'form-builder' ); ?>">
+                                                        <span class="dashicons dashicons-arrow-up-alt2"></span>
+                                                    </button>
+                                                    <button type="button" class="fb-option-move-down" title="<?php esc_attr_e( 'Move Down', 'form-builder' ); ?>">
+                                                        <span class="dashicons dashicons-arrow-down-alt2"></span>
+                                                    </button>
+                                                </div>
                                                 <input type="text" class="fb-option-value" value="<?php echo esc_attr( $option_text ); ?>" placeholder="<?php esc_attr_e( 'Option text', 'form-builder' ); ?>" />
-                                                <button type="button" class="fb-remove-option">
+                                                <div class="fb-option-settings">
+                                                    <label class="fb-option-default" title="<?php esc_attr_e( 'Default selected', 'form-builder' ); ?>">
+                                                        <input type="<?php echo $field['type'] === 'checkbox' ? 'checkbox' : 'radio'; ?>" name="fb-default-option" <?php checked( $is_default ); ?> />
+                                                        <span class="dashicons dashicons-yes"></span>
+                                                    </label>
+                                                    <label class="fb-option-disabled" title="<?php esc_attr_e( 'Disabled option', 'form-builder' ); ?>">
+                                                        <input type="checkbox" class="fb-option-disabled-input" <?php checked( $is_disabled ); ?> />
+                                                        <span class="dashicons dashicons-dismiss"></span>
+                                                    </label>
+                                                </div>
+                                                <button type="button" class="fb-remove-option" title="<?php esc_attr_e( 'Remove Option', 'form-builder' ); ?>">
                                                     <span class="dashicons dashicons-no-alt"></span>
                                                 </button>
                                             </div>
