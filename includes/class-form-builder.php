@@ -519,40 +519,148 @@ class Form_Builder {
                         break;
                         
                     case 'selectbox':
-                        ?>
-                        <select 
-                            id="<?php echo esc_attr( $field_id ); ?>" 
-                            name="<?php echo esc_attr( $field_name ); ?>"
-                            <?php echo $required_attr; ?>
-                        >
-                            <?php if ( ! empty( $field['placeholder'] ) ) : ?>
-                                <option value=""><?php echo esc_html( $field['placeholder'] ); ?></option>
-                            <?php endif; ?>
-                            <?php foreach ( $field['options'] as $option ) : ?>
-                                <?php 
-                                // Handle both old format (string) and new format (object)
-                                if ( is_array( $option ) ) {
-                                    $option_text = $option['text'];
-                                    $option_value = $option['text'];
-                                    $is_default = $option['default'] ?? false;
-                                    $is_disabled = $option['disabled'] ?? false;
+                        // Check if advanced features are enabled
+                        $use_custom_selectbox = !empty($field['multi_select']) || !empty($field['searchable']);
+                        
+                        if ($use_custom_selectbox) {
+                            // Custom selectbox for advanced features
+                            $selectbox_config = array(
+                                'multi_select' => !empty($field['multi_select']),
+                                'searchable' => !empty($field['searchable']),
+                                'min_selections' => !empty($field['min_selections']) ? (int)$field['min_selections'] : 0,
+                                'max_selections' => !empty($field['max_selections']) ? (int)$field['max_selections'] : 0,
+                                'placeholder' => !empty($field['placeholder']) ? $field['placeholder'] : 'Select an option...'
+                            );
+                            
+                            // Prepare selected values
+                            $selected_values = array();
+                            if (!empty($field['default_value'])) {
+                                if (is_array($field['default_value'])) {
+                                    $selected_values = $field['default_value'];
                                 } else {
-                                    $option_text = $option;
-                                    $option_value = $option;
-                                    $is_default = ( $field['default_value'] === $option );
-                                    $is_disabled = false;
+                                    $selected_values = explode(',', $field['default_value']);
                                 }
-                                ?>
-                                <option 
-                                    value="<?php echo esc_attr( $option_value ); ?>" 
-                                    <?php selected( $is_default ); ?>
-                                    <?php disabled( $is_disabled ); ?>
+                            }
+                            
+                            // Get default selections from options
+                            foreach ($field['options'] as $option) {
+                                if (is_array($option) && !empty($option['default'])) {
+                                    $selected_values[] = $option['text'];
+                                }
+                            }
+                            
+                            $selected_values = array_unique($selected_values);
+                            ?>
+                            <div class="fb-custom-selectbox-wrapper">
+                                <!-- Hidden input to store the actual values -->
+                                <input 
+                                    type="hidden" 
+                                    id="<?php echo esc_attr( $field_id ); ?>" 
+                                    name="<?php echo esc_attr( $field_name ); ?><?php echo $selectbox_config['multi_select'] ? '[]' : ''; ?>"
+                                    value="<?php echo esc_attr( implode(',', $selected_values) ); ?>"
+                                    <?php echo $required_attr; ?>
+                                />
+                                
+                                <!-- Custom selectbox -->
+                                <div 
+                                    class="fb-custom-selectbox"
+                                    data-field-id="<?php echo esc_attr( $field_id ); ?>"
+                                    data-config="<?php echo esc_attr( wp_json_encode( $selectbox_config ) ); ?>"
                                 >
-                                    <?php echo esc_html( $option_text ); ?>
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
-                        <?php
+                                    <div class="fb-selectbox-trigger">
+                                        <div class="fb-selectbox-display">
+                                            <span class="fb-selectbox-placeholder"><?php echo esc_html( $selectbox_config['placeholder'] ); ?></span>
+                                            <div class="fb-selectbox-selected-items"></div>
+                                        </div>
+                                        <span class="fb-selectbox-arrow dashicons dashicons-arrow-down-alt2"></span>
+                                    </div>
+                                    
+                                    <div class="fb-selectbox-dropdown">
+                                        <?php if ($selectbox_config['searchable']) : ?>
+                                            <div class="fb-selectbox-search">
+                                                <input 
+                                                    type="text" 
+                                                    class="fb-selectbox-search-input" 
+                                                    placeholder="Search options..."
+                                                    autocomplete="off"
+                                                />
+                                                <span class="fb-selectbox-search-icon dashicons dashicons-search"></span>
+                                            </div>
+                                        <?php endif; ?>
+                                        
+                                        <div class="fb-selectbox-options">
+                                            <?php foreach ( $field['options'] as $option ) : ?>
+                                                <?php 
+                                                // Handle both old format (string) and new format (object)
+                                                if ( is_array( $option ) ) {
+                                                    $option_text = $option['text'];
+                                                    $option_value = $option['text'];
+                                                    $is_default = $option['default'] ?? false;
+                                                    $is_disabled = $option['disabled'] ?? false;
+                                                } else {
+                                                    $option_text = $option;
+                                                    $option_value = $option;
+                                                    $is_default = in_array($option, $selected_values);
+                                                    $is_disabled = false;
+                                                }
+                                                
+                                                $is_selected = in_array($option_value, $selected_values) || $is_default;
+                                                ?>
+                                                <div 
+                                                    class="fb-selectbox-option<?php echo $is_selected ? ' selected' : ''; ?><?php echo $is_disabled ? ' disabled' : ''; ?>"
+                                                    data-value="<?php echo esc_attr( $option_value ); ?>"
+                                                    <?php if ($is_disabled) echo 'data-disabled="true"'; ?>
+                                                >
+                                                    <?php if ($selectbox_config['multi_select']) : ?>
+                                                        <span class="fb-selectbox-checkbox">
+                                                            <span class="dashicons dashicons-yes"></span>
+                                                        </span>
+                                                    <?php endif; ?>
+                                                    <span class="fb-selectbox-option-text"><?php echo esc_html( $option_text ); ?></span>
+                                                </div>
+                                            <?php endforeach; ?>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <?php
+                        } else {
+                            // Standard HTML select for simple selectbox
+                            ?>
+                            <select 
+                                id="<?php echo esc_attr( $field_id ); ?>" 
+                                name="<?php echo esc_attr( $field_name ); ?>"
+                                <?php echo $required_attr; ?>
+                            >
+                                <?php if ( ! empty( $field['placeholder'] ) ) : ?>
+                                    <option value=""><?php echo esc_html( $field['placeholder'] ); ?></option>
+                                <?php endif; ?>
+                                <?php foreach ( $field['options'] as $option ) : ?>
+                                    <?php 
+                                    // Handle both old format (string) and new format (object)
+                                    if ( is_array( $option ) ) {
+                                        $option_text = $option['text'];
+                                        $option_value = $option['text'];
+                                        $is_default = $option['default'] ?? false;
+                                        $is_disabled = $option['disabled'] ?? false;
+                                    } else {
+                                        $option_text = $option;
+                                        $option_value = $option;
+                                        $is_default = ( $field['default_value'] === $option );
+                                        $is_disabled = false;
+                                    }
+                                    ?>
+                                    <option 
+                                        value="<?php echo esc_attr( $option_value ); ?>" 
+                                        <?php selected( $is_default ); ?>
+                                        <?php disabled( $is_disabled ); ?>
+                                    >
+                                        <?php echo esc_html( $option_text ); ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                            <?php
+                        }
                         break;
                         
                     case 'radio':

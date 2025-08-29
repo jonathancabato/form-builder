@@ -1401,4 +1401,364 @@ jQuery(document).ready(function($) {
             }
         }
     });
+    
+    // Initialize custom selectboxes
+    function initializeCustomSelectboxes() {
+        $('.fb-custom-selectbox').each(function() {
+            const $selectbox = $(this);
+            
+            // Skip if already initialized
+            if ($selectbox.data('fb-selectbox-initialized')) {
+                return;
+            }
+            
+            const config = $selectbox.data('config') || {};
+            const fieldId = $selectbox.data('field-id');
+            const $hiddenInput = $('#' + fieldId);
+            const $trigger = $selectbox.find('.fb-selectbox-trigger');
+            const $dropdown = $selectbox.find('.fb-selectbox-dropdown');
+            const $placeholder = $selectbox.find('.fb-selectbox-placeholder');
+            const $selectedItems = $selectbox.find('.fb-selectbox-selected-items');
+            const $searchInput = $selectbox.find('.fb-selectbox-search-input');
+            const $options = $selectbox.find('.fb-selectbox-option');
+            
+            let selectedValues = [];
+            let isOpen = false;
+            
+            // Parse initial values
+            const initialValue = $hiddenInput.val();
+            if (initialValue) {
+                selectedValues = initialValue.split(',').filter(val => val.trim() !== '');
+            }
+            
+            // Update display
+            function updateDisplay() {
+                $selectedItems.empty();
+                
+                if (selectedValues.length === 0) {
+                    $placeholder.show();
+                } else {
+                    $placeholder.hide();
+                    
+                    selectedValues.forEach(value => {
+                        if (config.multi_select) {
+                            // Multi-select: show as tags
+                            const $tag = $(`
+                                <div class="fb-selectbox-selected-item">
+                                    <span>${escapeHtml(value)}</span>
+                                    <span class="fb-remove-item dashicons dashicons-no-alt"></span>
+                                </div>
+                            `);
+                            // Set the data-value attribute directly to avoid any escaping issues
+                            $tag.find('.fb-remove-item').attr('data-value', value);
+                            $selectedItems.append($tag);
+                        } else {
+                            // Single select: show as text
+                            $selectedItems.text(value);
+                            return; // Only show first value for single select
+                        }
+                    });
+                }
+                
+                // Update hidden input
+                if (config.multi_select) {
+                    // For multi-select, update the hidden input name to include []
+                    const inputName = $hiddenInput.attr('name');
+                    if (!inputName.endsWith('[]')) {
+                        $hiddenInput.attr('name', inputName + '[]');
+                    }
+                    
+                    // Create multiple hidden inputs for multi-select
+                    $hiddenInput.siblings('input[type="hidden"][name*="[]"]').remove();
+                    selectedValues.forEach(value => {
+                        const $multiInput = $hiddenInput.clone();
+                        $multiInput.val(value);
+                        $multiInput.insertAfter($hiddenInput);
+                    });
+                    
+                    // Keep the main input with a value for required validation
+                    // Use comma-separated values or first value for validation
+                    $hiddenInput.val(selectedValues.length > 0 ? selectedValues.join(',') : '');
+                } else {
+                    $hiddenInput.val(selectedValues[0] || '');
+                }
+                
+                // Trigger validation events
+                $hiddenInput.trigger('change').trigger('input');
+                
+                // Update option states
+                $options.each(function() {
+                    const $option = $(this);
+                    const optionValue = $option.data('value');
+                    const isSelected = selectedValues.includes(optionValue);
+                    
+                    $option.toggleClass('selected', isSelected);
+                });
+            }
+            
+            // Toggle dropdown
+            function toggleDropdown() {
+                isOpen = !isOpen;
+                $selectbox.toggleClass('open', isOpen);
+                
+                if (isOpen) {
+                    // Focus search input if available
+                    if ($searchInput.length) {
+                        setTimeout(() => $searchInput.focus(), 100);
+                    }
+                    
+                    // Close other selectboxes
+                    $('.fb-custom-selectbox').not($selectbox).removeClass('open');
+                } else {
+                    // Clear search
+                    if ($searchInput.length) {
+                        $searchInput.val('');
+                        filterOptions('');
+                    }
+                }
+            }
+            
+            // Filter options based on search
+            function filterOptions(searchTerm) {
+                const term = searchTerm.toLowerCase();
+                let hasVisibleOptions = false;
+                
+                $options.each(function() {
+                    const $option = $(this);
+                    const optionText = $option.find('.fb-selectbox-option-text').text().toLowerCase();
+                    const matches = optionText.includes(term);
+                    
+                    $option.toggleClass('hidden', !matches);
+                    if (matches && !$option.hasClass('disabled')) {
+                        hasVisibleOptions = true;
+                    }
+                });
+                
+                // Show/hide no results message
+                let $noResults = $selectbox.find('.fb-selectbox-no-results');
+                if (!hasVisibleOptions && searchTerm.trim() !== '') {
+                    if ($noResults.length === 0) {
+                        $noResults = $('<div class="fb-selectbox-no-results">No options found</div>');
+                        $selectbox.find('.fb-selectbox-options').append($noResults);
+                    }
+                    $noResults.show();
+                } else {
+                    $noResults.hide();
+                }
+            }
+            
+            // Select/deselect option
+            function selectOption(value, isSelected) {
+                if (config.multi_select) {
+                    if (isSelected) {
+                        // Add to selection
+                        if (!selectedValues.includes(value)) {
+                            // Check max selections
+                            if (config.max_selections > 0 && selectedValues.length >= config.max_selections) {
+                                return false;
+                            }
+                            selectedValues.push(value);
+                        }
+                    } else {
+                        // Remove from selection
+                        selectedValues = selectedValues.filter(v => v !== value);
+                    }
+                } else {
+                    // Single select
+                    if (isSelected) {
+                        selectedValues = [value];
+                        toggleDropdown(); // Close dropdown for single select
+                    } else {
+                        selectedValues = [];
+                    }
+                }
+                
+                updateDisplay();
+                return true;
+            }
+            
+            // Event handlers - Order matters! More specific handlers first
+            
+            // Remove selected item (multi-select) - Handle this FIRST
+            $selectbox.on('click', '.fb-remove-item', function(e) {
+                e.preventDefault();
+                e.stopImmediatePropagation(); // Stop all other event handlers
+                
+                const $removeBtn = $(this);
+                const value = $removeBtn.attr('data-value');
+                
+                if (value !== undefined && value !== null && value !== '') {
+                    selectOption(value, false);
+                }
+                
+                return false; // Extra safety to prevent bubbling
+            });
+            
+            // Prevent individual selected items from triggering dropdown
+            $selectbox.on('click', '.fb-selectbox-selected-item', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+            });
+            
+            // Prevent selected items area from triggering dropdown
+            $selectbox.on('click', '.fb-selectbox-selected-items', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+            });
+            
+            // Event handlers
+            $trigger.on('click', function(e) {
+                // Don't trigger if clicking on selected items or their children
+                if ($(e.target).closest('.fb-selectbox-selected-items').length > 0) {
+                    return;
+                }
+                
+                e.preventDefault();
+                e.stopPropagation();
+                toggleDropdown();
+            });
+            
+            // Option click
+            $selectbox.on('click', '.fb-selectbox-option', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                
+                const $option = $(this);
+                if ($option.hasClass('disabled') || $option.hasClass('hidden')) {
+                    return;
+                }
+                
+                const value = $option.data('value');
+                const wasSelected = $option.hasClass('selected');
+                
+                if (config.multi_select) {
+                    // Multi-select: toggle selection
+                    selectOption(value, !wasSelected);
+                } else {
+                    // Single select: always select (deselect if already selected)
+                    selectOption(value, !wasSelected);
+                }
+            });
+            
+            // Search functionality
+            if ($searchInput.length) {
+                $searchInput.on('input', function() {
+                    filterOptions($(this).val());
+                });
+                
+                $searchInput.on('keydown', function(e) {
+                    // Prevent dropdown from closing when typing
+                    e.stopPropagation();
+                });
+            }
+            
+            // Close dropdown when clicking outside
+            $(document).on('click', function(e) {
+                if (!$selectbox.is(e.target) && $selectbox.has(e.target).length === 0) {
+                    if (isOpen) {
+                        toggleDropdown();
+                    }
+                }
+            });
+            
+            // Keyboard navigation
+            $selectbox.on('keydown', function(e) {
+                if (!isOpen && (e.key === 'Enter' || e.key === ' ')) {
+                    e.preventDefault();
+                    toggleDropdown();
+                } else if (isOpen && e.key === 'Escape') {
+                    e.preventDefault();
+                    toggleDropdown();
+                }
+            });
+            
+            // Make the selectbox focusable
+            $selectbox.attr('tabindex', '0');
+            
+            // Initialize display
+            updateDisplay();
+            
+            // Mark as initialized
+            $selectbox.data('fb-selectbox-initialized', true);
+        });
+    }
+    
+    // Helper function to escape HTML
+    function escapeHtml(unsafe) {
+        return unsafe
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#039;");
+    }
+    
+    // Initialize custom selectboxes on page load
+    initializeCustomSelectboxes();
+    
+    // Custom selectbox validation
+    function validateCustomSelectbox($hiddenInput) {
+        const $wrapper = $hiddenInput.closest('.fb-form-field');
+        const $selectbox = $wrapper.find('.fb-custom-selectbox');
+        const isRequired = $hiddenInput.prop('required');
+        const value = $hiddenInput.val();
+        let isValid = true;
+        
+        // Clear previous errors
+        $wrapper.removeClass('error');
+        $wrapper.find('.fb-selectbox-error').remove();
+        
+        if (isRequired && (!value || value.trim() === '')) {
+            isValid = false;
+            $wrapper.addClass('error');
+            
+            // Add error message
+            const errorMessage = $('<div class="fb-selectbox-error" style="color: #dc3232; font-size: 12px; margin-top: 5px;">This field is required.</div>');
+            $selectbox.after(errorMessage);
+        }
+        
+        return isValid;
+    }
+    
+    // Handle custom selectbox validation on change
+    $(document).on('change input', '.fb-custom-selectbox-wrapper input[type="hidden"]', function() {
+        const $hiddenInput = $(this);
+        if ($hiddenInput.closest('.fb-custom-selectbox-wrapper').length > 0) {
+            validateCustomSelectbox($hiddenInput);
+        }
+    });
+    
+    // Form validation for custom selectboxes
+    $(document).on('submit', '.form-builder-form', function(e) {
+        const $form = $(this);
+        let selectboxValid = true;
+        
+        // Validate all custom selectboxes
+        $form.find('.fb-custom-selectbox-wrapper input[type="hidden"]').each(function() {
+            const $hiddenInput = $(this);
+            // Only validate the main hidden input, not the cloned ones for multi-select
+            if (!$hiddenInput.attr('name').includes('[]') || $hiddenInput.is(':first-of-type')) {
+                if (!validateCustomSelectbox($hiddenInput)) {
+                    selectboxValid = false;
+                }
+            }
+        });
+        
+        if (!selectboxValid) {
+            e.preventDefault();
+            
+            // Scroll to first error
+            const $firstError = $form.find('.fb-selectbox-error').first();
+            if ($firstError.length > 0) {
+                $('html, body').animate({
+                    scrollTop: $firstError.offset().top - 50
+                }, 500);
+            }
+        }
+    });
+    
+    // Re-initialize after dynamic content changes
+    $(document).on('fb-form-updated', function() {
+        initializeCustomSelectboxes();
+    });
 });
