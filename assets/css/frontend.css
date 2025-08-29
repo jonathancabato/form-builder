@@ -244,6 +244,7 @@
 .fb-field-input input[type="time"],
 .fb-field-input textarea,
 .fb-field-input select {
+    background-color: #FFFFFF;
     width: 100%;
     padding: 12px 15px;
     border: 2px solid #e1e1e1;
@@ -265,6 +266,14 @@
     outline: none;
     border-color: #0073aa;
     box-shadow: 0 0 0 3px rgba(0,115,170,0.1);
+}
+
+.fb-field-input input[type="text"]:focus::placeholder,
+.fb-field-input input[type="email"]:focus::placeholder,
+.fb-field-input input[type="number"]:focus::placeholder,
+.fb-field-input input[type="password"]:focus::placeholder,
+.fb-field-input textarea:focus::placeholder {
+    color: transparent!important;
 }
 
 /* Textarea specific styles */
