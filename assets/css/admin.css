@@ -842,7 +842,7 @@ input:checked + .fb-toggle-slider:before {
 }
 
 .fb-option-default {
-    background: #28a745;
+    background: #AAAAAA;
     color: white;
 }
 
@@ -851,7 +851,7 @@ input:checked + .fb-toggle-slider:before {
 }
 
 .fb-option-disabled {
-    background: #dc3545;
+    background: #AAAAAA;
     color: white;
 }
 
@@ -870,11 +870,13 @@ input:checked + .fb-toggle-slider:before {
 }
 
 .fb-option-default.checked,
+.fb-option-default.selected,
 .fb-option-default input:checked + .dashicons {
     background: #218838;
 }
 
 .fb-option-disabled.checked,
+.fb-option-disabled.selected,
 .fb-option-disabled input:checked + .dashicons {
     background: #c82333;
 }

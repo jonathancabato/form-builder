@@ -118,7 +118,19 @@
             $(document).on('change', '.fb-option-default input[type="radio"]', (e) => {
                 // For radio buttons, ensure only one default is selected
                 const $fieldCard = $(e.target).closest('.fb-field-card');
+                const $currentLabel = $(e.target).closest('.fb-option-default');
+                
+                // Remove 'selected' class from all radio default labels in this field
+                $fieldCard.find('.fb-option-default').removeClass('selected');
+                
+                // Uncheck all other radio buttons
                 $fieldCard.find('.fb-option-default input[type="radio"]').not(e.target).prop('checked', false);
+                
+                // Add 'selected' class to current label if checked
+                if ($(e.target).is(':checked')) {
+                    $currentLabel.addClass('selected');
+                }
+                
                 // Update field data when default option changes
                 this.updateFieldDataFromCard($fieldCard);
             });
@@ -129,15 +141,33 @@
                 this.updateFieldDataFromCard($fieldCard);
             });
 
-            // Update field data when option default state changes
+            // Update field data when option default state changes (for checkboxes)
             $(document).on('change', '.fb-option-default input[type="checkbox"]', (e) => {
                 const $fieldCard = $(e.target).closest('.fb-field-card');
+                const $currentLabel = $(e.target).closest('.fb-option-default');
+                
+                // Toggle 'selected' class based on checked state
+                if ($(e.target).is(':checked')) {
+                    $currentLabel.addClass('selected');
+                } else {
+                    $currentLabel.removeClass('selected');
+                }
+                
                 this.updateFieldDataFromCard($fieldCard);
             });
 
             // Update field data when option disabled state changes
             $(document).on('change', '.fb-option-disabled-input', (e) => {
                 const $fieldCard = $(e.target).closest('.fb-field-card');
+                const $currentLabel = $(e.target).closest('.fb-option-disabled');
+                
+                // Toggle 'selected' class based on checked state
+                if ($(e.target).is(':checked')) {
+                    $currentLabel.addClass('selected');
+                } else {
+                    $currentLabel.removeClass('selected');
+                }
+                
                 this.updateFieldDataFromCard($fieldCard);
             });
             
@@ -681,11 +711,11 @@
                         </div>
                         <input type="text" class="fb-option-value" value="${this.escapeHtml(optionText)}" placeholder="Option text" />
                         <div class="fb-option-settings">
-                            <label class="fb-option-default" title="Default selected">
+                            <label class="fb-option-default${isDefault ? ' selected' : ''}" title="Default selected">
                                 <input type="${fieldType === 'checkbox' ? 'checkbox' : 'radio'}" name="fb-default-option" ${isDefault ? 'checked' : ''} />
                                 <span class="dashicons dashicons-yes"></span>
                             </label>
-                            <label class="fb-option-disabled" title="Disabled option">
+                            <label class="fb-option-disabled${isDisabled ? ' selected' : ''}" title="Disabled option">
                                 <input type="checkbox" class="fb-option-disabled-input" ${isDisabled ? 'checked' : ''} />
                                 <span class="dashicons dashicons-dismiss"></span>
                             </label>
