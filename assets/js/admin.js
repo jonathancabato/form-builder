@@ -835,16 +835,6 @@
                     </td>
                 </tr>
                 <tr>
-                    <td><label>Option Grouping:</label></td>
-                    <td>
-                        <label class="fb-toggle">
-                            <input type="checkbox" class="fb-field-option-grouping" ${field.option_grouping ? 'checked' : ''} />
-                            <span class="fb-toggle-slider"></span>
-                        </label>
-                        <p class="description">Enable categories within dropdown</p>
-                    </td>
-                </tr>
-                <tr>
                     <td><label>Tooltip:</label></td>
                     <td><input type="text" class="fb-field-tooltip" value="${this.escapeHtml(field.tooltip || '')}" placeholder="Tooltip text on hover" /></td>
                 </tr>
@@ -1796,7 +1786,6 @@
                     fieldData.min_selections = $fieldCard.find('.fb-field-min-selections').val();
                     fieldData.max_selections = $fieldCard.find('.fb-field-max-selections').val();
                     fieldData.searchable = $fieldCard.find('.fb-field-searchable').is(':checked');
-                    fieldData.option_grouping = $fieldCard.find('.fb-field-option-grouping').is(':checked');
                     fieldData.tooltip = $fieldCard.find('.fb-field-tooltip').val();
                     fieldData.help_text = $fieldCard.find('.fb-field-help-text').val();
                     break;
@@ -1980,7 +1969,6 @@
                     $fieldCard.find('.fb-field-min-selections').val(fieldData.min_selections || '');
                     $fieldCard.find('.fb-field-max-selections').val(fieldData.max_selections || '');
                     $fieldCard.find('.fb-field-searchable').prop('checked', fieldData.searchable || false);
-                    $fieldCard.find('.fb-field-option-grouping').prop('checked', fieldData.option_grouping || false);
                     $fieldCard.find('.fb-field-tooltip').val(fieldData.tooltip || '');
                     $fieldCard.find('.fb-field-help-text').val(fieldData.help_text || '');
                     

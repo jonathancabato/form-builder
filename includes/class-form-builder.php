@@ -2160,7 +2160,6 @@ class Form_Builder {
         $field = wp_parse_args( $field, array(
             'tooltip' => '',
             'help_text' => '',
-            'option_grouping' => false,
             'multi_select' => false,
             'searchable' => false,
             'disabled_options' => array()
@@ -2184,16 +2183,6 @@ class Form_Builder {
                     <span class="fb-toggle-slider"></span>
                 </label>
                 <p class="description"><?php esc_html_e( 'Type-to-search when list is long', 'form-builder' ); ?></p>
-            </td>
-        </tr>
-        <tr>
-            <td><label><?php esc_html_e( 'Option Grouping:', 'form-builder' ); ?></label></td>
-            <td>
-                <label class="fb-toggle">
-                    <input type="checkbox" class="fb-field-option-grouping" <?php checked( $field['option_grouping'] ); ?> />
-                    <span class="fb-toggle-slider"></span>
-                </label>
-                <p class="description"><?php esc_html_e( 'Enable categories within dropdown', 'form-builder' ); ?></p>
             </td>
         </tr>
         <tr>
@@ -2991,9 +2980,6 @@ class Form_Builder {
                 }
                 if ( isset( $field['searchable'] ) ) {
                     $sanitized_field['searchable'] = (bool) $field['searchable'];
-                }
-                if ( isset( $field['option_grouping'] ) ) {
-                    $sanitized_field['option_grouping'] = (bool) $field['option_grouping'];
                 }
                 if ( isset( $field['min_selections'] ) ) {
                     $sanitized_field['min_selections'] = (int) $field['min_selections'];
