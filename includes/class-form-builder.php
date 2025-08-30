@@ -729,6 +729,31 @@ class Form_Builder {
                         </div>
                         <?php
                         break;
+                        
+                    case 'grid':
+                        // Render grid layout
+                        $grid_columns = isset( $field['columns'] ) ? $field['columns'] : array( 12 );
+                        $grid_fields = isset( $field['fields'] ) ? $field['fields'] : array();
+                        ?>
+                        <div class="fb-grid-container">
+                            <div class="fb-grid-row">
+                                <?php foreach ( $grid_columns as $col_index => $column_size ) : ?>
+                                    <?php 
+                                        $column_width = ( $column_size / 12 ) * 100;
+                                        $column_fields = isset( $grid_fields[ $col_index ] ) ? $grid_fields[ $col_index ] : array();
+                                    ?>
+                                    <div class="fb-grid-col" style="width: <?php echo esc_attr( $column_width ); ?>%; flex: 0 0 <?php echo esc_attr( $column_width ); ?>%;">
+                                        <?php if ( ! empty( $column_fields ) ) : ?>
+                                            <?php foreach ( $column_fields as $nested_index => $nested_field ) : ?>
+                                                <?php echo $this->render_form_field( $nested_field, $nested_index ); ?>
+                                            <?php endforeach; ?>
+                                        <?php endif; ?>
+                                    </div>
+                                <?php endforeach; ?>
+                            </div>
+                        </div>
+                        <?php
+                        break;
                 }
                 ?>
             </div>
@@ -3288,6 +3313,69 @@ class Form_Builder {
                 }
                 if ( isset( $field['max_selections'] ) ) {
                     $sanitized_field['max_selections'] = (int) $field['max_selections'];
+                }
+                break;
+                
+            case 'grid':
+                // Sanitize grid-specific properties
+                if ( isset( $field['columns'] ) && is_array( $field['columns'] ) ) {
+                    $sanitized_field['columns'] = array_map( 'intval', $field['columns'] );
+                }
+                
+                // Recursively sanitize nested fields in grid columns
+                if ( isset( $field['fields'] ) && is_array( $field['fields'] ) ) {
+                    $sanitized_field['fields'] = array();
+                    foreach ( $field['fields'] as $column_index => $column_fields ) {
+                        if ( is_array( $column_fields ) ) {
+                            $sanitized_field['fields'][ $column_index ] = array();
+                            foreach ( $column_fields as $nested_field ) {
+                                if ( is_array( $nested_field ) ) {
+                                    $sanitized_nested_field = array(
+                                        'type' => sanitize_text_field( $nested_field['type'] ?? 'textbox' ),
+                                        'label' => sanitize_text_field( $nested_field['label'] ?? '' ),
+                                        'placeholder' => sanitize_text_field( $nested_field['placeholder'] ?? '' ),
+                                        'default_value' => sanitize_text_field( $nested_field['default_value'] ?? '' ),
+                                        'required' => (bool) ( $nested_field['required'] ?? false ),
+                                        'custom_class' => sanitize_text_field( $nested_field['custom_class'] ?? '' ),
+                                        'advanced_options' => (bool) ( $nested_field['advanced_options'] ?? false ),
+                                        'options' => array()
+                                    );
+                                    
+                                    // Sanitize options for nested fields that have them
+                                    if ( isset( $nested_field['options'] ) && is_array( $nested_field['options'] ) ) {
+                                        foreach ( $nested_field['options'] as $option ) {
+                                            if ( is_array( $option ) ) {
+                                                $sanitized_option = array(
+                                                    'text' => sanitize_text_field( $option['text'] ?? '' ),
+                                                    'default' => (bool) ( $option['default'] ?? false ),
+                                                    'disabled' => (bool) ( $option['disabled'] ?? false )
+                                                );
+                                                if ( ! empty( $sanitized_option['text'] ) ) {
+                                                    $sanitized_nested_field['options'][] = $sanitized_option;
+                                                }
+                                            } else {
+                                                $sanitized_option = sanitize_text_field( $option );
+                                                if ( ! empty( $sanitized_option ) ) {
+                                                    $sanitized_nested_field['options'][] = array(
+                                                        'text' => $sanitized_option,
+                                                        'default' => false,
+                                                        'disabled' => false
+                                                    );
+                                                }
+                                            }
+                                        }
+                                    }
+                                    
+                                    // Sanitize advanced properties for nested fields
+                                    if ( $sanitized_nested_field['advanced_options'] ) {
+                                        $this->sanitize_advanced_field_properties( $sanitized_nested_field, $nested_field );
+                                    }
+                                    
+                                    $sanitized_field['fields'][ $column_index ][] = $sanitized_nested_field;
+                                }
+                            }
+                        }
+                    }
                 }
                 break;
         }

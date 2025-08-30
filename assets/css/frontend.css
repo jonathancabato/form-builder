@@ -981,6 +981,39 @@
     font-style: italic !important;
 }
 
+/* Grid Layout Styles */
+.fb-grid-container {
+    width: 100%;
+    margin-bottom: 20px;
+}
+
+.fb-grid-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+    width: 100%;
+}
+
+.fb-grid-col {
+    box-sizing: border-box;
+    padding: 0 10px;
+    min-height: 1px;
+}
+
+/* Responsive grid adjustments */
+@media (max-width: 768px) {
+    .fb-grid-row {
+        flex-direction: column;
+        gap: 10px;
+    }
+    
+    .fb-grid-col {
+        width: 100% !important;
+        flex: 0 0 100% !important;
+        padding: 0;
+    }
+}
+
 /* Responsive adjustments */
 @media (max-width: 768px) {
     .fb-selectbox-dropdown {

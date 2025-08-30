@@ -496,7 +496,11 @@
             this.fieldIndex++;
             this.updateHiddenField();
             this.updateEmptyState();
-            this.initGridSortable();
+            
+            // Reinitialize grid sortable for the new grid
+            setTimeout(() => {
+                this.initGridSortable();
+            }, 100);
         }
         
         addField(fieldType) {
@@ -2234,7 +2238,26 @@
             const formFields = [];
             
             $('#fb-form-fields .fb-field-card').each(function() {
-                const fieldData = JSON.parse($(this).find('.fb-field-data').text());
+                const $fieldCard = $(this);
+                let fieldData = JSON.parse($fieldCard.find('.fb-field-data').text());
+                
+                // Special handling for grid fields
+                if (fieldData.type === 'grid') {
+                    // Collect fields from each grid column
+                    fieldData.fields = [];
+                    $fieldCard.find('.fb-grid-column').each(function(colIndex) {
+                        const $column = $(this);
+                        const columnFields = [];
+                        
+                        $column.find('.fb-grid-column-fields .fb-field-card:not(.fb-grid-card)').each(function() {
+                            const nestedFieldData = JSON.parse($(this).find('.fb-field-data').text());
+                            columnFields.push(nestedFieldData);
+                        });
+                        
+                        fieldData.fields[colIndex] = columnFields;
+                    });
+                }
+                
                 formFields.push(fieldData);
             });
             
