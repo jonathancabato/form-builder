@@ -1271,7 +1271,6 @@ class Form_Builder {
                                 <p><?php esc_html_e( 'Multiple choice checkboxes', 'form-builder' ); ?></p>
                             </div>
                         </div>
-                        </div>
                     </div>
                     
                     <div id="grid-layout" class="fb-tab-content">
