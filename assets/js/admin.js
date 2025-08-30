@@ -13,6 +13,7 @@
             $(document).ready(() => {
                 this.bindEvents();
                 this.initSortable();
+                this.initGridSortable();
                 this.loadExistingFields();
                 this.updateEmptyState();
                 this.initFormSettings();
@@ -38,6 +39,21 @@
                 e.preventDefault();
                 const fieldType = $(e.currentTarget).data('type');
                 this.addField(fieldType);
+                this.hideFieldTypeModal();
+            });
+            
+            // Tab switching
+            $(document).on('click', '.fb-tab', (e) => {
+                e.preventDefault();
+                const tabId = $(e.currentTarget).data('tab');
+                this.switchTab(tabId);
+            });
+            
+            // Grid layout selection
+            $(document).on('click', '.fb-grid-type', (e) => {
+                e.preventDefault();
+                const columns = $(e.currentTarget).data('columns');
+                this.addGridLayout(columns);
                 this.hideFieldTypeModal();
             });
             
@@ -406,12 +422,81 @@
             }
         }
         
+        initGridSortable() {
+            if ($.fn.sortable) {
+                // Make grid columns sortable for receiving fields
+                $('.fb-grid-column-fields').sortable({
+                    items: '.fb-field-card:not(.fb-grid-card)',
+                    handle: '.fb-field-card-header',
+                    cancel: '.fb-field-actions',
+                    placeholder: 'ui-sortable-placeholder',
+                    tolerance: 'intersect',
+                    helper: 'original',
+                    distance: 5,
+                    delay: 0,
+                    refreshPositions: true,
+                    connectWith: '.fb-grid-column-fields, #fb-form-fields',
+                    start: (e, ui) => {
+                        ui.placeholder.height(ui.item.height());
+                        ui.item.addClass('fb-dragging');
+                        $('.fb-grid-column-fields').addClass('sortable-hover');
+                    },
+                    stop: (e, ui) => {
+                        ui.item.removeClass('fb-dragging');
+                        $('.fb-grid-column-fields').removeClass('sortable-hover');
+                        this.updateFieldIndices();
+                        this.updateHiddenField();
+                        this.updateEmptyState();
+                    }
+                });
+                
+                // Update main sortable to also connect with grid columns
+                $('#fb-form-fields').sortable('option', 'connectWith', '.fb-grid-column-fields');
+            }
+        }
+        
         showFieldTypeModal() {
+            // Reset to Basic Forms tab
+            this.switchTab('basic-forms');
             $('#fb-field-types-modal').fadeIn(300);
         }
         
         hideFieldTypeModal() {
             $('#fb-field-types-modal').fadeOut(300);
+        }
+        
+        switchTab(tabId) {
+            // Remove active class from all tabs and content
+            $('.fb-tab').removeClass('active');
+            $('.fb-tab-content').removeClass('active');
+            
+            // Add active class to selected tab and its content
+            $(`.fb-tab[data-tab="${tabId}"]`).addClass('active');
+            $(`#${tabId}`).addClass('active');
+        }
+        
+        addGridLayout(columns) {
+            // Parse columns string into array
+            const columnSizes = columns.toString().split(',').map(size => parseInt(size.trim()));
+            const totalColumns = columnSizes.length;
+            
+            // Create grid field structure
+            const gridField = {
+                type: 'grid',
+                label: `Grid Layout (${totalColumns} columns)`,
+                columns: columnSizes,
+                fields: columnSizes.map(() => []), // Empty array for each column
+                custom_class: '',
+                advanced_options: false
+            };
+            
+            const fieldHtml = this.generateGridCard(gridField, this.fieldIndex);
+            $('#fb-form-fields').append(fieldHtml);
+            
+            this.fieldIndex++;
+            this.updateHiddenField();
+            this.updateEmptyState();
+            this.initGridSortable();
         }
         
         addField(fieldType) {
@@ -686,6 +771,83 @@
                     </div>
                     
                     <script type="application/json" class="fb-field-data">${JSON.stringify(field)}</script>
+                </div>
+            `;
+        }
+        
+        generateGridCard(gridField, index) {
+            const columnCount = gridField.columns.length;
+            const gridLabel = gridField.label || `Grid Layout (${columnCount} columns)`;
+            
+            // Generate column HTML
+            const columnsHtml = gridField.columns.map((size, colIndex) => {
+                const columnWidth = (size / 12) * 100;
+                const columnFields = gridField.fields[colIndex] || [];
+                const fieldsHtml = columnFields.map(field => this.generateFieldCard(field, field.index || 0)).join('');
+                
+                return `
+                    <div class="fb-grid-column" data-column-index="${colIndex}" style="width: ${columnWidth}%;">
+                        <div class="fb-grid-column-header">
+                            <span class="fb-grid-column-label">Column ${colIndex + 1}</span>
+                            <span class="fb-grid-column-size">${Math.round(columnWidth)}%</span>
+                        </div>
+                        <div class="fb-grid-column-fields">
+                            ${fieldsHtml}
+                            <div class="fb-grid-drop-zone">
+                                <span class="fb-drop-zone-text">Drop fields here</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            
+            return `
+                <div class="fb-field-card fb-grid-card" data-index="${index}">
+                    <div class="fb-field-card-header">
+                        <div class="fb-field-drag-handle">
+                            <span class="dashicons dashicons-move"></span>
+                        </div>
+                        <div class="fb-field-type-label">
+                            <span class="fb-field-type-name">Grid Layout:</span> <span class="fb-field-label-name">${gridLabel}</span>
+                        </div>
+                        <div class="fb-field-actions">
+                            <button type="button" class="fb-field-edit" title="Edit Grid">
+                                <span class="fb-field-edit-icon dashicons dashicons-edit"></span>
+                                <span class="fb-field-minimize-icon dashicons dashicons-minus"></span>
+                            </button>
+                            <button type="button" class="fb-field-delete" title="Delete Grid">
+                                <span class="dashicons dashicons-trash"></span>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="fb-field-card-body">
+                        <div class="fb-grid-preview">
+                            <div class="fb-grid-columns">
+                                ${columnsHtml}
+                            </div>
+                        </div>
+                        
+                        <div class="fb-field-settings" style="display: none;">
+                            <table class="fb-field-settings-table">
+                                <tr>
+                                    <td><label>Label:</label></td>
+                                    <td><input type="text" class="fb-field-label" value="${this.escapeHtml(gridField.label)}" /></td>
+                                </tr>
+                                <tr>
+                                    <td><label>Custom Class:</label></td>
+                                    <td><input type="text" class="fb-field-custom-class" value="${this.escapeHtml(gridField.custom_class)}" placeholder="CSS class name" /></td>
+                                </tr>
+                            </table>
+                            
+                            <div class="fb-field-settings-actions">
+                                <button type="button" class="fb-save-field button button-primary">Save</button>
+                                <button type="button" class="fb-cancel-field button">Cancel</button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <script type="application/json" class="fb-field-data">${JSON.stringify(gridField)}</script>
                 </div>
             `;
         }
@@ -2086,6 +2248,11 @@
                     const fields = JSON.parse(existingData);
                     if (Array.isArray(fields)) {
                         this.fieldIndex = fields.length;
+                        
+                        // Reinitialize grid sortable if there are any grid layouts
+                        setTimeout(() => {
+                            this.initGridSortable();
+                        }, 100);
                     }
                 }
             } catch (e) {

@@ -1134,11 +1134,19 @@ class Form_Builder {
         <div id="fb-field-types-modal" class="fb-modal" style="display: none;">
             <div class="fb-modal-content">
                 <div class="fb-modal-header">
-                    <h3><?php esc_html_e( 'Choose Field Type', 'form-builder' ); ?></h3>
+                    <h3><?php esc_html_e( 'Add Field or Layout', 'form-builder' ); ?></h3>
                     <button type="button" class="fb-modal-close">&times;</button>
                 </div>
                 <div class="fb-modal-body">
-                    <div class="fb-field-types">
+                    <div class="fb-modal-tabs">
+                        <ul class="fb-tab-list">
+                            <li class="fb-tab active" data-tab="basic-forms"><?php esc_html_e( 'Basic Forms', 'form-builder' ); ?></li>
+                            <li class="fb-tab" data-tab="grid-layout"><?php esc_html_e( 'Grid Layout', 'form-builder' ); ?></li>
+                        </ul>
+                    </div>
+                    
+                    <div id="basic-forms" class="fb-tab-content active">
+                        <div class="fb-field-types">
                         <div class="fb-field-type" data-type="textbox">
                             <div class="fb-field-type-icon">
                                 <span class="dashicons dashicons-edit"></span>
@@ -1239,6 +1247,90 @@ class Form_Builder {
                             </div>
                         </div>
                     </div>
+                    
+                    <div id="grid-layout" class="fb-tab-content">
+                        <div class="fb-grid-layouts">
+                            <div class="fb-grid-type" data-type="grid" data-columns="12">
+                                <div class="fb-grid-type-icon">
+                                    <div class="fb-grid-preview fb-grid-full">
+                                        <span></span>
+                                    </div>
+                                </div>
+                                <div class="fb-grid-type-info">
+                                    <h4><?php esc_html_e( 'Full Width', 'form-builder' ); ?></h4>
+                                    <p><?php esc_html_e( 'Single column spanning full width', 'form-builder' ); ?></p>
+                                </div>
+                            </div>
+                            
+                            <div class="fb-grid-type" data-type="grid" data-columns="6,6">
+                                <div class="fb-grid-type-icon">
+                                    <div class="fb-grid-preview fb-grid-half">
+                                        <span></span>
+                                        <span></span>
+                                    </div>
+                                </div>
+                                <div class="fb-grid-type-info">
+                                    <h4><?php esc_html_e( 'One Half', 'form-builder' ); ?></h4>
+                                    <p><?php esc_html_e( 'Two equal columns (50% / 50%)', 'form-builder' ); ?></p>
+                                </div>
+                            </div>
+                            
+                            <div class="fb-grid-type" data-type="grid" data-columns="4,4,4">
+                                <div class="fb-grid-type-icon">
+                                    <div class="fb-grid-preview fb-grid-third">
+                                        <span></span>
+                                        <span></span>
+                                        <span></span>
+                                    </div>
+                                </div>
+                                <div class="fb-grid-type-info">
+                                    <h4><?php esc_html_e( 'One Third', 'form-builder' ); ?></h4>
+                                    <p><?php esc_html_e( 'Three equal columns (33% / 33% / 33%)', 'form-builder' ); ?></p>
+                                </div>
+                            </div>
+                            
+                            <div class="fb-grid-type" data-type="grid" data-columns="3,3,3,3">
+                                <div class="fb-grid-type-icon">
+                                    <div class="fb-grid-preview fb-grid-fourth">
+                                        <span></span>
+                                        <span></span>
+                                        <span></span>
+                                        <span></span>
+                                    </div>
+                                </div>
+                                <div class="fb-grid-type-info">
+                                    <h4><?php esc_html_e( 'One Fourth', 'form-builder' ); ?></h4>
+                                    <p><?php esc_html_e( 'Four equal columns (25% / 25% / 25% / 25%)', 'form-builder' ); ?></p>
+                                </div>
+                            </div>
+                            
+                            <div class="fb-grid-type" data-type="grid" data-columns="8,4">
+                                <div class="fb-grid-type-icon">
+                                    <div class="fb-grid-preview fb-grid-two-third">
+                                        <span></span>
+                                        <span></span>
+                                    </div>
+                                </div>
+                                <div class="fb-grid-type-info">
+                                    <h4><?php esc_html_e( 'Two Third', 'form-builder' ); ?></h4>
+                                    <p><?php esc_html_e( 'Two unequal columns (67% / 33%)', 'form-builder' ); ?></p>
+                                </div>
+                            </div>
+                            
+                            <div class="fb-grid-type" data-type="grid" data-columns="9,3">
+                                <div class="fb-grid-type-icon">
+                                    <div class="fb-grid-preview fb-grid-three-fourth">
+                                        <span></span>
+                                        <span></span>
+                                    </div>
+                                </div>
+                                <div class="fb-grid-type-info">
+                                    <h4><?php esc_html_e( 'Three Fourth', 'form-builder' ); ?></h4>
+                                    <p><?php esc_html_e( 'Two unequal columns (75% / 25%)', 'form-builder' ); ?></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -1249,6 +1341,11 @@ class Form_Builder {
      * Render a field card for the form builder.
      */
     private function render_field_card( $field, $index ) {
+        // Handle grid layouts separately
+        if ( isset( $field['type'] ) && $field['type'] === 'grid' ) {
+            return $this->render_grid_card( $field, $index );
+        }
+        
         $field = wp_parse_args( $field, array(
             'type' => 'textbox',
             'label' => '',
@@ -2355,6 +2452,93 @@ class Form_Builder {
     }
 
     /**
+     * Render a grid layout card for the form builder.
+     */
+    private function render_grid_card( $grid_field, $index ) {
+        $grid_field = wp_parse_args( $grid_field, array(
+            'type' => 'grid',
+            'label' => '',
+            'columns' => array( 12 ),
+            'fields' => array(),
+            'custom_class' => ''
+        ) );
+        
+        $column_count = count( $grid_field['columns'] );
+        $grid_label = $grid_field['label'] ?: sprintf( __( 'Grid Layout (%d columns)', 'form-builder' ), $column_count );
+        ?>
+        <div class="fb-field-card fb-grid-card" data-index="<?php echo esc_attr( $index ); ?>">
+            <div class="fb-field-card-header">
+                <div class="fb-field-drag-handle">
+                    <span class="dashicons dashicons-move"></span>
+                </div>
+                <div class="fb-field-type-label">
+                    <span class="fb-field-type-name"><?php echo esc_html( $this->get_field_type_label( 'grid' ) ); ?>:</span> 
+                    <span class="fb-field-label-name"><?php echo esc_html( $grid_label ); ?></span>
+                </div>
+                <div class="fb-field-actions">
+                    <button type="button" class="fb-field-edit" title="<?php esc_attr_e( 'Edit Grid', 'form-builder' ); ?>">
+                        <span class="fb-field-edit-icon dashicons dashicons-edit"></span>
+                        <span class="fb-field-minimize-icon dashicons dashicons-minus"></span>
+                    </button>
+                    <button type="button" class="fb-field-delete" title="<?php esc_attr_e( 'Delete Grid', 'form-builder' ); ?>">
+                        <span class="dashicons dashicons-trash"></span>
+                    </button>
+                </div>
+            </div>
+            
+            <div class="fb-field-card-body">
+                <div class="fb-grid-preview">
+                    <div class="fb-grid-columns">
+                        <?php foreach ( $grid_field['columns'] as $col_index => $column_size ) : ?>
+                            <?php 
+                                $column_width = ( $column_size / 12 ) * 100;
+                                $column_fields = isset( $grid_field['fields'][ $col_index ] ) ? $grid_field['fields'][ $col_index ] : array();
+                            ?>
+                            <div class="fb-grid-column" data-column-index="<?php echo esc_attr( $col_index ); ?>" style="width: <?php echo esc_attr( $column_width ); ?>%;">
+                                <div class="fb-grid-column-header">
+                                    <span class="fb-grid-column-label"><?php printf( __( 'Column %d', 'form-builder' ), $col_index + 1 ); ?></span>
+                                    <span class="fb-grid-column-size"><?php echo esc_html( round( $column_width ) ); ?>%</span>
+                                </div>
+                                <div class="fb-grid-column-fields">
+                                    <?php if ( ! empty( $column_fields ) ) : ?>
+                                        <?php foreach ( $column_fields as $field_index => $field ) : ?>
+                                            <?php $this->render_field_card( $field, $field_index ); ?>
+                                        <?php endforeach; ?>
+                                    <?php endif; ?>
+                                    <div class="fb-grid-drop-zone">
+                                        <span class="fb-drop-zone-text"><?php esc_html_e( 'Drop fields here', 'form-builder' ); ?></span>
+                                    </div>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+                
+                <div class="fb-field-settings" style="display: none;">
+                    <table class="fb-field-settings-table">
+                        <tr>
+                            <td><label><?php esc_html_e( 'Label:', 'form-builder' ); ?></label></td>
+                            <td><input type="text" class="fb-field-label" value="<?php echo esc_attr( $grid_field['label'] ); ?>" /></td>
+                        </tr>
+                        <tr>
+                            <td><label><?php esc_html_e( 'Custom Class:', 'form-builder' ); ?></label></td>
+                            <td><input type="text" class="fb-field-custom-class" value="<?php echo esc_attr( $grid_field['custom_class'] ); ?>" placeholder="<?php esc_attr_e( 'CSS class name', 'form-builder' ); ?>" /></td>
+                        </tr>
+                    </table>
+                    
+                    <div class="fb-field-settings-actions">
+                        <button type="button" class="fb-save-field button button-primary"><?php esc_html_e( 'Save', 'form-builder' ); ?></button>
+                        <button type="button" class="fb-cancel-field button"><?php esc_html_e( 'Cancel', 'form-builder' ); ?></button>
+                    </div>
+                </div>
+            </div>
+            
+            <script type="application/json" class="fb-field-data"><?php echo wp_json_encode( $grid_field ); ?></script>
+        </div>
+        <?php
+    }
+
+    /**
      * Get field type label for display.
      */
     private function get_field_type_label( $type ) {
@@ -2368,7 +2552,8 @@ class Form_Builder {
             'time' => __( 'Time', 'form-builder' ),
             'selectbox' => __( 'Select Dropdown', 'form-builder' ),
             'radio' => __( 'Radio Buttons', 'form-builder' ),
-            'checkbox' => __( 'Checkboxes', 'form-builder' )
+            'checkbox' => __( 'Checkboxes', 'form-builder' ),
+            'grid' => __( 'Grid Layout', 'form-builder' )
         );
         
         return isset( $labels[ $type ] ) ? $labels[ $type ] : $type;

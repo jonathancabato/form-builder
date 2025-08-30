@@ -559,7 +559,49 @@ input:checked + .fb-toggle-slider:before {
 }
 
 .fb-modal-body {
-    padding: 30px;
+    padding: 20px 30px 30px;
+}
+
+/* Modal Tabs */
+.fb-modal-tabs {
+    margin-bottom: 25px;
+}
+
+.fb-tab-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    border-bottom: 2px solid #e9ecef;
+}
+
+.fb-tab {
+    padding: 12px 20px;
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+    transition: all 0.3s ease;
+    color: #666;
+    font-weight: 500;
+    margin-right: 10px;
+}
+
+.fb-tab:hover {
+    color: #0073aa;
+    background: rgba(0,115,170,0.05);
+}
+
+.fb-tab.active {
+    color: #0073aa;
+    border-bottom-color: #0073aa;
+    background: rgba(0,115,170,0.1);
+}
+
+.fb-tab-content {
+    display: none;
+}
+
+.fb-tab-content.active {
+    display: block;
 }
 
 /* Field Types Grid */
@@ -612,6 +654,203 @@ input:checked + .fb-toggle-slider:before {
     color: #666;
     font-size: 13px;
     line-height: 1.4;
+}
+
+/* Grid Layout Types */
+.fb-grid-layouts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 15px;
+}
+
+.fb-grid-type {
+    border: 2px solid #e9ecef;
+    border-radius: 8px;
+    padding: 15px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    background: #fff;
+}
+
+.fb-grid-type:hover {
+    border-color: #0073aa;
+    background: #f8f9fa;
+    box-shadow: 0 4px 12px rgba(0,115,170,0.15);
+}
+
+.fb-grid-type-icon {
+    width: 60px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.fb-grid-preview {
+    width: 100%;
+    height: 25px;
+    display: flex;
+    gap: 2px;
+    border-radius: 3px;
+    overflow: hidden;
+    border: 1px solid #ddd;
+}
+
+.fb-grid-preview span {
+    background: linear-gradient(135deg, #0073aa 0%, #005a87 100%);
+    flex: 1;
+    min-height: 100%;
+}
+
+/* Specific grid preview layouts */
+.fb-grid-full span {
+    width: 100%;
+}
+
+.fb-grid-half span:first-child,
+.fb-grid-half span:last-child {
+    flex: 1;
+}
+
+.fb-grid-third span {
+    flex: 1;
+}
+
+.fb-grid-fourth span {
+    flex: 1;
+}
+
+.fb-grid-two-third span:first-child {
+    flex: 2;
+}
+
+.fb-grid-two-third span:last-child {
+    flex: 1;
+}
+
+.fb-grid-three-fourth span:first-child {
+    flex: 3;
+}
+
+.fb-grid-three-fourth span:last-child {
+    flex: 1;
+}
+
+.fb-grid-type-info h4 {
+    margin: 0px;
+    font-size: 14px;
+    color: #333;
+}
+
+.fb-grid-type-info p {
+    margin: 0;
+    color: #666;
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+/* Grid Card Styles */
+.fb-grid-card {
+    border: 2px solid #ddd;
+}
+
+.fb-grid-card.fb-editing {
+    border-color: #0073aa;
+}
+
+.fb-grid-preview {
+    padding: 15px;
+    background: #f8f9fa;
+    border-radius: 6px;
+    margin: 10px 0;
+}
+
+.fb-grid-columns {
+    display: flex;
+    gap: 10px;
+    min-height: 100px;
+}
+
+.fb-grid-column {
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    background: #fff;
+    overflow: hidden;
+}
+
+.fb-grid-column-header {
+    background: #f1f1f1;
+    padding: 8px 12px;
+    border-bottom: 1px solid #ddd;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    color: #666;
+}
+
+.fb-grid-column-label {
+    font-weight: 600;
+}
+
+.fb-grid-column-size {
+    background: #0073aa;
+    color: white;
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-size: 10px;
+}
+
+.fb-grid-column-fields {
+    min-height: 60px;
+    padding: 10px;
+}
+
+.fb-grid-column-fields .fb-field-card {
+    margin-bottom: 8px;
+    font-size: 12px;
+}
+
+.fb-grid-column-fields .fb-field-card:last-child {
+    margin-bottom: 0;
+}
+
+.fb-grid-drop-zone {
+    border: 2px dashed #ccc;
+    border-radius: 4px;
+    padding: 20px;
+    text-align: center;
+    color: #666;
+    font-size: 12px;
+    transition: all 0.3s ease;
+    margin-top: 8px;
+}
+
+.fb-grid-drop-zone.drag-over {
+    border-color: #0073aa;
+    background: rgba(0,115,170,0.1);
+    color: #0073aa;
+}
+
+.fb-drop-zone-text {
+    pointer-events: none;
+}
+
+/* Grid sortable styles */
+.fb-grid-column-fields.sortable-hover {
+    background: rgba(0,115,170,0.05);
+}
+
+.fb-grid-column-fields .ui-sortable-placeholder {
+    height: 40px;
+    background: rgba(0,115,170,0.1);
+    border: 2px dashed #0073aa;
+    margin: 4px 0;
+    border-radius: 4px;
 }
 
 /* Responsive Design */
