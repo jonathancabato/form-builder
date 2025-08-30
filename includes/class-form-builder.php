@@ -1172,7 +1172,7 @@ class Form_Builder {
                     
                     <div id="basic-forms" class="fb-tab-content active">
                         <div class="fb-field-types">
-                        <div class="fb-field-type" data-type="textbox">
+                            <div class="fb-field-type" data-type="textbox">
                             <div class="fb-field-type-icon">
                                 <span class="dashicons dashicons-edit"></span>
                             </div>
