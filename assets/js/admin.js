@@ -427,8 +427,8 @@
             if ($.fn.sortable) {
                 $('#fb-form-fields').sortable({
                     items: '.fb-field-card, .fb-grid-container',
-                    handle: '.fb-field-card-header, .fb-grid-drag-handle',
-                    cancel: '.fb-field-actions, .fb-grid-actions',
+                    handle: '.fb-field-card-header, .fb-grid-header',
+                    cancel: '.fb-field-actions, .fb-grid-actions, .fb-grid-delete-btn',
                     containment: '#fb-form-fields',
                     placeholder: 'ui-sortable-placeholder',
                     tolerance: 'intersect',
@@ -587,7 +587,7 @@
             // Create grid HTML
             let gridHtml = `
                 <div class="fb-grid-container" data-grid-id="${gridId}" data-layout="${layoutType}">
-                    <div class="fb-grid-header">
+                    <div class="fb-grid-header" title="Drag to reorder grid">
                         <span class="fb-grid-drag-handle">
                             <span class="dashicons dashicons-move"></span>
                             Grid Layout: ${this.getGridLayoutLabel(layoutType)}
