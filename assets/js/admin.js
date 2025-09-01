@@ -13,6 +13,9 @@
         
         init() {
             $(document).ready(() => {
+                // Disable ALL jQuery UI animations for instant feedback
+                $.fx.off = false; // Keep effects on for other parts, but control sortable specifically
+                
                 this.bindEvents();
                 this.initSortable();
                 this.initGridSortable();
@@ -430,22 +433,86 @@
                     handle: '.fb-field-card-header, .fb-grid-header',
                     cancel: '.fb-field-actions, .fb-grid-actions, .fb-grid-delete-btn',
                     containment: '#fb-form-fields',
-                    placeholder: 'ui-sortable-placeholder',
-                    tolerance: 'intersect',
+                    placeholder: 'ui-sortable-placeholder fb-layout-placeholder',
+                    tolerance: 'pointer',
                     helper: 'original',
-                    distance: 5,
+                    distance: 3,
                     delay: 0,
                     refreshPositions: true,
                     forceHelperSize: true,
                     forcePlaceholderSize: true,
+                    revert: false, // Disable revert animation
+                    scroll: false, // Disable auto-scroll animations
+                    // Prevent grid containers from being dropped into grid zones
                     start: (e, ui) => {
-                        ui.placeholder.height(ui.item.height());
+                        // Set appropriate placeholder height based on item type
+                        if (ui.item.hasClass('fb-grid-container')) {
+                            ui.placeholder.height(Math.max(ui.item.height(), 120));
+                            ui.placeholder.addClass('fb-grid-placeholder');
+                            
+                            // Completely hide placeholders in grid drop zones when dragging grids
+                            $('.fb-grid-drop-zone').addClass('fb-no-grid-drop');
+                        } else {
+                            ui.placeholder.height(ui.item.height());
+                        }
                         ui.item.addClass('fb-dragging');
                         $('#fb-form-fields').addClass('sortable-hover');
+                        
+                        // Temporarily disconnect grid zones to prevent nesting
+                        if (ui.item.hasClass('fb-grid-container')) {
+                            $('.fb-grid-drop-zone').sortable('option', 'disabled', true);
+                        }
+                    },
+                    sort: (e, ui) => {
+                        // Enhanced edge detection for better top/bottom dropping
+                        if (ui.item.hasClass('fb-grid-container')) {
+                            const container = $('#fb-form-fields')[0];
+                            const containerRect = container.getBoundingClientRect();
+                            const mouseY = e.clientY;
+                            
+                            // Check if mouse is over a grid drop zone
+                            const elementUnderMouse = document.elementFromPoint(e.clientX, mouseY);
+                            const isOverGridZone = $(elementUnderMouse).closest('.fb-grid-drop-zone').length > 0;
+                            
+                            // Hide placeholder if over invalid area
+                            if (isOverGridZone) {
+                                ui.placeholder.hide();
+                                return;
+                            } else {
+                                ui.placeholder.show();
+                            }
+                            
+                            // Enhanced top/bottom edge zones (50px from edges)
+                            const topEdgeZone = containerRect.top + 50;
+                            const bottomEdgeZone = containerRect.bottom - 50;
+                            
+                            // If dragging near top or bottom, increase placeholder visibility
+                            if (mouseY < topEdgeZone || mouseY > bottomEdgeZone) {
+                                ui.placeholder.css({
+                                    'margin': '20px 0',
+                                    'border-width': '4px'
+                                });
+                            } else {
+                                ui.placeholder.css({
+                                    'margin': '15px 0',
+                                    'border-width': '3px'
+                                });
+                            }
+                        }
                     },
                     stop: (e, ui) => {
                         ui.item.removeClass('fb-dragging');
                         $('#fb-form-fields').removeClass('sortable-hover');
+                        
+                        // Clean up grid drop zone state
+                        $('.fb-grid-drop-zone').removeClass('fb-no-grid-drop');
+                        
+                        // Re-enable grid zones
+                        $('.fb-grid-drop-zone').sortable('option', 'disabled', false);
+                        
+                        // Ensure placeholder is visible again
+                        ui.placeholder.show();
+                        
                         this.updateFieldIndices();
                         this.updateHiddenField();
                         this.updateEmptyState();
@@ -474,11 +541,13 @@
                     placeholder: 'ui-sortable-placeholder',
                     tolerance: 'pointer',
                     helper: 'original',
-                    distance: 5,
+                    distance: 3,
                     delay: 0,
                     refreshPositions: true,
                     forceHelperSize: true,
                     forcePlaceholderSize: true,
+                    // Only accept field cards, reject grid containers
+                    accept: '.fb-field-card',
                     start: (e, ui) => {
                         ui.placeholder.height(ui.item.height());
                         ui.item.addClass('fb-dragging');
@@ -495,6 +564,11 @@
                         this.updateDropMessages();
                     },
                     receive: (e, ui) => {
+                        // Reject grid containers if somehow they get here
+                        if (ui.item.hasClass('fb-grid-container')) {
+                            $(ui.sender).sortable('cancel');
+                            return false;
+                        }
                         // Called when an item is moved into this sortable from another
                         this.updateDropMessages();
                     },
@@ -503,6 +577,10 @@
                         this.updateDropMessages();
                     },
                     over: (e, ui) => {
+                        // Reject grid containers
+                        if (ui.item.hasClass('fb-grid-container')) {
+                            return false;
+                        }
                         $(e.target).addClass('ui-droppable-hover');
                     },
                     out: (e, ui) => {
@@ -511,6 +589,7 @@
                 });
                 
                 // Update the main form fields sortable to connect with grid zones
+                // But only for field cards, not grid containers
                 $('#fb-form-fields').sortable('option', 'connectWith', '.fb-grid-drop-zone');
             }
         }
@@ -548,11 +627,11 @@
         }
         
         showFieldTypeModal() {
-            $('#fb-field-types-modal').fadeIn(300);
+            $('#fb-field-types-modal').show();
         }
         
         hideFieldTypeModal() {
-            $('#fb-field-types-modal').fadeOut(300);
+            $('#fb-field-types-modal').hide();
         }
         
         switchTab(tabId) {

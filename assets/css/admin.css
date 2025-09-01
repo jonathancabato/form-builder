@@ -211,6 +211,96 @@
     opacity: 0.7;
 }
 
+/* Enhanced placeholder for grid layouts - consolidated rules */
+
+/* Enhanced sortable container when grid is being dragged */
+#fb-form-fields.sortable-hover .ui-sortable-placeholder.fb-grid-placeholder {
+    border-color: #00a32a;
+    background: linear-gradient(135deg, #f0fdf4 0%, #e8f5e8 100%);
+}
+
+/* Removed pulse animation for instant, snappy feedback */
+
+/* Improved dragging state for grid containers */
+.fb-grid-container.fb-dragging {
+    opacity: 0.6;
+    transform: rotate(2deg) scale(0.98);
+    transition: none !important; /* Instant feedback - no animations */
+    z-index: 1000;
+}
+
+/* Disable ALL animations during sortable operations */
+.sortable-hover * {
+    transition: none !important;
+    animation: none !important;
+}
+
+.fb-dragging * {
+    transition: none !important;
+    animation: none !important;
+}
+
+/* Ensure no transitions on placeholders for instant feedback */
+.ui-sortable-placeholder.fb-grid-placeholder {
+    border: 3px dashed #0073aa;
+    background: linear-gradient(135deg, #f0f6fc 0%, #e8f4f8 100%);
+    border-radius: 8px;
+    height: 120px !important;
+    min-height: 120px;
+    margin: 15px 0;
+    opacity: 0.8;
+    position: relative;
+    transition: none !important; /* No animations for instant feedback */
+    animation: none !important; /* Disable any animations */
+}
+
+.ui-sortable-placeholder.fb-grid-placeholder::before {
+    content: "Drop Grid Layout Here";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    color: #0073aa;
+    font-weight: 600;
+    font-size: 14px;
+    text-align: center;
+}
+#fb-form-fields.sortable-hover {
+    background: #fafbfc;
+    border: 2px dashed #ddd;
+    border-radius: 8px;
+    padding: 20px;
+    min-height: 200px;
+}
+
+/* Hide placeholders in grid drop zones when dragging grid containers */
+.fb-grid-drop-zone.fb-no-grid-drop .ui-sortable-placeholder {
+    display: none !important;
+}
+
+/* Prevent any interaction with grid zones during grid container drag */
+.fb-grid-drop-zone.fb-no-grid-drop {
+    pointer-events: none;
+    opacity: 0.3;
+}
+
+/* Improved grid drop zone disabled state */
+.fb-grid-drop-zone.ui-sortable-disabled {
+    pointer-events: none;
+    opacity: 0.5;
+    background: #f8f9fa;
+}
+
+/* Clear visual separation between grid containers */
+.fb-grid-container {
+    margin-bottom: 20px;
+    position: relative;
+}
+
+.fb-grid-container:last-child {
+    margin-bottom: 0;
+}
+
 .fb-field-card.fb-editing{
     border-color: #0073aa
 }
@@ -958,7 +1048,7 @@ input:checked + .fb-toggle-slider:before {
     color: white;
     border: none;
     cursor: pointer;
-    transition: all 0.2s ease;
+    transition: none !important; /* Remove transitions for instant feedback */
     box-shadow: 0 2px 4px rgba(0,0,0,0.1);
 }
 
@@ -997,7 +1087,7 @@ input:checked + .fb-toggle-slider:before {
     position: relative;
     cursor: move;
     user-select: none; /* Prevent text selection when dragging */
-    transition: all 0.2s ease;
+    transition: none !important; /* Remove ALL transitions for instant feedback */
 }
 
 .fb-grid-header:hover {
