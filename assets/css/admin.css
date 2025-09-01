@@ -512,6 +512,18 @@ input:checked + .fb-toggle-slider:before {
     max-width: 400px;
 }
 
+/* Override max-width for options inside grid columns to ensure full width */
+.fb-grid-column .fb-field-options {
+    max-width: none !important;
+    width: 100% !important;
+}
+
+/* Additional high-specificity override to ensure it works */
+.fb-grid-container .fb-grid-column .fb-field-options {
+    max-width: none !important;
+    width: 100% !important;
+}
+
 .fb-option-row {
     display: flex;
     align-items: center;
@@ -519,11 +531,79 @@ input:checked + .fb-toggle-slider:before {
     gap: 8px;
 }
 
+/* Ensure option value inputs take full available width */
 .fb-option-value {
     flex: 1;
+    min-width: 0; /* Allow shrinking below content size */
+    width: 100%;
     padding: 6px 10px;
     border: 1px solid #ddd;
     border-radius: 4px;
+    box-sizing: border-box;
+}
+
+/* Enhanced width for option inputs inside grid columns */
+.fb-grid-column .fb-option-value {
+    flex: 1 1 auto !important;
+    min-width: 120px !important; /* Minimum usable width */
+    width: 100% !important;
+}
+
+/* High specificity override for grid container option inputs */
+.fb-grid-container .fb-grid-column .fb-option-value {
+    flex: 1 1 auto !important;
+    min-width: 120px !important;
+    width: 100% !important;
+    max-width: none !important;
+}
+
+/* Optimize option row layout for grid columns */
+.fb-grid-column .fb-option-row {
+    flex-wrap: nowrap; /* Prevent wrapping to maintain horizontal layout */
+}
+
+/* Ensure option controls don't take up too much space in grid columns */
+.fb-grid-column .fb-option-controls {
+    flex-shrink: 0;
+    min-width: auto;
+}
+
+.fb-grid-column .fb-option-settings {
+    flex-shrink: 0;
+    min-width: auto;
+}
+
+/* Responsive behavior for very small grid columns */
+@media (max-width: 768px) {
+    .fb-grid-column .fb-option-row {
+        flex-wrap: wrap;
+        gap: 4px;
+    }
+    
+    .fb-grid-column .fb-option-value {
+        min-width: 100px;
+        flex-basis: 100%;
+    }
+}
+
+/* Additional optimizations for field settings in grid columns */
+.fb-grid-column .fb-field-settings-table td:first-child {
+    width: 80px; /* Reduce label width in grid columns */
+    font-size: 12px; /* Slightly smaller font for labels */
+}
+
+.fb-grid-column .fb-field-settings-table td {
+    padding: 4px 8px 4px 0; /* Reduce padding in grid columns */
+}
+
+/* Ensure all form controls in grid columns are responsive */
+.fb-grid-column .fb-field-settings input[type="text"],
+.fb-grid-column .fb-field-settings input[type="number"],
+.fb-grid-column .fb-field-settings textarea,
+.fb-grid-column .fb-field-settings select {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
 }
 
 .fb-remove-option {
@@ -1362,11 +1442,16 @@ input:checked + .fb-toggle-slider:before {
     cursor: not-allowed;
 }
 
+/* Note: Primary .fb-option-value styles are defined earlier in the file */
+/* This ensures consistency for any duplicate definitions */
 .fb-option-value {
     flex: 1;
+    min-width: 0;
+    width: 100%;
     padding: 6px 10px;
     border: 1px solid #ddd;
     border-radius: 4px;
+    box-sizing: border-box;
 }
 
 .fb-option-settings {
