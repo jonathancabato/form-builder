@@ -1134,11 +1134,25 @@ class Form_Builder {
         <div id="fb-field-types-modal" class="fb-modal" style="display: none;">
             <div class="fb-modal-content">
                 <div class="fb-modal-header">
-                    <h3><?php esc_html_e( 'Choose Field Type', 'form-builder' ); ?></h3>
+                    <h3><?php esc_html_e( 'Choose Field Type or Layout', 'form-builder' ); ?></h3>
                     <button type="button" class="fb-modal-close">&times;</button>
                 </div>
                 <div class="fb-modal-body">
-                    <div class="fb-field-types">
+                    <!-- Tab Navigation -->
+                    <div class="fb-modal-tabs">
+                        <button type="button" class="fb-tab-button active" data-tab="basic-forms">
+                            <span class="dashicons dashicons-edit"></span>
+                            <?php esc_html_e( 'Basic Forms', 'form-builder' ); ?>
+                        </button>
+                        <button type="button" class="fb-tab-button" data-tab="grid-layouts">
+                            <span class="dashicons dashicons-grid-view"></span>
+                            <?php esc_html_e( 'Grid Layouts', 'form-builder' ); ?>
+                        </button>
+                    </div>
+                    
+                    <!-- Tab Content: Basic Forms -->
+                    <div class="fb-tab-content active" data-tab="basic-forms">
+                        <div class="fb-field-types">
                         <div class="fb-field-type" data-type="textbox">
                             <div class="fb-field-type-icon">
                                 <span class="dashicons dashicons-edit"></span>
@@ -1236,6 +1250,126 @@ class Form_Builder {
                             <div class="fb-field-type-info">
                                 <h4><?php esc_html_e( 'Checkboxes', 'form-builder' ); ?></h4>
                                 <p><?php esc_html_e( 'Multiple choice checkboxes', 'form-builder' ); ?></p>
+                            </div>
+                        </div>
+                    </div>
+                    </div>
+                    
+                    <!-- Tab Content: Grid Layouts -->
+                    <div class="fb-tab-content" data-tab="grid-layouts">
+                        <div class="fb-grid-layouts">
+                            <!-- 1 Column Layout -->
+                            <div class="fb-grid-layout" data-type="grid" data-layout="1-col">
+                                <div class="fb-grid-layout-icon">
+                                    <div class="fb-grid-preview">
+                                        <div class="fb-grid-col" style="width: 100%;"></div>
+                                    </div>
+                                </div>
+                                <div class="fb-grid-layout-info">
+                                    <h4><?php esc_html_e( '1 Column', 'form-builder' ); ?></h4>
+                                    <p><?php esc_html_e( 'Full width single column layout', 'form-builder' ); ?></p>
+                                </div>
+                            </div>
+                            
+                            <!-- 2 Columns Layout -->
+                            <div class="fb-grid-layout" data-type="grid" data-layout="2-col">
+                                <div class="fb-grid-layout-icon">
+                                    <div class="fb-grid-preview">
+                                        <div class="fb-grid-col" style="width: 48%;"></div>
+                                        <div class="fb-grid-col" style="width: 48%;"></div>
+                                    </div>
+                                </div>
+                                <div class="fb-grid-layout-info">
+                                    <h4><?php esc_html_e( '2 Columns', 'form-builder' ); ?></h4>
+                                    <p><?php esc_html_e( '50% / 50% split layout', 'form-builder' ); ?></p>
+                                </div>
+                            </div>
+                            
+                            <!-- 3 Columns Layout -->
+                            <div class="fb-grid-layout" data-type="grid" data-layout="3-col">
+                                <div class="fb-grid-layout-icon">
+                                    <div class="fb-grid-preview">
+                                        <div class="fb-grid-col" style="width: 32%;"></div>
+                                        <div class="fb-grid-col" style="width: 32%;"></div>
+                                        <div class="fb-grid-col" style="width: 32%;"></div>
+                                    </div>
+                                </div>
+                                <div class="fb-grid-layout-info">
+                                    <h4><?php esc_html_e( '3 Columns', 'form-builder' ); ?></h4>
+                                    <p><?php esc_html_e( '33% / 33% / 33% layout', 'form-builder' ); ?></p>
+                                </div>
+                            </div>
+                            
+                            <!-- 4 Columns Layout -->
+                            <div class="fb-grid-layout" data-type="grid" data-layout="4-col">
+                                <div class="fb-grid-layout-icon">
+                                    <div class="fb-grid-preview">
+                                        <div class="fb-grid-col" style="width: 23%;"></div>
+                                        <div class="fb-grid-col" style="width: 23%;"></div>
+                                        <div class="fb-grid-col" style="width: 23%;"></div>
+                                        <div class="fb-grid-col" style="width: 23%;"></div>
+                                    </div>
+                                </div>
+                                <div class="fb-grid-layout-info">
+                                    <h4><?php esc_html_e( '4 Columns', 'form-builder' ); ?></h4>
+                                    <p><?php esc_html_e( '25% each column layout', 'form-builder' ); ?></p>
+                                </div>
+                            </div>
+                            
+                            <!-- 2/3 + 1/3 Layout -->
+                            <div class="fb-grid-layout" data-type="grid" data-layout="2-3_1-3">
+                                <div class="fb-grid-layout-icon">
+                                    <div class="fb-grid-preview">
+                                        <div class="fb-grid-col" style="width: 64%;"></div>
+                                        <div class="fb-grid-col" style="width: 32%;"></div>
+                                    </div>
+                                </div>
+                                <div class="fb-grid-layout-info">
+                                    <h4><?php esc_html_e( '2/3 + 1/3', 'form-builder' ); ?></h4>
+                                    <p><?php esc_html_e( '67% / 33% layout', 'form-builder' ); ?></p>
+                                </div>
+                            </div>
+                            
+                            <!-- 1/3 + 2/3 Layout -->
+                            <div class="fb-grid-layout" data-type="grid" data-layout="1-3_2-3">
+                                <div class="fb-grid-layout-icon">
+                                    <div class="fb-grid-preview">
+                                        <div class="fb-grid-col" style="width: 32%;"></div>
+                                        <div class="fb-grid-col" style="width: 64%;"></div>
+                                    </div>
+                                </div>
+                                <div class="fb-grid-layout-info">
+                                    <h4><?php esc_html_e( '1/3 + 2/3', 'form-builder' ); ?></h4>
+                                    <p><?php esc_html_e( '33% / 67% layout', 'form-builder' ); ?></p>
+                                </div>
+                            </div>
+                            
+                            <!-- 3/4 + 1/4 Layout -->
+                            <div class="fb-grid-layout" data-type="grid" data-layout="3-4_1-4">
+                                <div class="fb-grid-layout-icon">
+                                    <div class="fb-grid-preview">
+                                        <div class="fb-grid-col" style="width: 73%;"></div>
+                                        <div class="fb-grid-col" style="width: 23%;"></div>
+                                    </div>
+                                </div>
+                                <div class="fb-grid-layout-info">
+                                    <h4><?php esc_html_e( '3/4 + 1/4', 'form-builder' ); ?></h4>
+                                    <p><?php esc_html_e( '75% / 25% layout', 'form-builder' ); ?></p>
+                                </div>
+                            </div>
+                            
+                            <!-- 1/4 + 3/4 Layout -->
+                            <div class="fb-grid-layout" data-type="grid" data-layout="1-4_3-4">
+                                <div class="fb-grid-layout-icon">
+                                    <div class="fb-grid-preview">
+                                        <div class="fb-grid-col" style="width: 23%;"></div>
+                                        <div class="fb-grid-col" style="width: 73%;"></div>
+                                    </div>
+                                </div>
+                                <div class="fb-grid-layout-info">
+                                    <h4><?php esc_html_e( '1/4 + 3/4', 'form-builder' ); ?></h4>
+                                    <p><?php esc_html_e( '25% / 75% layout', 'form-builder' ); ?></p>
+                                </div>
                             </div>
                         </div>
                     </div>
