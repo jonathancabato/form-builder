@@ -36,12 +36,18 @@ class Form_Builder {
         // If an fb_form post exists for this ID, render the actual form
         $post_title = '';
         $form_fields = array();
+        $form_structure = array();
         $form_settings = array();
         
         if ( is_numeric( $id ) ) {
             $post_obj = get_post( (int) $id );
             if ( $post_obj && 'fb_form' === $post_obj->post_type && in_array( $post_obj->post_status, array( 'publish', 'private' ), true ) ) {
                 $post_title = $post_obj->post_title;
+                
+                // Get form structure (new format with grids)
+                $form_structure = get_post_meta( $post_obj->ID, '_fb_form_structure', true );
+                
+                // Get form fields (legacy format)
                 $form_fields = get_post_meta( $post_obj->ID, '_fb_form_fields', true );
                 if ( ! is_array( $form_fields ) ) {
                     $form_fields = array();
@@ -77,11 +83,40 @@ class Form_Builder {
         <?php endif; ?>
         <div class="form-builder-wrapper" data-form-id="<?php echo esc_attr( $id ); ?>">
             <form class="form-builder-form fb-form-<?php echo esc_attr( $id ); ?>" method="post" action="">
-                <?php if ( ! empty( $form_fields ) ) : ?>
-                    <?php foreach ( $form_fields as $index => $field ) : ?>
-                        <?php echo $this->render_form_field( $field, $index ); ?>
-                    <?php endforeach; ?>
-                    
+                <?php
+                // Render form structure (new format with grids) or legacy fields
+                if ( is_array( $form_structure ) && isset( $form_structure['fields'] ) && ! empty( $form_structure['fields'] ) ) :
+                    $field_index = 0;
+                    foreach ( $form_structure['fields'] as $item ) :
+                        if ( isset( $item['type'] ) ) :
+                            if ( $item['type'] === 'field' && isset( $item['data'] ) ) :
+                                // Regular field
+                                echo $this->render_form_field( $item['data'], $field_index );
+                                $field_index++;
+                            elseif ( $item['type'] === 'grid' ) :
+                                // Grid container
+                                $grid_html = $this->render_form_grid( $item, $field_index );
+                                echo $grid_html;
+                                // Count fields in grid for proper indexing
+                                if ( isset( $item['columns'] ) && is_array( $item['columns'] ) ) {
+                                    foreach ( $item['columns'] as $column ) {
+                                        if ( is_array( $column ) ) {
+                                            $field_index += count( $column );
+                                        }
+                                    }
+                                }
+                            endif;
+                        endif;
+                    endforeach;
+                elseif ( ! empty( $form_fields ) ) :
+                    // Legacy format - just individual fields
+                    foreach ( $form_fields as $index => $field ) :
+                        echo $this->render_form_field( $field, $index );
+                    endforeach;
+                endif;
+                ?>
+                
+                <?php if ( ! empty( $form_fields ) || ( is_array( $form_structure ) && isset( $form_structure['fields'] ) && ! empty( $form_structure['fields'] ) ) ) : ?>
                     <div class="<?php echo esc_attr( $submit_container_class ); ?>">
                         <button type="submit" class="fb-submit-btn">
                             <?php echo esc_html( $submit_button_text ); ?>
@@ -96,6 +131,9 @@ class Form_Builder {
                     <!-- Pass field data to frontend JavaScript -->
                     <script type="text/javascript">
                         window.formBuilderFieldsData = <?php echo wp_json_encode( $form_fields ); ?>;
+                        <?php if ( ! empty( $form_structure ) ) : ?>
+                        window.formBuilderStructureData = <?php echo wp_json_encode( $form_structure ); ?>;
+                        <?php endif; ?>
                     </script>
                 <?php else : ?>
                     <p>
@@ -773,6 +811,51 @@ class Form_Builder {
     }
 
     /**
+     * Render a grid container with fields for frontend.
+     */
+    private function render_form_grid( $grid_data, $start_field_index ) {
+        $grid_id = isset( $grid_data['id'] ) ? esc_attr( $grid_data['id'] ) : 'grid-' . time();
+        $layout = isset( $grid_data['layout'] ) ? esc_attr( $grid_data['layout'] ) : '2-col';
+        $columns = isset( $grid_data['columns'] ) ? $grid_data['columns'] : array();
+        
+        // Define grid layout configurations
+        $layout_configs = array(
+            '1-col' => array( 'columns' => 1, 'widths' => array( '100%' ) ),
+            '2-col' => array( 'columns' => 2, 'widths' => array( '50%', '50%' ) ),
+            '3-col' => array( 'columns' => 3, 'widths' => array( '33.33%', '33.33%', '33.33%' ) ),
+            '4-col' => array( 'columns' => 4, 'widths' => array( '25%', '25%', '25%', '25%' ) ),
+            '2-3_1-3' => array( 'columns' => 2, 'widths' => array( '66.67%', '33.33%' ) ),
+            '1-3_2-3' => array( 'columns' => 2, 'widths' => array( '33.33%', '66.67%' ) ),
+            '3-4_1-4' => array( 'columns' => 2, 'widths' => array( '75%', '25%' ) ),
+            '1-4_3-4' => array( 'columns' => 2, 'widths' => array( '25%', '75%' ) )
+        );
+        
+        $config = isset( $layout_configs[ $layout ] ) ? $layout_configs[ $layout ] : $layout_configs['2-col'];
+        
+        $field_index = $start_field_index;
+        
+        ob_start();
+        ?>
+        <div class="fb-form-grid-container" data-grid-id="<?php echo $grid_id; ?>" data-layout="<?php echo $layout; ?>">
+            <?php for ( $i = 0; $i < $config['columns']; $i++ ) : ?>
+                <div class="fb-form-grid-column" data-column="<?php echo $i; ?>">
+                    <?php
+                    // Render fields in this column
+                    if ( isset( $columns[ $i ] ) && is_array( $columns[ $i ] ) ) {
+                        foreach ( $columns[ $i ] as $field ) {
+                            echo $this->render_form_field( $field, $field_index );
+                            $field_index++;
+                        }
+                    }
+                    ?>
+                </div>
+            <?php endfor; ?>
+        </div>
+        <?php
+        return ob_get_clean();
+    }
+
+    /**
      * Register a custom post type for forms.
      */
     public function register_post_type_forms() {
@@ -1104,7 +1187,10 @@ class Form_Builder {
         // Add nonce for security
         wp_nonce_field( 'fb_save_form_fields', 'fb_form_fields_nonce' );
         
-        // Get existing form fields
+        // Get existing form structure (new format with grids)
+        $form_structure = get_post_meta( $post->ID, '_fb_form_structure', true );
+        
+        // Get existing form fields (legacy format)
         $form_fields = get_post_meta( $post->ID, '_fb_form_fields', true );
         if ( ! is_array( $form_fields ) ) {
             $form_fields = array();
@@ -1112,11 +1198,29 @@ class Form_Builder {
         ?>
         <div id="fb-form-builder-container">
             <div id="fb-form-fields" class="fb-form-fields">
-                <?php if ( ! empty( $form_fields ) ) : ?>
-                    <?php foreach ( $form_fields as $index => $field ) : ?>
-                        <?php $this->render_field_card( $field, $index ); ?>
-                    <?php endforeach; ?>
-                <?php endif; ?>
+                <?php
+                // Load form structure if available (new format with grids)
+                if ( is_array( $form_structure ) && isset( $form_structure['fields'] ) ) :
+                    foreach ( $form_structure['fields'] as $item ) :
+                        if ( isset( $item['type'] ) ) :
+                            if ( $item['type'] === 'field' && isset( $item['data'] ) ) :
+                                // Regular field
+                                $this->render_field_card( $item['data'], 0 );
+                            elseif ( $item['type'] === 'grid' ) :
+                                // Grid container
+                                $this->render_grid_container( $item );
+                            endif;
+                        endif;
+                    endforeach;
+                else :
+                    // Legacy format - just individual fields
+                    if ( ! empty( $form_fields ) ) :
+                        foreach ( $form_fields as $index => $field ) :
+                            $this->render_field_card( $field, $index );
+                        endforeach;
+                    endif;
+                endif;
+                ?>
             </div>
             
             <div class="fb-add-field-container">
@@ -1129,6 +1233,9 @@ class Form_Builder {
 
         <!-- Hidden field to store form fields data -->
         <input type="hidden" id="fb-form-fields-data" name="fb_form_fields" value="<?php echo esc_attr( wp_json_encode( $form_fields ) ); ?>" />
+        
+        <!-- Hidden field to store form structure data (including grids) -->
+        <input type="hidden" id="fb-form-structure-data" name="fb_form_structure" value="<?php echo esc_attr( wp_json_encode( $form_structure ) ); ?>" />
 
         <!-- Field Types Modal -->
         <div id="fb-field-types-modal" class="fb-modal" style="display: none;">
@@ -2489,6 +2596,67 @@ class Form_Builder {
     }
 
     /**
+     * Render a grid container with fields.
+     */
+    private function render_grid_container( $grid_data ) {
+        $grid_id = isset( $grid_data['id'] ) ? esc_attr( $grid_data['id'] ) : 'grid-' . time();
+        $layout = isset( $grid_data['layout'] ) ? esc_attr( $grid_data['layout'] ) : '2-col';
+        $columns = isset( $grid_data['columns'] ) ? $grid_data['columns'] : array();
+        
+        // Define grid layout configurations
+        $layout_configs = array(
+            '1-col' => array( 'columns' => 1, 'widths' => array( '100%' ) ),
+            '2-col' => array( 'columns' => 2, 'widths' => array( '50%', '50%' ) ),
+            '3-col' => array( 'columns' => 3, 'widths' => array( '33.33%', '33.33%', '33.33%' ) ),
+            '4-col' => array( 'columns' => 4, 'widths' => array( '25%', '25%', '25%', '25%' ) ),
+            '2-3_1-3' => array( 'columns' => 2, 'widths' => array( '66.67%', '33.33%' ) ),
+            '1-3_2-3' => array( 'columns' => 2, 'widths' => array( '33.33%', '66.67%' ) ),
+            '3-4_1-4' => array( 'columns' => 2, 'widths' => array( '75%', '25%' ) ),
+            '1-4_3-4' => array( 'columns' => 2, 'widths' => array( '25%', '75%' ) )
+        );
+        
+        $config = isset( $layout_configs[ $layout ] ) ? $layout_configs[ $layout ] : $layout_configs['2-col'];
+        ?>
+        <div class="fb-grid-container" data-grid-id="<?php echo $grid_id; ?>" data-layout="<?php echo $layout; ?>">
+            <div class="fb-grid-header">
+                <span class="fb-grid-drag-handle">
+                    <span class="dashicons dashicons-move"></span>
+                    <?php printf( esc_html__( 'Grid Layout: %s', 'form-builder' ), esc_html( ucfirst( str_replace( '_', ' - ', $layout ) ) ) ); ?>
+                </span>
+                <button type="button" class="fb-grid-delete-btn">
+                    <span class="dashicons dashicons-trash"></span>
+                </button>
+            </div>
+            <div class="fb-grid-content">
+                <?php for ( $i = 0; $i < $config['columns']; $i++ ) : ?>
+                    <div class="fb-grid-column" data-column="<?php echo $i; ?>">
+                        <div class="fb-grid-column-content">
+                            <div class="fb-grid-drop-zone">
+                                <?php
+                                // Render fields in this column
+                                if ( isset( $columns[ $i ] ) && is_array( $columns[ $i ] ) ) {
+                                    foreach ( $columns[ $i ] as $field ) {
+                                        $this->render_field_card( $field, 0 );
+                                    }
+                                }
+                                ?>
+                                <?php if ( ! isset( $columns[ $i ] ) || empty( $columns[ $i ] ) ) : ?>
+                                    <p class="fb-drop-message">
+                                        <?php esc_html_e( 'Drop form fields here', 'form-builder' ); ?>
+                                        <br>
+                                        <button type="button" class="fb-grid-add-field-btn" data-column="<?php echo esc_attr( $i ); ?>" title="<?php esc_attr_e( 'Add field to this column', 'form-builder' ); ?>">+</button>
+                                    </p>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                    </div>
+                <?php endfor; ?>
+            </div>
+        </div>
+        <?php
+    }
+
+    /**
      * Get field type label for display.
      */
     private function get_field_type_label( $type ) {
@@ -2850,6 +3018,69 @@ class Form_Builder {
                 update_post_meta( $post_id, '_fb_form_fields', $sanitized_fields );
             } else {
                 delete_post_meta( $post_id, '_fb_form_fields' );
+            }
+        }
+        
+        // Save form structure (including grid layouts)
+        if ( isset( $_POST['fb_form_structure'] ) ) {
+            $form_structure = json_decode( stripslashes( $_POST['fb_form_structure'] ), true );
+            
+            if ( is_array( $form_structure ) ) {
+                // Sanitize form structure
+                $sanitized_structure = array(
+                    'fields' => array(),
+                    'grids' => array()
+                );
+                
+                if ( isset( $form_structure['fields'] ) && is_array( $form_structure['fields'] ) ) {
+                    foreach ( $form_structure['fields'] as $item ) {
+                        if ( is_array( $item ) && isset( $item['type'] ) ) {
+                            if ( $item['type'] === 'grid' ) {
+                                // Sanitize grid data
+                                $sanitized_grid = array(
+                                    'type' => 'grid',
+                                    'id' => sanitize_text_field( $item['id'] ?? '' ),
+                                    'layout' => sanitize_text_field( $item['layout'] ?? '' ),
+                                    'columns' => array()
+                                );
+                                
+                                if ( isset( $item['columns'] ) && is_array( $item['columns'] ) ) {
+                                    foreach ( $item['columns'] as $column ) {
+                                        if ( is_array( $column ) ) {
+                                            $sanitized_column = array();
+                                            foreach ( $column as $field ) {
+                                                if ( is_array( $field ) ) {
+                                                    // Use the same sanitization as regular fields
+                                                    $sanitized_field = $this->sanitize_field_data( $field );
+                                                    if ( $sanitized_field ) {
+                                                        $sanitized_column[] = $sanitized_field;
+                                                    }
+                                                }
+                                            }
+                                            $sanitized_grid['columns'][] = $sanitized_column;
+                                        }
+                                    }
+                                }
+                                
+                                $sanitized_structure['fields'][] = $sanitized_grid;
+                                $sanitized_structure['grids'][] = $sanitized_grid;
+                            } elseif ( $item['type'] === 'field' && isset( $item['data'] ) ) {
+                                // Regular field
+                                $sanitized_field = $this->sanitize_field_data( $item['data'] );
+                                if ( $sanitized_field ) {
+                                    $sanitized_structure['fields'][] = array(
+                                        'type' => 'field',
+                                        'data' => $sanitized_field
+                                    );
+                                }
+                            }
+                        }
+                    }
+                }
+                
+                update_post_meta( $post_id, '_fb_form_structure', $sanitized_structure );
+            } else {
+                delete_post_meta( $post_id, '_fb_form_structure' );
             }
         }
         
@@ -3240,6 +3471,61 @@ class Form_Builder {
                 }
                 break;
         }
+    }
+    
+    /**
+     * Sanitize field data for saving.
+     */
+    private function sanitize_field_data( $field ) {
+        if ( ! is_array( $field ) ) {
+            return null;
+        }
+        
+        $sanitized_field = array(
+            'type' => sanitize_text_field( $field['type'] ?? 'textbox' ),
+            'label' => sanitize_text_field( $field['label'] ?? '' ),
+            'placeholder' => sanitize_text_field( $field['placeholder'] ?? '' ),
+            'default_value' => sanitize_text_field( $field['default_value'] ?? '' ),
+            'required' => (bool) ( $field['required'] ?? false ),
+            'custom_class' => sanitize_text_field( $field['custom_class'] ?? '' ),
+            'advanced_options' => (bool) ( $field['advanced_options'] ?? false ),
+            'options' => array()
+        );
+        
+        // Sanitize options for select, radio, and checkbox fields
+        if ( isset( $field['options'] ) && is_array( $field['options'] ) ) {
+            foreach ( $field['options'] as $option ) {
+                // Handle both old format (string) and new format (object)
+                if ( is_array( $option ) ) {
+                    // New format with text, default, disabled properties
+                    $sanitized_option = array(
+                        'text' => sanitize_text_field( $option['text'] ?? '' ),
+                        'default' => (bool) ( $option['default'] ?? false ),
+                        'disabled' => (bool) ( $option['disabled'] ?? false )
+                    );
+                    if ( ! empty( $sanitized_option['text'] ) ) {
+                        $sanitized_field['options'][] = $sanitized_option;
+                    }
+                } else {
+                    // Old format (simple string) - convert to new format
+                    $sanitized_option = sanitize_text_field( $option );
+                    if ( ! empty( $sanitized_option ) ) {
+                        $sanitized_field['options'][] = array(
+                            'text' => $sanitized_option,
+                            'default' => false,
+                            'disabled' => false
+                        );
+                    }
+                }
+            }
+        }
+        
+        // Sanitize advanced field properties based on field type
+        if ( $sanitized_field['advanced_options'] ) {
+            $this->sanitize_advanced_field_properties( $sanitized_field, $field );
+        }
+        
+        return $sanitized_field;
     }
 
 }

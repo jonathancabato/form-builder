@@ -6,6 +6,8 @@
         constructor() {
             this.formFields = [];
             this.fieldIndex = 0;
+            this.currentTargetColumn = null;
+            this.isProcessingFieldAdd = false;
             this.init();
         }
         
@@ -17,6 +19,7 @@
                 this.loadExistingFields();
                 this.updateEmptyState();
                 this.initFormSettings();
+                this.updateDropMessages(); // Initialize drop messages for existing grids
             });
         }
         
@@ -34,15 +37,26 @@
                 }
             });
             
-            // Field type selection
-            $(document).on('click', '.fb-field-type', (e) => {
-                e.preventDefault();
-                const fieldType = $(e.currentTarget).data('type');
-                this.addField(fieldType);
-                this.hideFieldTypeModal();
-            });
-            
-            // Tab switching
+				// Field type selection
+				$(document).on('click', '.fb-field-type', (e) => {
+					e.preventDefault();
+					e.stopPropagation();
+					
+					// Prevent multiple rapid clicks
+					if (this.isProcessingFieldAdd) {
+						return;
+					}
+					this.isProcessingFieldAdd = true;
+					
+					const fieldType = $(e.currentTarget).data('type');
+					this.addField(fieldType);
+					this.hideFieldTypeModal();
+					
+					// Reset processing flag after a short delay
+					setTimeout(() => {
+						this.isProcessingFieldAdd = false;
+					}, 300);
+				});            // Tab switching
             $(document).on('click', '.fb-tab-button', (e) => {
                 e.preventDefault();
                 const $button = $(e.currentTarget);
@@ -82,6 +96,22 @@
                 e.preventDefault();
                 e.stopPropagation();
                 this.deleteField($(e.currentTarget).closest('.fb-field-card'));
+            });
+            
+            // Grid delete
+            $(document).on('click', '.fb-grid-delete-btn', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                this.deleteGrid($(e.currentTarget).closest('.fb-grid-container'));
+            });
+            
+            // Grid column add field button
+            $(document).on('click', '.fb-grid-add-field-btn', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                const $button = $(e.currentTarget);
+                this.currentTargetColumn = $button.closest('.fb-grid-drop-zone');
+                this.showFieldTypeModal();
             });
             
             // Field settings actions
@@ -396,9 +426,9 @@
         initSortable() {
             if ($.fn.sortable) {
                 $('#fb-form-fields').sortable({
-                    items: '.fb-field-card',
-                    handle: '.fb-field-card-header',
-                    cancel: '.fb-field-actions',
+                    items: '.fb-field-card, .fb-grid-container',
+                    handle: '.fb-field-card-header, .fb-grid-drag-handle',
+                    cancel: '.fb-field-actions, .fb-grid-actions',
                     containment: '#fb-form-fields',
                     placeholder: 'ui-sortable-placeholder',
                     tolerance: 'intersect',
@@ -419,6 +449,15 @@
                         this.updateFieldIndices();
                         this.updateHiddenField();
                         this.updateEmptyState();
+                        this.updateDropMessages(); // Update grid placeholders when items move
+                    },
+                    receive: (e, ui) => {
+                        // Called when an item is moved into main area from grid
+                        this.updateDropMessages();
+                    },
+                    remove: (e, ui) => {
+                        // Called when an item is moved out of main area to grid
+                        this.updateDropMessages();
                     }
                 });
             }
@@ -455,6 +494,14 @@
                         this.updateEmptyState();
                         this.updateDropMessages();
                     },
+                    receive: (e, ui) => {
+                        // Called when an item is moved into this sortable from another
+                        this.updateDropMessages();
+                    },
+                    remove: (e, ui) => {
+                        // Called when an item is moved out of this sortable to another
+                        this.updateDropMessages();
+                    },
                     over: (e, ui) => {
                         $(e.target).addClass('ui-droppable-hover');
                     },
@@ -471,12 +518,31 @@
         updateDropMessages() {
             $('.fb-grid-drop-zone').each(function() {
                 const $zone = $(this);
-                const $message = $zone.find('.fb-drop-message');
+                const fieldCount = $zone.find('.fb-field-card').length;
+                const columnIndex = $zone.closest('.fb-grid-column').data('column');
                 
-                if ($zone.find('.fb-field-card').length > 0) {
-                    $message.hide();
+                // Always clean up existing placeholders and add buttons first
+                $zone.find('.fb-drop-message').remove();
+                $zone.find('.fb-grid-add-field-btn').remove();
+                
+                if (fieldCount === 0) {
+                    // Empty column: Create centered placeholder with add button
+                    const placeholderHtml = `
+                        <p class="fb-drop-message">
+                            Drop form fields here
+                            <br>
+                            <button type="button" class="fb-grid-add-field-btn" data-column="${columnIndex}" title="Add field to this column">+</button>
+                        </p>
+                    `;
+                    $zone.append(placeholderHtml);
                 } else {
-                    $message.show();
+                    // Non-empty column: Add bottom add button (always last element)
+                    const bottomAddBtnHtml = `
+                        <button type="button" class="fb-grid-add-field-btn fb-grid-add-field-btn-bottom" data-column="${columnIndex}" title="Add field to this column">
+                            <span class="dashicons dashicons-plus"></span>
+                        </button>
+                    `;
+                    $zone.append(bottomAddBtnHtml);
                 }
             });
         }
@@ -519,21 +585,36 @@
             const gridId = 'grid-' + Date.now();
             
             // Create grid HTML
-            let gridHtml = `<div class="fb-grid-container" data-grid-id="${gridId}" data-layout="${layoutType}">`;
+            let gridHtml = `
+                <div class="fb-grid-container" data-grid-id="${gridId}" data-layout="${layoutType}">
+                    <div class="fb-grid-header">
+                        <span class="fb-grid-drag-handle">
+                            <span class="dashicons dashicons-move"></span>
+                            Grid Layout: ${this.getGridLayoutLabel(layoutType)}
+                        </span>
+                        <button type="button" class="fb-grid-delete-btn">
+                            <span class="dashicons dashicons-trash"></span>
+                        </button>
+                    </div>
+                    <div class="fb-grid-content">
+            `;
             
             for (let i = 0; i < config.columns; i++) {
                 gridHtml += `
-                    <div class="fb-grid-column" data-column="${i}" style="width: ${config.widths[i]};">
+                    <div class="fb-grid-column" data-column="${i}">
                         <div class="fb-grid-column-content">
                             <div class="fb-grid-drop-zone">
-                                <p class="fb-drop-message">Drop form fields here</p>
+                                <!-- Placeholder will be added dynamically by updateDropMessages() -->
                             </div>
                         </div>
                     </div>
                 `;
             }
             
-            gridHtml += '</div>';
+            gridHtml += `
+                    </div>
+                </div>
+            `;
             
             // Add to form fields container
             $('#fb-form-fields').append(gridHtml);
@@ -545,6 +626,21 @@
             this.updateFieldIndices();
             this.updateHiddenField();
             this.updateEmptyState();
+            this.updateDropMessages(); // Add placeholders to new empty columns
+        }
+        
+        getGridLayoutLabel(layoutType) {
+            const labels = {
+                '1-col': '1 Column',
+                '2-col': '2 Columns',
+                '3-col': '3 Columns', 
+                '4-col': '4 Columns',
+                '2-3_1-3': '2/3 + 1/3',
+                '1-3_2-3': '1/3 + 2/3',
+                '3-4_1-4': '3/4 + 1/4',
+                '1-4_3-4': '1/4 + 3/4'
+            };
+            return labels[layoutType] || 'Grid Layout';
         }
         
         addField(fieldType) {
@@ -688,11 +784,69 @@
             const field = defaultFields[fieldType] || defaultFields.textbox;
             const fieldHtml = this.generateFieldCard(field, this.fieldIndex);
             
-            $('#fb-form-fields').append(fieldHtml);
-            
-            // Auto-edit new field
-            const newField = $('#fb-form-fields .fb-field-card').last();
-            this.editField(newField);
+            // Check if we're adding to a specific grid column
+            if (this.currentTargetColumn && this.currentTargetColumn.length > 0) {
+                // Store reference to the target column before clearing it
+                const $targetColumn = this.currentTargetColumn;
+                
+                // First, explicitly remove any placeholder content from the target column
+                $targetColumn.find('.fb-drop-message').remove();
+                $targetColumn.find('.fb-grid-add-field-btn').remove();
+                
+                // Then add the field to the now-empty column
+                $targetColumn.append(fieldHtml);
+                
+                // Immediately add a bottom add button to the column
+                const columnIndex = $targetColumn.closest('.fb-grid-column').data('column');
+                const bottomAddBtnHtml = `
+                    <button type="button" class="fb-grid-add-field-btn fb-grid-add-field-btn-bottom" data-column="${columnIndex}" title="Add field to this column">
+                        <span class="dashicons dashicons-plus"></span>
+                    </button>
+                `;
+                $targetColumn.append(bottomAddBtnHtml);
+                
+                const newField = $targetColumn.find('.fb-field-card').last();
+                this.editField(newField);
+                
+                // Clear the target column reference
+                this.currentTargetColumn = null;
+                
+                // Update drop messages for all OTHER columns (not the one we just modified)
+                $('.fb-grid-drop-zone').not($targetColumn).each(function() {
+                    const $zone = $(this);
+                    const fieldCount = $zone.find('.fb-field-card').length;
+                    const colIndex = $zone.closest('.fb-grid-column').data('column');
+                    
+                    // Clean up existing placeholders and add buttons
+                    $zone.find('.fb-drop-message').remove();
+                    $zone.find('.fb-grid-add-field-btn').remove();
+                    
+                    if (fieldCount === 0) {
+                        // Empty column: Create centered placeholder with add button
+                        const placeholderHtml = `
+                            <p class="fb-drop-message">
+                                Drop form fields here
+                                <br>
+                                <button type="button" class="fb-grid-add-field-btn" data-column="${colIndex}" title="Add field to this column">+</button>
+                            </p>
+                        `;
+                        $zone.append(placeholderHtml);
+                    } else {
+                        // Non-empty column: Add bottom add button (always last element)
+                        const bottomBtnHtml = `
+                            <button type="button" class="fb-grid-add-field-btn fb-grid-add-field-btn-bottom" data-column="${colIndex}" title="Add field to this column">
+                                <span class="dashicons dashicons-plus"></span>
+                            </button>
+                        `;
+                        $zone.append(bottomBtnHtml);
+                    }
+                });
+            } else {
+                // Default behavior - add to main form fields area
+                $('#fb-form-fields').append(fieldHtml);
+                const newField = $('#fb-form-fields .fb-field-card').last();
+                this.editField(newField);
+            }
             
             this.fieldIndex++;
             this.updateHiddenField();
@@ -1652,6 +1806,16 @@
                 this.updateFieldIndices();
                 this.updateHiddenField();
                 this.updateEmptyState();
+                this.updateDropMessages(); // Update placeholders after field deletion
+            }
+        }
+        
+        deleteGrid($gridContainer) {
+            if (confirm('Are you sure you want to delete this grid layout? All fields in this grid will also be deleted.')) {
+                $gridContainer.remove();
+                this.updateFieldIndices();
+                this.updateHiddenField();
+                this.updateEmptyState();
             }
         }
         
@@ -2202,18 +2366,96 @@
         }
         
         updateHiddenField() {
-            const formFields = [];
+            const formData = {
+                fields: [],
+                grids: []
+            };
             
-            $('#fb-form-fields .fb-field-card').each(function() {
-                const fieldData = JSON.parse($(this).find('.fb-field-data').text());
-                formFields.push(fieldData);
+            // Collect fields and grids in order
+            $('#fb-form-fields').children().each(function() {
+                const $element = $(this);
+                
+                if ($element.hasClass('fb-field-card')) {
+                    // Regular field
+                    const fieldData = JSON.parse($element.find('.fb-field-data').text());
+                    formData.fields.push({
+                        type: 'field',
+                        data: fieldData
+                    });
+                } else if ($element.hasClass('fb-grid-container')) {
+                    // Grid container
+                    const gridData = {
+                        type: 'grid',
+                        id: $element.data('grid-id'),
+                        layout: $element.data('layout'),
+                        columns: []
+                    };
+                    
+                    // Collect fields from each grid column
+                    $element.find('.fb-grid-column').each(function(columnIndex) {
+                        const columnFields = [];
+                        $(this).find('.fb-grid-drop-zone .fb-field-card').each(function() {
+                            const fieldData = JSON.parse($(this).find('.fb-field-data').text());
+                            columnFields.push(fieldData);
+                        });
+                        gridData.columns.push(columnFields);
+                    });
+                    
+                    formData.grids.push(gridData);
+                    formData.fields.push(gridData);
+                }
             });
             
-            $('#fb-form-fields-data').val(JSON.stringify(formFields));
+            // For backward compatibility, also create the old format
+            const allFields = [];
+            this.collectAllFields($('#fb-form-fields'), allFields);
+            
+            // Save both formats
+            $('#fb-form-fields-data').val(JSON.stringify(allFields));
+            
+            // Save the new grid-aware format to a separate hidden field
+            if (!$('#fb-form-structure-data').length) {
+                $('#fb-form-fields-data').after('<input type="hidden" id="fb-form-structure-data" name="fb_form_structure" value="">');
+            }
+            $('#fb-form-structure-data').val(JSON.stringify(formData));
+        }
+        
+        collectAllFields($container, fieldsArray) {
+            $container.find('.fb-field-card').each(function() {
+                const fieldData = JSON.parse($(this).find('.fb-field-data').text());
+                fieldsArray.push(fieldData);
+            });
         }
         
         loadExistingFields() {
             try {
+                // First try to load the new grid-aware structure
+                const existingStructure = $('#fb-form-structure-data').val();
+                if (existingStructure) {
+                    const structure = JSON.parse(existingStructure);
+                    if (structure && structure.fields && Array.isArray(structure.fields)) {
+                        // Calculate field index based on all fields in the structure
+                        let totalFields = 0;
+                        structure.fields.forEach(item => {
+                            if (item.type === 'field') {
+                                totalFields++;
+                            } else if (item.type === 'grid' && item.columns) {
+                                item.columns.forEach(column => {
+                                    if (Array.isArray(column)) {
+                                        totalFields += column.length;
+                                    }
+                                });
+                            }
+                        });
+                        this.fieldIndex = totalFields;
+                        
+                        // Initialize grid sortable since grids are already loaded from PHP
+                        this.initGridSortable();
+                        return;
+                    }
+                }
+                
+                // Fallback to legacy format
                 const existingData = $('#fb-form-fields-data').val();
                 if (existingData) {
                     const fields = JSON.parse(existingData);

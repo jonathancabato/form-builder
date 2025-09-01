@@ -178,6 +178,7 @@
     box-shadow: 0 2px 4px rgba(0,0,0,0.05);
     transition: box-shadow 0.2s ease, border-color 0.2s ease;
     position: relative;
+    width: 100%;
 }
 
 /* Disable transitions during drag for better performance */
@@ -726,20 +727,121 @@ input:checked + .fb-toggle-slider:before {
 
 /* Grid Container Styles */
 .fb-grid-container {
-    display: flex;
-    gap: 15px;
     margin-bottom: 20px;
-    padding: 20px;
     border: 2px dashed #ddd;
     border-radius: 8px;
     background: #fafafa;
-    min-height: 100px;
     position: relative;
+    padding: 15px;
+    display: grid;
+    gap: 10px;
+    grid-template-rows: auto 1fr; /* Header row then content row */
 }
 
 .fb-grid-container:hover {
     border-color: #0073aa;
     background: #f0f8ff;
+}
+
+/* Grid Headers - span all columns */
+.fb-grid-header {
+    grid-column: 1 / -1; /* Span all columns */
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #f8f9fa;
+    border: 1px solid #e1e5e9;
+    border-radius: 4px;
+    padding: 8px 12px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #555;
+    margin-bottom: 10px;
+}
+
+.fb-grid-drag-handle {
+    display: flex;
+    align-items: center;
+    cursor: move;
+    user-select: none;
+    color: #666;
+}
+
+.fb-grid-drag-handle .dashicons {
+    font-size: 16px;
+    margin-right: 6px;
+    color: #999;
+}
+
+.fb-grid-drag-handle:hover {
+    color: #0073aa;
+}
+
+.fb-grid-drag-handle:hover .dashicons {
+    color: #0073aa;
+}
+
+.fb-grid-delete-btn {
+    background: #dc3545;
+    border: none;
+    color: white;
+    width: 24px;
+    height: 24px;
+    border-radius: 3px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: background-color 0.2s ease;
+}
+
+.fb-grid-delete-btn:hover {
+    background: #c82333;
+}
+
+.fb-grid-delete-btn .dashicons {
+    font-size: 14px;
+}
+
+/* Grid content area with columns */
+.fb-grid-content {
+    display: grid;
+    gap: 10px;
+    grid-column: 1 / -1; /* Span all columns */
+}
+
+/* Grid template columns for different layouts in admin */
+.fb-grid-container[data-layout="1-col"] .fb-grid-content {
+    grid-template-columns: 1fr;
+}
+
+.fb-grid-container[data-layout="2-col"] .fb-grid-content {
+    grid-template-columns: 1fr 1fr;
+}
+
+.fb-grid-container[data-layout="3-col"] .fb-grid-content {
+    grid-template-columns: 1fr 1fr 1fr;
+}
+
+.fb-grid-container[data-layout="4-col"] .fb-grid-content {
+    grid-template-columns: 1fr 1fr 1fr 1fr;
+}
+
+.fb-grid-container[data-layout="2-3_1-3"] .fb-grid-content {
+    grid-template-columns: 2fr 1fr;
+}
+
+.fb-grid-container[data-layout="1-3_2-3"] .fb-grid-content {
+    grid-template-columns: 1fr 2fr;
+}
+
+.fb-grid-container[data-layout="3-4_1-4"] .fb-grid-content {
+    grid-template-columns: 3fr 1fr;
+}
+
+.fb-grid-container[data-layout="1-4_3-4"] .fb-grid-content {
+    grid-template-columns: 1fr 3fr;
 }
 
 .fb-grid-column {
@@ -750,6 +852,8 @@ input:checked + .fb-toggle-slider:before {
     border-radius: 6px;
     min-height: 80px;
     position: relative;
+    box-sizing: border-box;
+    min-width: 0; /* Prevents grid items from overflowing */
 }
 
 .fb-grid-column-content {
@@ -764,16 +868,44 @@ input:checked + .fb-toggle-slider:before {
     min-height: 60px;
     border: 2px dashed #ccc;
     border-radius: 4px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    padding: 10px;
+    display: block;
     background: #f9f9f9;
     transition: all 0.2s ease;
+    position: relative;
 }
 
 .fb-grid-drop-zone.ui-droppable-hover {
     border-color: #0073aa;
     background: #e6f3ff;
+}
+
+/* Center the drop message when zone is empty */
+.fb-grid-drop-zone:empty .fb-drop-message {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: calc(100% - 20px);
+}
+
+/* If only drop message exists in zone, center it */
+.fb-grid-drop-zone:has(.fb-drop-message:only-child) .fb-drop-message {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: calc(100% - 20px);
+}
+
+/* If zone has fields, position drop message at bottom */
+.fb-grid-drop-zone:has(.fb-field-card) .fb-drop-message {
+    position: relative;
+    top: auto;
+    left: auto;
+    transform: none;
+    margin-top: 10px;
+    width: auto;
 }
 
 .fb-drop-message {
@@ -782,6 +914,65 @@ input:checked + .fb-toggle-slider:before {
     text-align: center;
     margin: 0;
     font-style: italic;
+    position: relative;
+    padding: 20px 10px;
+}
+
+/* Plus button inside drop message */
+.fb-grid-add-field-btn {
+    display: inline-block;
+    background: #0073aa;
+    color: white;
+    border: none;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    cursor: pointer;
+    margin-top: 8px;
+    transition: all 0.2s ease;
+    font-size: 14px;
+    line-height: 22px;
+    text-align: center;
+    vertical-align: middle;
+}
+
+.fb-grid-add-field-btn:hover {
+    background: #005a87;
+    transform: scale(1.1);
+}
+
+.fb-grid-add-field-btn:focus {
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(0,115,170,0.3);
+}
+
+/* Bottom add button for non-empty columns */
+.fb-grid-add-field-btn-bottom {
+    position: relative;
+    display: block;
+    margin: 10px auto 0;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: #0073aa;
+    color: white;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.fb-grid-add-field-btn-bottom:hover {
+    background: #005a87;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+}
+
+.fb-grid-add-field-btn-bottom .dashicons {
+    font-size: 16px;
+    line-height: 30px;
+    width: 16px;
+    height: 16px;
 }
 
 .fb-grid-column .fb-field-card {
@@ -791,6 +982,78 @@ input:checked + .fb-toggle-slider:before {
 
 .fb-grid-column .fb-field-card:last-child {
     margin-bottom: 0;
+}
+
+/* Grid Header Styles */
+.fb-grid-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #fff;
+    border: 1px solid #ddd;
+    border-radius: 6px 6px 0 0;
+    padding: 10px 15px;
+    margin-bottom: 10px;
+    position: relative;
+    cursor: move;
+}
+
+.fb-grid-header:hover {
+    background: #f8f9fa;
+}
+
+.fb-grid-drag-handle {
+    cursor: move;
+    color: #666;
+    display: flex;
+    align-items: center;
+}
+
+.fb-grid-drag-handle:hover {
+    color: #0073aa;
+}
+
+.fb-grid-title {
+    flex: 1;
+    margin: 0 15px;
+    font-weight: 600;
+    color: #333;
+}
+
+.fb-grid-layout-label {
+    font-size: 14px;
+}
+
+.fb-grid-actions {
+    display: flex;
+    gap: 5px;
+}
+
+.fb-grid-delete {
+    background: none;
+    border: none;
+    color: #dc3232;
+    cursor: pointer;
+    padding: 5px;
+    border-radius: 3px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+}
+
+.fb-grid-delete:hover {
+    background: #dc3232;
+    color: #fff;
+}
+
+.fb-grid-delete .dashicons {
+    font-size: 16px;
+}
+
+.fb-grid-body {
+    display: flex;
+    gap: 15px;
 }
 
 /* Responsive Grid Behavior */
