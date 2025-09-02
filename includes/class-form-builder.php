@@ -91,19 +91,72 @@ class Form_Builder {
         <div class="form-builder-wrapper" data-form-id="<?php echo esc_attr( $id ); ?>">
             <?php
             // Display success message if form was submitted and behavior is set to message
+            $should_display_message = false;
+            $debug_info = array();
+            
             if ( isset( $_GET['fb_submitted'] ) && $_GET['fb_submitted'] === '1' ) {
+                $debug_info['fb_submitted_param'] = $_GET['fb_submitted'];
+                
+                // Check if this is the correct form (if form ID is specified in URL)
+                $submitted_form_id = isset( $_GET['fb_form_id'] ) ? (int) $_GET['fb_form_id'] : null;
+                $debug_info['submitted_form_id'] = $submitted_form_id;
+                $debug_info['current_form_id'] = (int) $id;
+                
+                if ( $submitted_form_id === null || $submitted_form_id === (int) $id ) {
+                    $debug_info['form_id_matches'] = true;
+                    
+                    // Check timestamp to prevent display on page refresh (prevent duplicates)
+                    $submission_time = isset( $_GET['fb_time'] ) ? (int) $_GET['fb_time'] : 0;
+                    $current_time = time();
+                    $debug_info['submission_time'] = $submission_time;
+                    $debug_info['current_time'] = $current_time;
+                    $debug_info['time_diff'] = $current_time - $submission_time;
+                    
+                    // Only show message if submission was within last 5 minutes (prevents showing on refresh after some time)
+                    if ( $submission_time > 0 && ( $current_time - $submission_time ) <= 300 ) {
+                        $should_display_message = true;
+                        $debug_info['message_decision'] = 'show_within_30s';
+                    } elseif ( $submission_time === 0 ) {
+                        // Fallback for old URLs without timestamp
+                        $should_display_message = true;
+                        $debug_info['message_decision'] = 'show_fallback_no_timestamp';
+                    } else {
+                        $debug_info['message_decision'] = 'hide_timeout';
+                    }
+                } else {
+                    $debug_info['form_id_matches'] = false;
+                    $debug_info['message_decision'] = 'hide_wrong_form';
+                }
+            } else {
+                $debug_info['fb_submitted_param'] = 'not_set';
+            }
+            
+            // Add debug information for admins/developers
+            if ( current_user_can( 'manage_options' ) && isset( $_GET['fb_debug'] ) ) {
+                echo '<!-- Form Builder Debug Info: ' . wp_json_encode( $debug_info ) . ' -->';
+            }
+            
+            if ( $should_display_message ) {
                 $thank_you_behavior = isset( $form_settings['thank_you_behavior'] ) ? $form_settings['thank_you_behavior'] : 'message';
+                $debug_info['thank_you_behavior'] = $thank_you_behavior;
                 
                 if ( $thank_you_behavior === 'message' ) {
                     $thank_you_message = isset( $form_settings['thank_you_message'] ) && ! empty( $form_settings['thank_you_message'] ) 
                         ? $form_settings['thank_you_message'] 
                         : __( 'Thank you! Your form has been submitted successfully.', 'form-builder' );
+                    
+                    $debug_info['thank_you_message'] = $thank_you_message;
                     ?>
                     <div class="fb-success-message" style="background: #d4edda; color: #155724; padding: 15px; border: 1px solid #c3e6cb; border-radius: 4px; margin-bottom: 20px;">
                         <?php echo esc_html( $thank_you_message ); ?>
                     </div>
                     <?php
                 }
+            }
+            
+            // Final debug info for admins/developers
+            if ( current_user_can( 'manage_options' ) && isset( $_GET['fb_debug'] ) ) {
+                echo '<!-- Form Builder Final Debug: ' . wp_json_encode( $debug_info ) . ' -->';
             }
             ?>
             <form class="form-builder-form fb-form-<?php echo esc_attr( $id ); ?>" method="post" action="">
@@ -143,6 +196,7 @@ class Form_Builder {
                 <?php if ( ! empty( $form_fields ) || ( is_array( $form_structure ) && isset( $form_structure['fields'] ) && ! empty( $form_structure['fields'] ) ) ) : ?>
                     <!-- Hidden fields for form submission handling -->
                     <input type="hidden" name="fb_form_id" value="<?php echo esc_attr( $id ); ?>" />
+                    <input type="hidden" name="fb_current_url" value="<?php echo esc_attr( home_url( $_SERVER['REQUEST_URI'] ?? '' ) ); ?>" />
                     <?php wp_nonce_field( 'fb_submit_form_' . $id, 'fb_form_nonce' ); ?>
                     
                     <div class="<?php echo esc_attr( $submit_container_class ); ?>">
@@ -3893,7 +3947,45 @@ class Form_Builder {
             }
             
             // Default behavior: redirect to same page with success parameter (for message display)
-            $redirect_url = add_query_arg( 'fb_submitted', '1', wp_get_referer() ?: home_url() );
+            // Use the current URL from the hidden form field for the most reliable redirect
+            $current_url = '';
+            
+            if ( ! empty( $_POST['fb_current_url'] ) ) {
+                // Use the URL provided by the form (most reliable)
+                $current_url = sanitize_url( $_POST['fb_current_url'] );
+            } else {
+                // Fallback methods
+                $referer = wp_get_referer();
+                if ( $referer && strpos( $referer, home_url() ) === 0 ) {
+                    $current_url = $referer;
+                } else {
+                    // Final fallback: construct URL from server variables
+                    $protocol = is_ssl() ? 'https://' : 'http://';
+                    $host = $_SERVER['HTTP_HOST'] ?? '';
+                    $uri = $_SERVER['REQUEST_URI'] ?? '';
+                    
+                    // Clean up the URI to remove any query parameters from POST
+                    $uri = strtok( $uri, '?' );
+                    
+                    $current_url = $protocol . $host . $uri;
+                    
+                    // If this still doesn't look right, use home_url as final fallback
+                    if ( empty( $host ) || empty( $uri ) ) {
+                        $current_url = home_url();
+                    }
+                }
+            }
+            
+            // Remove any existing fb_submitted parameter to prevent conflicts
+            $current_url = remove_query_arg( array( 'fb_submitted', 'fb_form_id', 'fb_time' ), $current_url );
+            
+            // Add success parameters
+            $redirect_url = add_query_arg( array(
+                'fb_submitted' => '1',
+                'fb_form_id' => $form_id,
+                'fb_time' => time() // Add timestamp to prevent duplicate displays on refresh
+            ), $current_url );
+            
             wp_redirect( $redirect_url );
             exit;
         }
