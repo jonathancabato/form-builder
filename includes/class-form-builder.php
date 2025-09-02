@@ -13,16 +13,23 @@ class Form_Builder {
     public function init() {
     // Register custom post type and shortcodes.
     add_action( 'init', array( $this, 'register_post_type_forms' ) );
+    add_action( 'init', array( $this, 'register_post_type_submissions' ) );
     add_action( 'init', array( $this, 'register_shortcodes' ) );
 
     // Admin hooks
     add_action( 'add_meta_boxes', array( $this, 'add_shortcode_meta_box' ) );
+    add_action( 'add_meta_boxes', array( $this, 'add_submission_meta_boxes' ) );
     add_action( 'admin_menu', array( $this, 'register_admin_menu' ) );
     add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_admin_assets' ) );
     add_action( 'save_post', array( $this, 'save_form_fields' ) );
     
+    // Customize submissions list view
+    add_filter( 'manage_fb_submission_posts_columns', array( $this, 'set_submission_columns' ) );
+    add_action( 'manage_fb_submission_posts_custom_column', array( $this, 'submission_column_content' ), 10, 2 );
+    
     // Frontend hooks
     add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_frontend_assets' ) );
+    add_action( 'wp', array( $this, 'handle_form_submission' ) );
     }
 
     public function register_shortcodes() {
@@ -82,6 +89,76 @@ class Form_Builder {
         </style>
         <?php endif; ?>
         <div class="form-builder-wrapper" data-form-id="<?php echo esc_attr( $id ); ?>">
+            <?php
+            // Display success message if form was submitted and behavior is set to message
+            $should_display_message = false;
+            $debug_info = array();
+            
+            if ( isset( $_GET['fb_submitted'] ) && $_GET['fb_submitted'] === '1' ) {
+                $debug_info['fb_submitted_param'] = $_GET['fb_submitted'];
+                
+                // Check if this is the correct form (if form ID is specified in URL)
+                $submitted_form_id = isset( $_GET['fb_form_id'] ) ? (int) $_GET['fb_form_id'] : null;
+                $debug_info['submitted_form_id'] = $submitted_form_id;
+                $debug_info['current_form_id'] = (int) $id;
+                
+                if ( $submitted_form_id === null || $submitted_form_id === (int) $id ) {
+                    $debug_info['form_id_matches'] = true;
+                    
+                    // Check timestamp to prevent display on page refresh (prevent duplicates)
+                    $submission_time = isset( $_GET['fb_time'] ) ? (int) $_GET['fb_time'] : 0;
+                    $current_time = time();
+                    $debug_info['submission_time'] = $submission_time;
+                    $debug_info['current_time'] = $current_time;
+                    $debug_info['time_diff'] = $current_time - $submission_time;
+                    
+                    // Only show message if submission was within last 5 minutes (prevents showing on refresh after some time)
+                    if ( $submission_time > 0 && ( $current_time - $submission_time ) <= 300 ) {
+                        $should_display_message = true;
+                        $debug_info['message_decision'] = 'show_within_30s';
+                    } elseif ( $submission_time === 0 ) {
+                        // Fallback for old URLs without timestamp
+                        $should_display_message = true;
+                        $debug_info['message_decision'] = 'show_fallback_no_timestamp';
+                    } else {
+                        $debug_info['message_decision'] = 'hide_timeout';
+                    }
+                } else {
+                    $debug_info['form_id_matches'] = false;
+                    $debug_info['message_decision'] = 'hide_wrong_form';
+                }
+            } else {
+                $debug_info['fb_submitted_param'] = 'not_set';
+            }
+            
+            // Add debug information for admins/developers
+            if ( current_user_can( 'manage_options' ) && isset( $_GET['fb_debug'] ) ) {
+                echo '<!-- Form Builder Debug Info: ' . wp_json_encode( $debug_info ) . ' -->';
+            }
+            
+            if ( $should_display_message ) {
+                $thank_you_behavior = isset( $form_settings['thank_you_behavior'] ) ? $form_settings['thank_you_behavior'] : 'message';
+                $debug_info['thank_you_behavior'] = $thank_you_behavior;
+                
+                if ( $thank_you_behavior === 'message' ) {
+                    $thank_you_message = isset( $form_settings['thank_you_message'] ) && ! empty( $form_settings['thank_you_message'] ) 
+                        ? $form_settings['thank_you_message'] 
+                        : __( 'Thank you! Your form has been submitted successfully.', 'form-builder' );
+                    
+                    $debug_info['thank_you_message'] = $thank_you_message;
+                    ?>
+                    <div class="fb-success-message" style="background: #d4edda; color: #155724; padding: 15px; border: 1px solid #c3e6cb; border-radius: 4px; margin-bottom: 20px;">
+                        <?php echo esc_html( $thank_you_message ); ?>
+                    </div>
+                    <?php
+                }
+            }
+            
+            // Final debug info for admins/developers
+            if ( current_user_can( 'manage_options' ) && isset( $_GET['fb_debug'] ) ) {
+                echo '<!-- Form Builder Final Debug: ' . wp_json_encode( $debug_info ) . ' -->';
+            }
+            ?>
             <form class="form-builder-form fb-form-<?php echo esc_attr( $id ); ?>" method="post" action="">
                 <?php
                 // Render form structure (new format with grids) or legacy fields
@@ -117,6 +194,11 @@ class Form_Builder {
                 ?>
                 
                 <?php if ( ! empty( $form_fields ) || ( is_array( $form_structure ) && isset( $form_structure['fields'] ) && ! empty( $form_structure['fields'] ) ) ) : ?>
+                    <!-- Hidden fields for form submission handling -->
+                    <input type="hidden" name="fb_form_id" value="<?php echo esc_attr( $id ); ?>" />
+                    <input type="hidden" name="fb_current_url" value="<?php echo esc_attr( home_url( $_SERVER['REQUEST_URI'] ?? '' ) ); ?>" />
+                    <?php wp_nonce_field( 'fb_submit_form_' . $id, 'fb_form_nonce' ); ?>
+                    
                     <div class="<?php echo esc_attr( $submit_container_class ); ?>">
                         <button type="submit" class="fb-submit-btn">
                             <?php echo esc_html( $submit_button_text ); ?>
@@ -148,6 +230,21 @@ class Form_Builder {
         </div>
         <?php
         return ob_get_clean();
+    }
+
+    /**
+     * Generate a consistent field name for form processing.
+     */
+    private function generate_field_name( $field ) {
+        if ( empty( $field['label'] ) ) {
+            return false;
+        }
+        
+        // Convert label to a safe field name
+        $field_name = sanitize_title( $field['label'] );
+        $field_name = str_replace( '-', '_', $field_name );
+        
+        return 'fb_field_' . $field_name;
     }
 
     /**
@@ -197,7 +294,7 @@ class Form_Builder {
             'time_step' => '15'
         ) );
 
-        $field_name = 'fb_field_' . $index;
+        $field_name = $this->generate_field_name( $field );
         $field_id = 'fb_field_' . $index;
         $required_attr = $field['required'] ? 'required' : '';
         $required_indicator = $field['required'] ? ' <span class="fb-required">*</span>' : '';
@@ -890,6 +987,44 @@ class Form_Builder {
     }
 
     /**
+     * Register a custom post type for form submissions.
+     */
+    public function register_post_type_submissions() {
+        $labels = array(
+            'name'               => __( 'Form Submissions', 'form-builder' ),
+            'singular_name'      => __( 'Form Submission', 'form-builder' ),
+            'menu_name'          => __( 'Submissions', 'form-builder' ),
+            'name_admin_bar'     => __( 'Form Submission', 'form-builder' ),
+            'add_new'            => __( 'Add New', 'form-builder' ),
+            'add_new_item'       => __( 'Add New Submission', 'form-builder' ),
+            'new_item'           => __( 'New Submission', 'form-builder' ),
+            'edit_item'          => __( 'View Submission', 'form-builder' ),
+            'view_item'          => __( 'View Submission', 'form-builder' ),
+            'all_items'          => __( 'All Submissions', 'form-builder' ),
+            'search_items'       => __( 'Search Submissions', 'form-builder' ),
+            'not_found'          => __( 'No submissions found.', 'form-builder' ),
+            'not_found_in_trash' => __( 'No submissions found in Trash.', 'form-builder' ),
+        );
+
+        $args = array(
+            'labels'             => $labels,
+            'public'             => false,
+            'show_ui'            => true,
+            'show_in_menu'       => 'form-builder', // Place under the form builder menu
+            'capability_type'    => 'post',
+            'capabilities'       => array(
+                'create_posts' => 'do_not_allow', // Disable "Add New" button
+            ),
+            'map_meta_cap'       => true,
+            'supports'           => array( 'title' ),
+            'has_archive'        => false,
+            'rewrite'            => false,
+        );
+
+        register_post_type( 'fb_submission', $args );
+    }
+
+    /**
      * Show meta boxes on fb_form edit screens.
      */
     public function add_shortcode_meta_box() {
@@ -920,6 +1055,29 @@ class Form_Builder {
             array( $this, 'render_form_builder_meta_box' ),
             'fb_form',
             'normal',
+            'high'
+        );
+    }
+
+    /**
+     * Add meta boxes for form submissions.
+     */
+    public function add_submission_meta_boxes() {
+        add_meta_box(
+            'fb_submission_details',
+            __( 'Submission Details', 'form-builder' ),
+            array( $this, 'render_submission_details_meta_box' ),
+            'fb_submission',
+            'normal',
+            'high'
+        );
+        
+        add_meta_box(
+            'fb_submission_form_info',
+            __( 'Form Information', 'form-builder' ),
+            array( $this, 'render_submission_form_info_meta_box' ),
+            'fb_submission',
+            'side',
             'high'
         );
     }
@@ -974,7 +1132,11 @@ class Form_Builder {
             'placeholder_color' => '',
             'placeholder_italic' => false,
             'enable_custom_error_messages' => false,
-            'custom_error_message_text' => __( 'Please correct the errors below:', 'form-builder' )
+            'custom_error_message_text' => __( 'Please correct the errors below:', 'form-builder' ),
+            // Thank you confirmation settings
+            'thank_you_behavior' => 'message',
+            'thank_you_message' => __( 'Thank you! Your form has been submitted successfully.', 'form-builder' ),
+            'thank_you_redirect_page' => ''
         );
         
         $settings = wp_parse_args( $form_settings, $defaults );
@@ -1005,6 +1167,47 @@ class Form_Builder {
                     <p>
                         <label for="fb-custom-error-message-text"><?php esc_html_e( 'Error Message Text:', 'form-builder' ); ?></label>
                         <input type="text" id="fb-custom-error-message-text" name="fb_custom_error_message_text" value="<?php echo esc_attr( $settings['custom_error_message_text'] ); ?>" style="width: 100%;" placeholder="<?php esc_attr_e( 'Please correct the errors below:', 'form-builder' ); ?>" />
+                    </p>
+                </div>
+            </div>
+            
+            <div class="fb-settings-section">
+                <h4><?php esc_html_e( 'Thank You Confirmation', 'form-builder' ); ?></h4>
+                
+                <p>
+                    <label for="fb-thank-you-behavior"><?php esc_html_e( 'After Submission:', 'form-builder' ); ?></label>
+                    <select id="fb-thank-you-behavior" name="fb_thank_you_behavior" style="width: 100%;">
+                        <option value="message" <?php selected( $settings['thank_you_behavior'], 'message' ); ?>><?php esc_html_e( 'Show Thank You Message', 'form-builder' ); ?></option>
+                        <option value="redirect" <?php selected( $settings['thank_you_behavior'], 'redirect' ); ?>><?php esc_html_e( 'Redirect to Page', 'form-builder' ); ?></option>
+                    </select>
+                </p>
+                
+                <div id="fb-thank-you-message-field" style="<?php echo $settings['thank_you_behavior'] === 'message' ? '' : 'display: none;'; ?>">
+                    <p>
+                        <label for="fb-thank-you-message"><?php esc_html_e( 'Thank You Message:', 'form-builder' ); ?></label>
+                        <textarea id="fb-thank-you-message" name="fb_thank_you_message" rows="3" style="width: 100%;" placeholder="<?php esc_attr_e( 'Thank you! Your form has been submitted successfully.', 'form-builder' ); ?>"><?php echo esc_textarea( $settings['thank_you_message'] ); ?></textarea>
+                        <small style="display: block; color: #666; margin-top: 4px;">
+                            <?php esc_html_e( 'This message will appear above the form after submission.', 'form-builder' ); ?>
+                        </small>
+                    </p>
+                </div>
+                
+                <div id="fb-thank-you-redirect-field" style="<?php echo $settings['thank_you_behavior'] === 'redirect' ? '' : 'display: none;'; ?>">
+                    <p>
+                        <label for="fb-thank-you-redirect-page"><?php esc_html_e( 'Redirect to Page:', 'form-builder' ); ?></label>
+                        <?php
+                        wp_dropdown_pages( array(
+                            'name' => 'fb_thank_you_redirect_page',
+                            'id' => 'fb-thank-you-redirect-page',
+                            'selected' => $settings['thank_you_redirect_page'],
+                            'show_option_none' => __( 'Select a page...', 'form-builder' ),
+                            'option_none_value' => '',
+                            'class' => 'fb-dropdown-pages'
+                        ) );
+                        ?>
+                        <small style="display: block; color: #666; margin-top: 4px;">
+                            <?php esc_html_e( 'Users will be redirected to this page after successful submission.', 'form-builder' ); ?>
+                        </small>
                     </p>
                 </div>
 
@@ -1177,6 +1380,83 @@ class Form_Builder {
             </div>
             </div>
         </div>
+        <?php
+    }
+
+    /**
+     * Render the submission details meta box.
+     */
+    public function render_submission_details_meta_box( $post ) {
+        $submission_data = get_post_meta( $post->ID, '_fb_submission_data', true );
+        $submission_ip = get_post_meta( $post->ID, '_fb_submission_ip', true );
+        $submission_user_agent = get_post_meta( $post->ID, '_fb_submission_user_agent', true );
+
+        if ( ! is_array( $submission_data ) || empty( $submission_data ) ) {
+            echo '<p>' . esc_html__( 'No submission data found.', 'form-builder' ) . '</p>';
+            return;
+        }
+        ?>
+        <style>
+            .fb-submission-table { width: 100%; border-collapse: collapse; }
+            .fb-submission-table th, .fb-submission-table td { padding: 12px; border: 1px solid #ddd; text-align: left; }
+            .fb-submission-table th { background-color: #f5f5f5; font-weight: bold; }
+            .fb-submission-table tr:nth-child(even) { background-color: #f9f9f9; }
+            .fb-submission-meta { background-color: #f0f0f0; margin-top: 20px; padding: 15px; border-radius: 5px; }
+            .fb-submission-meta h4 { margin-top: 0; color: #333; }
+        </style>
+        
+        <table class="fb-submission-table">
+            <thead>
+                <tr>
+                    <th><?php esc_html_e( 'Field', 'form-builder' ); ?></th>
+                    <th><?php esc_html_e( 'Value', 'form-builder' ); ?></th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php foreach ( $submission_data as $field_label => $field_value ) : ?>
+                    <tr>
+                        <td><strong><?php echo esc_html( $field_label ); ?></strong></td>
+                        <td><?php echo esc_html( $field_value ); ?></td>
+                    </tr>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
+        
+        <div class="fb-submission-meta">
+            <h4><?php esc_html_e( 'Submission Meta Information', 'form-builder' ); ?></h4>
+            <p><strong><?php esc_html_e( 'IP Address:', 'form-builder' ); ?></strong> <?php echo esc_html( $submission_ip ?: __( 'Not recorded', 'form-builder' ) ); ?></p>
+            <p><strong><?php esc_html_e( 'User Agent:', 'form-builder' ); ?></strong> <?php echo esc_html( $submission_user_agent ?: __( 'Not recorded', 'form-builder' ) ); ?></p>
+            <p><strong><?php esc_html_e( 'Submitted:', 'form-builder' ); ?></strong> <?php echo esc_html( get_the_date( 'Y-m-d H:i:s', $post ) ); ?></p>
+        </div>
+        <?php
+    }
+
+    /**
+     * Render the submission form info meta box.
+     */
+    public function render_submission_form_info_meta_box( $post ) {
+        $form_id = get_post_meta( $post->ID, '_fb_form_id', true );
+        $form_title = get_post_meta( $post->ID, '_fb_form_title', true );
+
+        if ( ! $form_id ) {
+            echo '<p>' . esc_html__( 'No form information found.', 'form-builder' ) . '</p>';
+            return;
+        }
+
+        $form_post = get_post( $form_id );
+        $form_edit_url = $form_post ? admin_url( 'post.php?post=' . $form_id . '&action=edit' ) : null;
+        ?>
+        <p><strong><?php esc_html_e( 'Form ID:', 'form-builder' ); ?></strong> <?php echo esc_html( $form_id ); ?></p>
+        <p><strong><?php esc_html_e( 'Form Title:', 'form-builder' ); ?></strong> <?php echo esc_html( $form_title ); ?></p>
+        <?php if ( $form_edit_url && $form_post ) : ?>
+            <p>
+                <a href="<?php echo esc_url( $form_edit_url ); ?>" class="button button-secondary">
+                    <?php esc_html_e( 'Edit Form', 'form-builder' ); ?>
+                </a>
+            </p>
+        <?php elseif ( ! $form_post ) : ?>
+            <p><em><?php esc_html_e( 'Note: The original form has been deleted.', 'form-builder' ); ?></em></p>
+        <?php endif; ?>
         <?php
     }
 
@@ -3196,6 +3476,19 @@ class Form_Builder {
                 $form_settings['placeholder_italic'] = false;
             }
             
+            // Thank you confirmation settings
+            if ( isset( $_POST['fb_thank_you_behavior'] ) ) {
+                $form_settings['thank_you_behavior'] = sanitize_text_field( $_POST['fb_thank_you_behavior'] );
+            }
+            
+            if ( isset( $_POST['fb_thank_you_message'] ) ) {
+                $form_settings['thank_you_message'] = sanitize_textarea_field( $_POST['fb_thank_you_message'] );
+            }
+            
+            if ( isset( $_POST['fb_thank_you_redirect_page'] ) ) {
+                $form_settings['thank_you_redirect_page'] = (int) $_POST['fb_thank_you_redirect_page'];
+            }
+            
             // Update form settings
             if ( ! empty( $form_settings ) ) {
                 update_post_meta( $post_id, '_fb_form_settings', $form_settings );
@@ -3526,6 +3819,257 @@ class Form_Builder {
         }
         
         return $sanitized_field;
+    }
+
+    /**
+     * Handle form submissions from the frontend.
+     */
+    public function handle_form_submission() {
+        // Only process POST requests with form submission data
+        if ( ! isset( $_POST['fb_form_id'] ) || ! isset( $_POST['fb_form_nonce'] ) ) {
+            return;
+        }
+
+        $form_id = (int) $_POST['fb_form_id'];
+        
+        // Verify nonce
+        if ( ! wp_verify_nonce( $_POST['fb_form_nonce'], 'fb_submit_form_' . $form_id ) ) {
+            return;
+        }
+
+        // Verify the form exists and is published
+        $form_post = get_post( $form_id );
+        if ( ! $form_post || $form_post->post_type !== 'fb_form' || ! in_array( $form_post->post_status, array( 'publish', 'private' ), true ) ) {
+            return;
+        }
+
+        // Get form fields to validate submitted data
+        $form_fields = get_post_meta( $form_id, '_fb_form_fields', true );
+        $form_structure = get_post_meta( $form_id, '_fb_form_structure', true );
+        
+        if ( empty( $form_fields ) && empty( $form_structure ) ) {
+            return;
+        }
+
+        // Collect and sanitize submission data
+        $submission_data = array();
+        $all_fields = array();
+        
+        // Get all fields from either format
+        if ( ! empty( $form_structure ) && isset( $form_structure['fields'] ) ) {
+            // New format with structure
+            foreach ( $form_structure['fields'] as $item ) {
+                if ( isset( $item['type'] ) ) {
+                    if ( $item['type'] === 'field' && isset( $item['data'] ) ) {
+                        $all_fields[] = $item['data'];
+                    } elseif ( $item['type'] === 'grid' && isset( $item['columns'] ) ) {
+                        // Extract fields from grid columns
+                        foreach ( $item['columns'] as $column ) {
+                            if ( is_array( $column ) ) {
+                                $all_fields = array_merge( $all_fields, $column );
+                            }
+                        }
+                    }
+                }
+            }
+        } elseif ( ! empty( $form_fields ) ) {
+            // Legacy format
+            $all_fields = $form_fields;
+        }
+
+        // Process each field
+        foreach ( $all_fields as $field ) {
+            if ( ! is_array( $field ) || empty( $field['label'] ) ) {
+                continue;
+            }
+
+            $field_name = $this->generate_field_name( $field );
+            if ( ! $field_name ) {
+                continue;
+            }
+
+            $field_value = '';
+            if ( isset( $_POST[ $field_name ] ) ) {
+                $field_value = $_POST[ $field_name ];
+                
+                // Sanitize based on field type
+                if ( is_array( $field_value ) ) {
+                    // Handle multiple values (checkboxes, multi-select)
+                    $field_value = array_map( 'sanitize_text_field', $field_value );
+                    $field_value = implode( ', ', $field_value );
+                } else {
+                    $field_value = sanitize_textarea_field( $field_value );
+                }
+            }
+
+            $submission_data[ $field['label'] ] = $field_value;
+        }
+
+        // Create submission post
+        $submission_title = sprintf( 
+            __( 'Submission for "%s" - %s', 'form-builder' ), 
+            $form_post->post_title, 
+            current_time( 'mysql' ) 
+        );
+
+        $submission_id = wp_insert_post( array(
+            'post_type'   => 'fb_submission',
+            'post_title'  => $submission_title,
+            'post_status' => 'publish',
+            'post_author' => 0, // No specific author for frontend submissions
+            'meta_input'  => array(
+                '_fb_form_id' => $form_id,
+                '_fb_form_title' => $form_post->post_title,
+                '_fb_submission_data' => $submission_data,
+                '_fb_submission_ip' => $this->get_user_ip(),
+                '_fb_submission_user_agent' => sanitize_text_field( $_SERVER['HTTP_USER_AGENT'] ?? '' )
+            )
+        ) );
+
+        if ( ! is_wp_error( $submission_id ) ) {
+            // Get form settings to determine thank you behavior
+            $form_settings = get_post_meta( $form_id, '_fb_form_settings', true );
+            if ( ! is_array( $form_settings ) ) {
+                $form_settings = array();
+            }
+            
+            $thank_you_behavior = isset( $form_settings['thank_you_behavior'] ) ? $form_settings['thank_you_behavior'] : 'message';
+            
+            if ( $thank_you_behavior === 'redirect' && ! empty( $form_settings['thank_you_redirect_page'] ) ) {
+                // Redirect to specified page
+                $redirect_page_id = (int) $form_settings['thank_you_redirect_page'];
+                $redirect_url = get_permalink( $redirect_page_id );
+                
+                if ( $redirect_url ) {
+                    wp_redirect( $redirect_url );
+                    exit;
+                }
+            }
+            
+            // Default behavior: redirect to same page with success parameter (for message display)
+            // Use the current URL from the hidden form field for the most reliable redirect
+            $current_url = '';
+            
+            if ( ! empty( $_POST['fb_current_url'] ) ) {
+                // Use the URL provided by the form (most reliable)
+                $current_url = sanitize_url( $_POST['fb_current_url'] );
+            } else {
+                // Fallback methods
+                $referer = wp_get_referer();
+                if ( $referer && strpos( $referer, home_url() ) === 0 ) {
+                    $current_url = $referer;
+                } else {
+                    // Final fallback: construct URL from server variables
+                    $protocol = is_ssl() ? 'https://' : 'http://';
+                    $host = $_SERVER['HTTP_HOST'] ?? '';
+                    $uri = $_SERVER['REQUEST_URI'] ?? '';
+                    
+                    // Clean up the URI to remove any query parameters from POST
+                    $uri = strtok( $uri, '?' );
+                    
+                    $current_url = $protocol . $host . $uri;
+                    
+                    // If this still doesn't look right, use home_url as final fallback
+                    if ( empty( $host ) || empty( $uri ) ) {
+                        $current_url = home_url();
+                    }
+                }
+            }
+            
+            // Remove any existing fb_submitted parameter to prevent conflicts
+            $current_url = remove_query_arg( array( 'fb_submitted', 'fb_form_id', 'fb_time' ), $current_url );
+            
+            // Add success parameters
+            $redirect_url = add_query_arg( array(
+                'fb_submitted' => '1',
+                'fb_form_id' => $form_id,
+                'fb_time' => time() // Add timestamp to prevent duplicate displays on refresh
+            ), $current_url );
+            
+            wp_redirect( $redirect_url );
+            exit;
+        }
+    }
+
+    /**
+     * Get the user's IP address.
+     */
+    private function get_user_ip() {
+        $ip_keys = array( 'HTTP_X_FORWARDED_FOR', 'HTTP_X_REAL_IP', 'HTTP_CLIENT_IP', 'REMOTE_ADDR' );
+        
+        foreach ( $ip_keys as $key ) {
+            if ( ! empty( $_SERVER[ $key ] ) ) {
+                $ip = $_SERVER[ $key ];
+                // Handle comma-separated IPs
+                if ( strpos( $ip, ',' ) !== false ) {
+                    $ip = trim( explode( ',', $ip )[0] );
+                }
+                if ( filter_var( $ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE ) ) {
+                    return $ip;
+                }
+            }
+        }
+        
+        return sanitize_text_field( $_SERVER['REMOTE_ADDR'] ?? '' );
+    }
+
+    /**
+     * Set custom columns for submission list view.
+     */
+    public function set_submission_columns( $columns ) {
+        $columns = array(
+            'cb'         => $columns['cb'],
+            'title'      => __( 'Submission', 'form-builder' ),
+            'form_name'  => __( 'Form', 'form-builder' ),
+            'summary'    => __( 'Summary', 'form-builder' ),
+            'date'       => __( 'Submitted', 'form-builder' ),
+        );
+        return $columns;
+    }
+
+    /**
+     * Display content for custom submission columns.
+     */
+    public function submission_column_content( $column, $post_id ) {
+        switch ( $column ) {
+            case 'form_name':
+                $form_id = get_post_meta( $post_id, '_fb_form_id', true );
+                $form_title = get_post_meta( $post_id, '_fb_form_title', true );
+                
+                if ( $form_id && $form_title ) {
+                    $form_post = get_post( $form_id );
+                    if ( $form_post ) {
+                        $edit_url = admin_url( 'post.php?post=' . $form_id . '&action=edit' );
+                        echo '<a href="' . esc_url( $edit_url ) . '">' . esc_html( $form_title ) . '</a>';
+                    } else {
+                        echo esc_html( $form_title ) . ' <em>(' . __( 'deleted', 'form-builder' ) . ')</em>';
+                    }
+                } else {
+                    echo '<em>' . __( 'Unknown', 'form-builder' ) . '</em>';
+                }
+                break;
+                
+            case 'summary':
+                $submission_data = get_post_meta( $post_id, '_fb_submission_data', true );
+                if ( is_array( $submission_data ) && ! empty( $submission_data ) ) {
+                    $summary_parts = array();
+                    $count = 0;
+                    foreach ( $submission_data as $field_label => $field_value ) {
+                        if ( $count >= 2 ) break; // Show only first 2 fields
+                        if ( ! empty( $field_value ) ) {
+                            $summary_parts[] = '<strong>' . esc_html( $field_label ) . ':</strong> ' . esc_html( wp_trim_words( $field_value, 5 ) );
+                            $count++;
+                        }
+                    }
+                    echo implode( '<br>', $summary_parts );
+                    if ( count( $submission_data ) > 2 ) {
+                        echo '<br><em>+ ' . ( count( $submission_data ) - 2 ) . ' ' . __( 'more fields', 'form-builder' ) . '</em>';
+                    }
+                } else {
+                    echo '<em>' . __( 'No data', 'form-builder' ) . '</em>';
+                }
+                break;
+        }
     }
 
 }
