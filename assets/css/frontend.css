@@ -268,11 +268,99 @@
     box-shadow: 0 0 0 3px rgba(0,115,170,0.1);
 }
 
+/* Placeholder Styles - Using specific selectors to override form-specific rules */
+.form-builder-form .fb-field-input input[type="text"]::placeholder,
+.form-builder-form .fb-field-input input[type="email"]::placeholder,
+.form-builder-form .fb-field-input input[type="number"]::placeholder,
+.form-builder-form .fb-field-input input[type="password"]::placeholder,
+.form-builder-form .fb-field-input textarea::placeholder {
+    color: #CCCCCC !important;
+    font-weight: 600;
+}
+
+/* Even more specific selectors to override any form ID-based rules */
+.form-builder-form[class*="fb-form-"] .fb-field-input textarea::placeholder,
+.form-builder-form[class*="fb-form-"] .fb-field-input input[type="text"]::placeholder,
+.form-builder-form[class*="fb-form-"] .fb-field-input input[type="email"]::placeholder,
+.form-builder-form[class*="fb-form-"] .fb-field-input input[type="number"]::placeholder,
+.form-builder-form[class*="fb-form-"] .fb-field-input input[type="password"]::placeholder {
+    color: #CCCCCC !important;
+    font-weight: 600;
+}
+
+/* Cross-browser compatibility for placeholders */
+/* .form-builder-form .fb-field-input input[type="text"]::-webkit-input-placeholder,
+.form-builder-form .fb-field-input input[type="email"]::-webkit-input-placeholder,
+.form-builder-form .fb-field-input input[type="number"]::-webkit-input-placeholder,
+.form-builder-form .fb-field-input input[type="password"]::-webkit-input-placeholder,
+.form-builder-form .fb-field-input textarea::-webkit-input-placeholder {
+    color: #FF0033 !important;
+} */
+
+/* .form-builder-form[class*="fb-form-"] .fb-field-input textarea::-webkit-input-placeholder,
+.form-builder-form[class*="fb-form-"] .fb-field-input input[type="text"]::-webkit-input-placeholder,
+.form-builder-form[class*="fb-form-"] .fb-field-input input[type="email"]::-webkit-input-placeholder,
+.form-builder-form[class*="fb-form-"] .fb-field-input input[type="number"]::-webkit-input-placeholder,
+.form-builder-form[class*="fb-form-"] .fb-field-input input[type="password"]::-webkit-input-placeholder {
+    color: #FF0033 !important;
+} */
+
+/* .form-builder-form .fb-field-input input[type="text"]::-moz-placeholder,
+.form-builder-form .fb-field-input input[type="email"]::-moz-placeholder,
+.form-builder-form .fb-field-input input[type="number"]::-moz-placeholder,
+.form-builder-form .fb-field-input input[type="password"]::-moz-placeholder,
+.form-builder-form .fb-field-input textarea::-moz-placeholder {
+    color: #FF0033 !important;
+    opacity: 1;
+} */
+
+/* .form-builder-form[class*="fb-form-"] .fb-field-input textarea::-moz-placeholder,
+.form-builder-form[class*="fb-form-"] .fb-field-input input[type="text"]::-moz-placeholder,
+.form-builder-form[class*="fb-form-"] .fb-field-input input[type="email"]::-moz-placeholder,
+.form-builder-form[class*="fb-form-"] .fb-field-input input[type="number"]::-moz-placeholder,
+.form-builder-form[class*="fb-form-"] .fb-field-input input[type="password"]::-moz-placeholder {
+    color: #FF0033 !important;
+    opacity: 1;
+} */
+
+/* .form-builder-form .fb-field-input input[type="text"]:-ms-input-placeholder,
+.form-builder-form .fb-field-input input[type="email"]:-ms-input-placeholder,
+.form-builder-form .fb-field-input input[type="number"]:-ms-input-placeholder,
+.form-builder-form .fb-field-input input[type="password"]:-ms-input-placeholder,
+.form-builder-form .fb-field-input textarea:-ms-input-placeholder {
+    color: #FF0033 !important;
+} */
+
+/* .form-builder-form[class*="fb-form-"] .fb-field-input textarea:-ms-input-placeholder,
+.form-builder-form[class*="fb-form-"] .fb-field-input input[type="text"]:-ms-input-placeholder,
+.form-builder-form[class*="fb-form-"] .fb-field-input input[type="email"]:-ms-input-placeholder,
+.form-builder-form[class*="fb-form-"] .fb-field-input input[type="number"]:-ms-input-placeholder,
+.form-builder-form[class*="fb-form-"] .fb-field-input input[type="password"]:-ms-input-placeholder {
+    color: #FF0033 !important;
+} */
+
 .fb-field-input input[type="text"]:focus::placeholder,
 .fb-field-input input[type="email"]:focus::placeholder,
 .fb-field-input input[type="number"]:focus::placeholder,
 .fb-field-input input[type="password"]:focus::placeholder,
 .fb-field-input textarea:focus::placeholder {
+    color: transparent!important;
+}
+
+/* More specific focus selectors to override form-specific red placeholder rules */
+.form-builder-form .fb-field-input input[type="text"]:focus::placeholder,
+.form-builder-form .fb-field-input input[type="email"]:focus::placeholder,
+.form-builder-form .fb-field-input input[type="number"]:focus::placeholder,
+.form-builder-form .fb-field-input input[type="password"]:focus::placeholder,
+.form-builder-form .fb-field-input textarea:focus::placeholder {
+    color: transparent!important;
+}
+
+.form-builder-form[class*="fb-form-"] .fb-field-input input[type="text"]:focus::placeholder,
+.form-builder-form[class*="fb-form-"] .fb-field-input input[type="email"]:focus::placeholder,
+.form-builder-form[class*="fb-form-"] .fb-field-input input[type="number"]:focus::placeholder,
+.form-builder-form[class*="fb-form-"] .fb-field-input input[type="password"]:focus::placeholder,
+.form-builder-form[class*="fb-form-"] .fb-field-input textarea:focus::placeholder {
     color: transparent!important;
 }
 
@@ -793,7 +881,7 @@
 }
 
 .fb-selectbox-placeholder {
-    color: #999 !important;
+    color: #FF0033 !important;
     font-style: italic !important;
 }
 
