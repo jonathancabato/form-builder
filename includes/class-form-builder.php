@@ -23,6 +23,10 @@ class Form_Builder {
     add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_admin_assets' ) );
     add_action( 'save_post', array( $this, 'save_form_fields' ) );
     
+    // Customize submissions list view
+    add_filter( 'manage_fb_submission_posts_columns', array( $this, 'set_submission_columns' ) );
+    add_action( 'manage_fb_submission_posts_custom_column', array( $this, 'submission_column_content' ), 10, 2 );
+    
     // Frontend hooks
     add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_frontend_assets' ) );
     add_action( 'wp', array( $this, 'handle_form_submission' ) );
@@ -85,6 +89,16 @@ class Form_Builder {
         </style>
         <?php endif; ?>
         <div class="form-builder-wrapper" data-form-id="<?php echo esc_attr( $id ); ?>">
+            <?php
+            // Display success message if form was submitted
+            if ( isset( $_GET['fb_submitted'] ) && $_GET['fb_submitted'] === '1' ) {
+                ?>
+                <div class="fb-success-message" style="background: #d4edda; color: #155724; padding: 15px; border: 1px solid #c3e6cb; border-radius: 4px; margin-bottom: 20px;">
+                    <?php esc_html_e( 'Thank you! Your form has been submitted successfully.', 'form-builder' ); ?>
+                </div>
+                <?php
+            }
+            ?>
             <form class="form-builder-form fb-form-<?php echo esc_attr( $id ); ?>" method="post" action="">
                 <?php
                 // Render form structure (new format with grids) or legacy fields
@@ -937,6 +951,10 @@ class Form_Builder {
             'show_ui'            => true,
             'show_in_menu'       => 'form-builder', // Place under the form builder menu
             'capability_type'    => 'post',
+            'capabilities'       => array(
+                'create_posts' => 'do_not_allow', // Disable "Add New" button
+            ),
+            'map_meta_cap'       => true,
             'supports'           => array( 'title' ),
             'has_archive'        => false,
             'rewrite'            => false,
@@ -3817,6 +3835,65 @@ class Form_Builder {
         }
         
         return sanitize_text_field( $_SERVER['REMOTE_ADDR'] ?? '' );
+    }
+
+    /**
+     * Set custom columns for submission list view.
+     */
+    public function set_submission_columns( $columns ) {
+        $columns = array(
+            'cb'         => $columns['cb'],
+            'title'      => __( 'Submission', 'form-builder' ),
+            'form_name'  => __( 'Form', 'form-builder' ),
+            'summary'    => __( 'Summary', 'form-builder' ),
+            'date'       => __( 'Submitted', 'form-builder' ),
+        );
+        return $columns;
+    }
+
+    /**
+     * Display content for custom submission columns.
+     */
+    public function submission_column_content( $column, $post_id ) {
+        switch ( $column ) {
+            case 'form_name':
+                $form_id = get_post_meta( $post_id, '_fb_form_id', true );
+                $form_title = get_post_meta( $post_id, '_fb_form_title', true );
+                
+                if ( $form_id && $form_title ) {
+                    $form_post = get_post( $form_id );
+                    if ( $form_post ) {
+                        $edit_url = admin_url( 'post.php?post=' . $form_id . '&action=edit' );
+                        echo '<a href="' . esc_url( $edit_url ) . '">' . esc_html( $form_title ) . '</a>';
+                    } else {
+                        echo esc_html( $form_title ) . ' <em>(' . __( 'deleted', 'form-builder' ) . ')</em>';
+                    }
+                } else {
+                    echo '<em>' . __( 'Unknown', 'form-builder' ) . '</em>';
+                }
+                break;
+                
+            case 'summary':
+                $submission_data = get_post_meta( $post_id, '_fb_submission_data', true );
+                if ( is_array( $submission_data ) && ! empty( $submission_data ) ) {
+                    $summary_parts = array();
+                    $count = 0;
+                    foreach ( $submission_data as $field_label => $field_value ) {
+                        if ( $count >= 2 ) break; // Show only first 2 fields
+                        if ( ! empty( $field_value ) ) {
+                            $summary_parts[] = '<strong>' . esc_html( $field_label ) . ':</strong> ' . esc_html( wp_trim_words( $field_value, 5 ) );
+                            $count++;
+                        }
+                    }
+                    echo implode( '<br>', $summary_parts );
+                    if ( count( $submission_data ) > 2 ) {
+                        echo '<br><em>+ ' . ( count( $submission_data ) - 2 ) . ' ' . __( 'more fields', 'form-builder' ) . '</em>';
+                    }
+                } else {
+                    echo '<em>' . __( 'No data', 'form-builder' ) . '</em>';
+                }
+                break;
+        }
     }
 
 }
