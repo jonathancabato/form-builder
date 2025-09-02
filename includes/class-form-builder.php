@@ -20,6 +20,13 @@ class Form_Builder {
      */
     private $admin;
 
+    /**
+     * Submission module instance.
+     *
+     * @var Form_Builder_Submission
+     */
+    private $submission;
+
     public function __construct() {
         // Load field registry
         require_once FORM_BUILDER_PLUGIN_DIR . 'includes/field-types/class-field-base.php';
@@ -29,6 +36,10 @@ class Form_Builder {
         // Load admin module
         require_once FORM_BUILDER_PLUGIN_DIR . 'includes/admin/class-admin.php';
         $this->admin = new Form_Builder_Admin( $this );
+
+        // Load submission module
+        require_once FORM_BUILDER_PLUGIN_DIR . 'includes/submission/class-submission.php';
+        $this->submission = new Form_Builder_Submission();
     }
 
     public function init() {
@@ -40,16 +51,14 @@ class Form_Builder {
     // Initialize admin module
     $this->admin->init();
     
+    // Initialize submission module
+    $this->submission->init();
+    
     // Keep save_post hook in main class for now
     add_action( 'save_post', array( $this, 'save_form_fields' ) );
     
-    // Customize submissions list view
-    add_filter( 'manage_fb_submission_posts_columns', array( $this, 'set_submission_columns' ) );
-    add_action( 'manage_fb_submission_posts_custom_column', array( $this, 'submission_column_content' ), 10, 2 );
-    
     // Frontend hooks
     add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_frontend_assets' ) );
-    add_action( 'wp', array( $this, 'handle_form_submission' ) );
     }
 
     public function register_shortcodes() {
