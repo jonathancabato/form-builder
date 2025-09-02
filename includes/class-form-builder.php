@@ -27,6 +27,13 @@ class Form_Builder {
      */
     private $submission;
 
+    /**
+     * Frontend module instance.
+     *
+     * @var Form_Builder_Frontend
+     */
+    private $frontend;
+
     public function __construct() {
         // Load field registry
         require_once FORM_BUILDER_PLUGIN_DIR . 'includes/field-types/class-field-base.php';
@@ -40,25 +47,24 @@ class Form_Builder {
         // Load submission module
         require_once FORM_BUILDER_PLUGIN_DIR . 'includes/submission/class-submission.php';
         $this->submission = new Form_Builder_Submission();
+
+        // Load frontend module
+        require_once FORM_BUILDER_PLUGIN_DIR . 'includes/frontend/class-frontend.php';
+        $this->frontend = new Form_Builder_Frontend( $this );
     }
 
     public function init() {
     // Register custom post type and shortcodes.
     add_action( 'init', array( $this, 'register_post_type_forms' ) );
     add_action( 'init', array( $this, 'register_post_type_submissions' ) );
-    add_action( 'init', array( $this, 'register_shortcodes' ) );
 
-    // Initialize admin module
+    // Initialize modules
     $this->admin->init();
-    
-    // Initialize submission module
     $this->submission->init();
+    $this->frontend->init();
     
     // Keep save_post hook in main class for now
     add_action( 'save_post', array( $this, 'save_form_fields' ) );
-    
-    // Frontend hooks
-    add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_frontend_assets' ) );
     }
 
     public function register_shortcodes() {
