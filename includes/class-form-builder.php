@@ -13,16 +13,19 @@ class Form_Builder {
     public function init() {
     // Register custom post type and shortcodes.
     add_action( 'init', array( $this, 'register_post_type_forms' ) );
+    add_action( 'init', array( $this, 'register_post_type_submissions' ) );
     add_action( 'init', array( $this, 'register_shortcodes' ) );
 
     // Admin hooks
     add_action( 'add_meta_boxes', array( $this, 'add_shortcode_meta_box' ) );
+    add_action( 'add_meta_boxes', array( $this, 'add_submission_meta_boxes' ) );
     add_action( 'admin_menu', array( $this, 'register_admin_menu' ) );
     add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_admin_assets' ) );
     add_action( 'save_post', array( $this, 'save_form_fields' ) );
     
     // Frontend hooks
     add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_frontend_assets' ) );
+    add_action( 'wp', array( $this, 'handle_form_submission' ) );
     }
 
     public function register_shortcodes() {
@@ -117,6 +120,10 @@ class Form_Builder {
                 ?>
                 
                 <?php if ( ! empty( $form_fields ) || ( is_array( $form_structure ) && isset( $form_structure['fields'] ) && ! empty( $form_structure['fields'] ) ) ) : ?>
+                    <!-- Hidden fields for form submission handling -->
+                    <input type="hidden" name="fb_form_id" value="<?php echo esc_attr( $id ); ?>" />
+                    <?php wp_nonce_field( 'fb_submit_form_' . $id, 'fb_form_nonce' ); ?>
+                    
                     <div class="<?php echo esc_attr( $submit_container_class ); ?>">
                         <button type="submit" class="fb-submit-btn">
                             <?php echo esc_html( $submit_button_text ); ?>
@@ -148,6 +155,21 @@ class Form_Builder {
         </div>
         <?php
         return ob_get_clean();
+    }
+
+    /**
+     * Generate a consistent field name for form processing.
+     */
+    private function generate_field_name( $field ) {
+        if ( empty( $field['label'] ) ) {
+            return false;
+        }
+        
+        // Convert label to a safe field name
+        $field_name = sanitize_title( $field['label'] );
+        $field_name = str_replace( '-', '_', $field_name );
+        
+        return 'fb_field_' . $field_name;
     }
 
     /**
@@ -197,7 +219,7 @@ class Form_Builder {
             'time_step' => '15'
         ) );
 
-        $field_name = 'fb_field_' . $index;
+        $field_name = $this->generate_field_name( $field );
         $field_id = 'fb_field_' . $index;
         $required_attr = $field['required'] ? 'required' : '';
         $required_indicator = $field['required'] ? ' <span class="fb-required">*</span>' : '';
@@ -890,6 +912,40 @@ class Form_Builder {
     }
 
     /**
+     * Register a custom post type for form submissions.
+     */
+    public function register_post_type_submissions() {
+        $labels = array(
+            'name'               => __( 'Form Submissions', 'form-builder' ),
+            'singular_name'      => __( 'Form Submission', 'form-builder' ),
+            'menu_name'          => __( 'Submissions', 'form-builder' ),
+            'name_admin_bar'     => __( 'Form Submission', 'form-builder' ),
+            'add_new'            => __( 'Add New', 'form-builder' ),
+            'add_new_item'       => __( 'Add New Submission', 'form-builder' ),
+            'new_item'           => __( 'New Submission', 'form-builder' ),
+            'edit_item'          => __( 'View Submission', 'form-builder' ),
+            'view_item'          => __( 'View Submission', 'form-builder' ),
+            'all_items'          => __( 'All Submissions', 'form-builder' ),
+            'search_items'       => __( 'Search Submissions', 'form-builder' ),
+            'not_found'          => __( 'No submissions found.', 'form-builder' ),
+            'not_found_in_trash' => __( 'No submissions found in Trash.', 'form-builder' ),
+        );
+
+        $args = array(
+            'labels'             => $labels,
+            'public'             => false,
+            'show_ui'            => true,
+            'show_in_menu'       => 'form-builder', // Place under the form builder menu
+            'capability_type'    => 'post',
+            'supports'           => array( 'title' ),
+            'has_archive'        => false,
+            'rewrite'            => false,
+        );
+
+        register_post_type( 'fb_submission', $args );
+    }
+
+    /**
      * Show meta boxes on fb_form edit screens.
      */
     public function add_shortcode_meta_box() {
@@ -920,6 +976,29 @@ class Form_Builder {
             array( $this, 'render_form_builder_meta_box' ),
             'fb_form',
             'normal',
+            'high'
+        );
+    }
+
+    /**
+     * Add meta boxes for form submissions.
+     */
+    public function add_submission_meta_boxes() {
+        add_meta_box(
+            'fb_submission_details',
+            __( 'Submission Details', 'form-builder' ),
+            array( $this, 'render_submission_details_meta_box' ),
+            'fb_submission',
+            'normal',
+            'high'
+        );
+        
+        add_meta_box(
+            'fb_submission_form_info',
+            __( 'Form Information', 'form-builder' ),
+            array( $this, 'render_submission_form_info_meta_box' ),
+            'fb_submission',
+            'side',
             'high'
         );
     }
@@ -1177,6 +1256,83 @@ class Form_Builder {
             </div>
             </div>
         </div>
+        <?php
+    }
+
+    /**
+     * Render the submission details meta box.
+     */
+    public function render_submission_details_meta_box( $post ) {
+        $submission_data = get_post_meta( $post->ID, '_fb_submission_data', true );
+        $submission_ip = get_post_meta( $post->ID, '_fb_submission_ip', true );
+        $submission_user_agent = get_post_meta( $post->ID, '_fb_submission_user_agent', true );
+
+        if ( ! is_array( $submission_data ) || empty( $submission_data ) ) {
+            echo '<p>' . esc_html__( 'No submission data found.', 'form-builder' ) . '</p>';
+            return;
+        }
+        ?>
+        <style>
+            .fb-submission-table { width: 100%; border-collapse: collapse; }
+            .fb-submission-table th, .fb-submission-table td { padding: 12px; border: 1px solid #ddd; text-align: left; }
+            .fb-submission-table th { background-color: #f5f5f5; font-weight: bold; }
+            .fb-submission-table tr:nth-child(even) { background-color: #f9f9f9; }
+            .fb-submission-meta { background-color: #f0f0f0; margin-top: 20px; padding: 15px; border-radius: 5px; }
+            .fb-submission-meta h4 { margin-top: 0; color: #333; }
+        </style>
+        
+        <table class="fb-submission-table">
+            <thead>
+                <tr>
+                    <th><?php esc_html_e( 'Field', 'form-builder' ); ?></th>
+                    <th><?php esc_html_e( 'Value', 'form-builder' ); ?></th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php foreach ( $submission_data as $field_label => $field_value ) : ?>
+                    <tr>
+                        <td><strong><?php echo esc_html( $field_label ); ?></strong></td>
+                        <td><?php echo esc_html( $field_value ); ?></td>
+                    </tr>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
+        
+        <div class="fb-submission-meta">
+            <h4><?php esc_html_e( 'Submission Meta Information', 'form-builder' ); ?></h4>
+            <p><strong><?php esc_html_e( 'IP Address:', 'form-builder' ); ?></strong> <?php echo esc_html( $submission_ip ?: __( 'Not recorded', 'form-builder' ) ); ?></p>
+            <p><strong><?php esc_html_e( 'User Agent:', 'form-builder' ); ?></strong> <?php echo esc_html( $submission_user_agent ?: __( 'Not recorded', 'form-builder' ) ); ?></p>
+            <p><strong><?php esc_html_e( 'Submitted:', 'form-builder' ); ?></strong> <?php echo esc_html( get_the_date( 'Y-m-d H:i:s', $post ) ); ?></p>
+        </div>
+        <?php
+    }
+
+    /**
+     * Render the submission form info meta box.
+     */
+    public function render_submission_form_info_meta_box( $post ) {
+        $form_id = get_post_meta( $post->ID, '_fb_form_id', true );
+        $form_title = get_post_meta( $post->ID, '_fb_form_title', true );
+
+        if ( ! $form_id ) {
+            echo '<p>' . esc_html__( 'No form information found.', 'form-builder' ) . '</p>';
+            return;
+        }
+
+        $form_post = get_post( $form_id );
+        $form_edit_url = $form_post ? admin_url( 'post.php?post=' . $form_id . '&action=edit' ) : null;
+        ?>
+        <p><strong><?php esc_html_e( 'Form ID:', 'form-builder' ); ?></strong> <?php echo esc_html( $form_id ); ?></p>
+        <p><strong><?php esc_html_e( 'Form Title:', 'form-builder' ); ?></strong> <?php echo esc_html( $form_title ); ?></p>
+        <?php if ( $form_edit_url && $form_post ) : ?>
+            <p>
+                <a href="<?php echo esc_url( $form_edit_url ); ?>" class="button button-secondary">
+                    <?php esc_html_e( 'Edit Form', 'form-builder' ); ?>
+                </a>
+            </p>
+        <?php elseif ( ! $form_post ) : ?>
+            <p><em><?php esc_html_e( 'Note: The original form has been deleted.', 'form-builder' ); ?></em></p>
+        <?php endif; ?>
         <?php
     }
 
@@ -3526,6 +3682,141 @@ class Form_Builder {
         }
         
         return $sanitized_field;
+    }
+
+    /**
+     * Handle form submissions from the frontend.
+     */
+    public function handle_form_submission() {
+        // Only process POST requests with form submission data
+        if ( ! isset( $_POST['fb_form_id'] ) || ! isset( $_POST['fb_form_nonce'] ) ) {
+            return;
+        }
+
+        $form_id = (int) $_POST['fb_form_id'];
+        
+        // Verify nonce
+        if ( ! wp_verify_nonce( $_POST['fb_form_nonce'], 'fb_submit_form_' . $form_id ) ) {
+            return;
+        }
+
+        // Verify the form exists and is published
+        $form_post = get_post( $form_id );
+        if ( ! $form_post || $form_post->post_type !== 'fb_form' || ! in_array( $form_post->post_status, array( 'publish', 'private' ), true ) ) {
+            return;
+        }
+
+        // Get form fields to validate submitted data
+        $form_fields = get_post_meta( $form_id, '_fb_form_fields', true );
+        $form_structure = get_post_meta( $form_id, '_fb_form_structure', true );
+        
+        if ( empty( $form_fields ) && empty( $form_structure ) ) {
+            return;
+        }
+
+        // Collect and sanitize submission data
+        $submission_data = array();
+        $all_fields = array();
+        
+        // Get all fields from either format
+        if ( ! empty( $form_structure ) && isset( $form_structure['fields'] ) ) {
+            // New format with structure
+            foreach ( $form_structure['fields'] as $item ) {
+                if ( isset( $item['type'] ) ) {
+                    if ( $item['type'] === 'field' && isset( $item['data'] ) ) {
+                        $all_fields[] = $item['data'];
+                    } elseif ( $item['type'] === 'grid' && isset( $item['columns'] ) ) {
+                        // Extract fields from grid columns
+                        foreach ( $item['columns'] as $column ) {
+                            if ( is_array( $column ) ) {
+                                $all_fields = array_merge( $all_fields, $column );
+                            }
+                        }
+                    }
+                }
+            }
+        } elseif ( ! empty( $form_fields ) ) {
+            // Legacy format
+            $all_fields = $form_fields;
+        }
+
+        // Process each field
+        foreach ( $all_fields as $field ) {
+            if ( ! is_array( $field ) || empty( $field['label'] ) ) {
+                continue;
+            }
+
+            $field_name = $this->generate_field_name( $field );
+            if ( ! $field_name ) {
+                continue;
+            }
+
+            $field_value = '';
+            if ( isset( $_POST[ $field_name ] ) ) {
+                $field_value = $_POST[ $field_name ];
+                
+                // Sanitize based on field type
+                if ( is_array( $field_value ) ) {
+                    // Handle multiple values (checkboxes, multi-select)
+                    $field_value = array_map( 'sanitize_text_field', $field_value );
+                    $field_value = implode( ', ', $field_value );
+                } else {
+                    $field_value = sanitize_textarea_field( $field_value );
+                }
+            }
+
+            $submission_data[ $field['label'] ] = $field_value;
+        }
+
+        // Create submission post
+        $submission_title = sprintf( 
+            __( 'Submission for "%s" - %s', 'form-builder' ), 
+            $form_post->post_title, 
+            current_time( 'mysql' ) 
+        );
+
+        $submission_id = wp_insert_post( array(
+            'post_type'   => 'fb_submission',
+            'post_title'  => $submission_title,
+            'post_status' => 'publish',
+            'post_author' => 0, // No specific author for frontend submissions
+            'meta_input'  => array(
+                '_fb_form_id' => $form_id,
+                '_fb_form_title' => $form_post->post_title,
+                '_fb_submission_data' => $submission_data,
+                '_fb_submission_ip' => $this->get_user_ip(),
+                '_fb_submission_user_agent' => sanitize_text_field( $_SERVER['HTTP_USER_AGENT'] ?? '' )
+            )
+        ) );
+
+        if ( ! is_wp_error( $submission_id ) ) {
+            // Redirect to avoid duplicate submissions on page refresh
+            $redirect_url = add_query_arg( 'fb_submitted', '1', wp_get_referer() ?: home_url() );
+            wp_redirect( $redirect_url );
+            exit;
+        }
+    }
+
+    /**
+     * Get the user's IP address.
+     */
+    private function get_user_ip() {
+        $ip_keys = array( 'HTTP_X_FORWARDED_FOR', 'HTTP_X_REAL_IP', 'HTTP_CLIENT_IP', 'REMOTE_ADDR' );
+        
+        foreach ( $ip_keys as $key ) {
+            if ( ! empty( $_SERVER[ $key ] ) ) {
+                $ip = $_SERVER[ $key ];
+                // Handle comma-separated IPs
+                if ( strpos( $ip, ',' ) !== false ) {
+                    $ip = trim( explode( ',', $ip )[0] );
+                }
+                if ( filter_var( $ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE ) ) {
+                    return $ip;
+                }
+            }
+        }
+        
+        return sanitize_text_field( $_SERVER['REMOTE_ADDR'] ?? '' );
     }
 
 }

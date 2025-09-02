@@ -44,6 +44,9 @@ function form_builder_activate() {
         if ( method_exists( $fb, 'register_post_type_forms' ) ) {
             $fb->register_post_type_forms();
         }
+        if ( method_exists( $fb, 'register_post_type_submissions' ) ) {
+            $fb->register_post_type_submissions();
+        }
     }
     // Flush rewrite rules to be safe (no-op if none changed).
     flush_rewrite_rules();
