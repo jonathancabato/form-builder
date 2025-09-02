@@ -13,11 +13,22 @@ class Form_Builder {
      */
     private $field_registry;
 
+    /**
+     * Admin module instance.
+     *
+     * @var Form_Builder_Admin
+     */
+    private $admin;
+
     public function __construct() {
         // Load field registry
         require_once FORM_BUILDER_PLUGIN_DIR . 'includes/field-types/class-field-base.php';
         require_once FORM_BUILDER_PLUGIN_DIR . 'includes/field-types/class-field-registry.php';
         $this->field_registry = Form_Builder_Field_Registry::get_instance();
+
+        // Load admin module
+        require_once FORM_BUILDER_PLUGIN_DIR . 'includes/admin/class-admin.php';
+        $this->admin = new Form_Builder_Admin( $this );
     }
 
     public function init() {
@@ -26,11 +37,10 @@ class Form_Builder {
     add_action( 'init', array( $this, 'register_post_type_submissions' ) );
     add_action( 'init', array( $this, 'register_shortcodes' ) );
 
-    // Admin hooks
-    add_action( 'add_meta_boxes', array( $this, 'add_shortcode_meta_box' ) );
-    add_action( 'add_meta_boxes', array( $this, 'add_submission_meta_boxes' ) );
-    add_action( 'admin_menu', array( $this, 'register_admin_menu' ) );
-    add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_admin_assets' ) );
+    // Initialize admin module
+    $this->admin->init();
+    
+    // Keep save_post hook in main class for now
     add_action( 'save_post', array( $this, 'save_form_fields' ) );
     
     // Customize submissions list view
