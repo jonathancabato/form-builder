@@ -349,6 +349,29 @@
                 }
             });
             
+            // Thank you behavior toggle
+            $(document).on('change', '#fb-thank-you-behavior', (e) => {
+                const $messageField = $('#fb-thank-you-message-field');
+                const $redirectField = $('#fb-thank-you-redirect-field');
+                if ($(e.target).val() === 'message') {
+                    $messageField.show();
+                    $redirectField.hide();
+                } else if ($(e.target).val() === 'redirect') {
+                    $messageField.hide();
+                    $redirectField.show();
+                }
+            });
+            
+            // Custom error messages toggle
+            $(document).on('change', 'input[name="fb_enable_custom_error_messages"]', (e) => {
+                const $errorMessageField = $('#fb-custom-error-message-field');
+                if ($(e.target).is(':checked')) {
+                    $errorMessageField.show();
+                } else {
+                    $errorMessageField.hide();
+                }
+            });
+            
             // Box shadow toggle
             $(document).on('change', 'input[name="fb_form_box_shadow"]', (e) => {
                 const $shadowSettings = $('#fb-box-shadow-settings');
@@ -2574,6 +2597,9 @@
         initFormSettings() {
             // Initialize border style toggle on page load
             $('#fb-form-border-style').trigger('change');
+            
+            // Initialize thank you behavior toggle on page load
+            $('#fb-thank-you-behavior').trigger('change');
         }
         
         resetFormSettings() {
@@ -2612,6 +2638,11 @@
             $('#fb-field-spacing').val('');
             $('#fb-placeholder-color').val('');
             $('input[name="fb_placeholder_italic"]').prop('checked', false);
+            
+            // Reset thank you confirmation settings
+            $('#fb-thank-you-behavior').val('message').trigger('change');
+            $('#fb-thank-you-message').val('Thank you! Your form has been submitted successfully.');
+            $('#fb-thank-you-redirect-page').val('').trigger('change');
         }
     }
     

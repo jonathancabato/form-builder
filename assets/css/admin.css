@@ -1310,7 +1310,9 @@ input:checked + .fb-toggle-slider:before {
 
 .fb-settings-section input[type="text"],
 .fb-settings-section input[type="color"],
-.fb-settings-section select {
+.fb-settings-section select,
+.fb-settings-section textarea,
+.fb-settings-section .fb-dropdown-pages {
     width: 100%;
     padding: 6px 8px;
     border: 1px solid #ddd;
@@ -1321,7 +1323,9 @@ input:checked + .fb-toggle-slider:before {
 
 .fb-settings-section input[type="text"]:focus,
 .fb-settings-section input[type="color"]:focus,
-.fb-settings-section select:focus {
+.fb-settings-section select:focus,
+.fb-settings-section textarea:focus,
+.fb-settings-section .fb-dropdown-pages:focus {
     border-color: #0073aa;
     outline: none;
     box-shadow: 0 0 0 1px #0073aa;

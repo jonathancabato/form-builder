@@ -90,13 +90,20 @@ class Form_Builder {
         <?php endif; ?>
         <div class="form-builder-wrapper" data-form-id="<?php echo esc_attr( $id ); ?>">
             <?php
-            // Display success message if form was submitted
+            // Display success message if form was submitted and behavior is set to message
             if ( isset( $_GET['fb_submitted'] ) && $_GET['fb_submitted'] === '1' ) {
-                ?>
-                <div class="fb-success-message" style="background: #d4edda; color: #155724; padding: 15px; border: 1px solid #c3e6cb; border-radius: 4px; margin-bottom: 20px;">
-                    <?php esc_html_e( 'Thank you! Your form has been submitted successfully.', 'form-builder' ); ?>
-                </div>
-                <?php
+                $thank_you_behavior = isset( $form_settings['thank_you_behavior'] ) ? $form_settings['thank_you_behavior'] : 'message';
+                
+                if ( $thank_you_behavior === 'message' ) {
+                    $thank_you_message = isset( $form_settings['thank_you_message'] ) && ! empty( $form_settings['thank_you_message'] ) 
+                        ? $form_settings['thank_you_message'] 
+                        : __( 'Thank you! Your form has been submitted successfully.', 'form-builder' );
+                    ?>
+                    <div class="fb-success-message" style="background: #d4edda; color: #155724; padding: 15px; border: 1px solid #c3e6cb; border-radius: 4px; margin-bottom: 20px;">
+                        <?php echo esc_html( $thank_you_message ); ?>
+                    </div>
+                    <?php
+                }
             }
             ?>
             <form class="form-builder-form fb-form-<?php echo esc_attr( $id ); ?>" method="post" action="">
@@ -1071,7 +1078,11 @@ class Form_Builder {
             'placeholder_color' => '',
             'placeholder_italic' => false,
             'enable_custom_error_messages' => false,
-            'custom_error_message_text' => __( 'Please correct the errors below:', 'form-builder' )
+            'custom_error_message_text' => __( 'Please correct the errors below:', 'form-builder' ),
+            // Thank you confirmation settings
+            'thank_you_behavior' => 'message',
+            'thank_you_message' => __( 'Thank you! Your form has been submitted successfully.', 'form-builder' ),
+            'thank_you_redirect_page' => ''
         );
         
         $settings = wp_parse_args( $form_settings, $defaults );
@@ -1102,6 +1113,47 @@ class Form_Builder {
                     <p>
                         <label for="fb-custom-error-message-text"><?php esc_html_e( 'Error Message Text:', 'form-builder' ); ?></label>
                         <input type="text" id="fb-custom-error-message-text" name="fb_custom_error_message_text" value="<?php echo esc_attr( $settings['custom_error_message_text'] ); ?>" style="width: 100%;" placeholder="<?php esc_attr_e( 'Please correct the errors below:', 'form-builder' ); ?>" />
+                    </p>
+                </div>
+            </div>
+            
+            <div class="fb-settings-section">
+                <h4><?php esc_html_e( 'Thank You Confirmation', 'form-builder' ); ?></h4>
+                
+                <p>
+                    <label for="fb-thank-you-behavior"><?php esc_html_e( 'After Submission:', 'form-builder' ); ?></label>
+                    <select id="fb-thank-you-behavior" name="fb_thank_you_behavior" style="width: 100%;">
+                        <option value="message" <?php selected( $settings['thank_you_behavior'], 'message' ); ?>><?php esc_html_e( 'Show Thank You Message', 'form-builder' ); ?></option>
+                        <option value="redirect" <?php selected( $settings['thank_you_behavior'], 'redirect' ); ?>><?php esc_html_e( 'Redirect to Page', 'form-builder' ); ?></option>
+                    </select>
+                </p>
+                
+                <div id="fb-thank-you-message-field" style="<?php echo $settings['thank_you_behavior'] === 'message' ? '' : 'display: none;'; ?>">
+                    <p>
+                        <label for="fb-thank-you-message"><?php esc_html_e( 'Thank You Message:', 'form-builder' ); ?></label>
+                        <textarea id="fb-thank-you-message" name="fb_thank_you_message" rows="3" style="width: 100%;" placeholder="<?php esc_attr_e( 'Thank you! Your form has been submitted successfully.', 'form-builder' ); ?>"><?php echo esc_textarea( $settings['thank_you_message'] ); ?></textarea>
+                        <small style="display: block; color: #666; margin-top: 4px;">
+                            <?php esc_html_e( 'This message will appear above the form after submission.', 'form-builder' ); ?>
+                        </small>
+                    </p>
+                </div>
+                
+                <div id="fb-thank-you-redirect-field" style="<?php echo $settings['thank_you_behavior'] === 'redirect' ? '' : 'display: none;'; ?>">
+                    <p>
+                        <label for="fb-thank-you-redirect-page"><?php esc_html_e( 'Redirect to Page:', 'form-builder' ); ?></label>
+                        <?php
+                        wp_dropdown_pages( array(
+                            'name' => 'fb_thank_you_redirect_page',
+                            'id' => 'fb-thank-you-redirect-page',
+                            'selected' => $settings['thank_you_redirect_page'],
+                            'show_option_none' => __( 'Select a page...', 'form-builder' ),
+                            'option_none_value' => '',
+                            'class' => 'fb-dropdown-pages'
+                        ) );
+                        ?>
+                        <small style="display: block; color: #666; margin-top: 4px;">
+                            <?php esc_html_e( 'Users will be redirected to this page after successful submission.', 'form-builder' ); ?>
+                        </small>
                     </p>
                 </div>
 
@@ -3370,6 +3422,19 @@ class Form_Builder {
                 $form_settings['placeholder_italic'] = false;
             }
             
+            // Thank you confirmation settings
+            if ( isset( $_POST['fb_thank_you_behavior'] ) ) {
+                $form_settings['thank_you_behavior'] = sanitize_text_field( $_POST['fb_thank_you_behavior'] );
+            }
+            
+            if ( isset( $_POST['fb_thank_you_message'] ) ) {
+                $form_settings['thank_you_message'] = sanitize_textarea_field( $_POST['fb_thank_you_message'] );
+            }
+            
+            if ( isset( $_POST['fb_thank_you_redirect_page'] ) ) {
+                $form_settings['thank_you_redirect_page'] = (int) $_POST['fb_thank_you_redirect_page'];
+            }
+            
             // Update form settings
             if ( ! empty( $form_settings ) ) {
                 update_post_meta( $post_id, '_fb_form_settings', $form_settings );
@@ -3808,7 +3873,26 @@ class Form_Builder {
         ) );
 
         if ( ! is_wp_error( $submission_id ) ) {
-            // Redirect to avoid duplicate submissions on page refresh
+            // Get form settings to determine thank you behavior
+            $form_settings = get_post_meta( $form_id, '_fb_form_settings', true );
+            if ( ! is_array( $form_settings ) ) {
+                $form_settings = array();
+            }
+            
+            $thank_you_behavior = isset( $form_settings['thank_you_behavior'] ) ? $form_settings['thank_you_behavior'] : 'message';
+            
+            if ( $thank_you_behavior === 'redirect' && ! empty( $form_settings['thank_you_redirect_page'] ) ) {
+                // Redirect to specified page
+                $redirect_page_id = (int) $form_settings['thank_you_redirect_page'];
+                $redirect_url = get_permalink( $redirect_page_id );
+                
+                if ( $redirect_url ) {
+                    wp_redirect( $redirect_url );
+                    exit;
+                }
+            }
+            
+            // Default behavior: redirect to same page with success parameter (for message display)
             $redirect_url = add_query_arg( 'fb_submitted', '1', wp_get_referer() ?: home_url() );
             wp_redirect( $redirect_url );
             exit;
