@@ -28,7 +28,17 @@ class Form_Builder_Assets_Handler {
             $version = FORM_BUILDER_VERSION;
             
             wp_enqueue_style( 'form-builder-admin', FORM_BUILDER_PLUGIN_URL . 'assets/css/admin.css', array(), $version );
-            wp_enqueue_script( 'form-builder-admin', FORM_BUILDER_PLUGIN_URL . 'assets/js/admin.js', array( 'jquery', 'jquery-ui-sortable' ), $version, true );
+            
+            // Enqueue modular JavaScript files
+            wp_enqueue_script( 'form-builder-field-base', FORM_BUILDER_PLUGIN_URL . 'assets/js/fields/field-base.js', array( 'jquery' ), $version, true );
+            wp_enqueue_script( 'form-builder-field-textbox', FORM_BUILDER_PLUGIN_URL . 'assets/js/fields/field-textbox.js', array( 'form-builder-field-base' ), $version, true );
+            wp_enqueue_script( 'form-builder-field-email', FORM_BUILDER_PLUGIN_URL . 'assets/js/fields/field-email.js', array( 'form-builder-field-base' ), $version, true );
+            wp_enqueue_script( 'form-builder-field-number', FORM_BUILDER_PLUGIN_URL . 'assets/js/fields/field-number.js', array( 'form-builder-field-base' ), $version, true );
+            wp_enqueue_script( 'form-builder-field-textarea', FORM_BUILDER_PLUGIN_URL . 'assets/js/fields/field-textarea.js', array( 'form-builder-field-base' ), $version, true );
+            wp_enqueue_script( 'form-builder-field-manager', FORM_BUILDER_PLUGIN_URL . 'assets/js/fields/field-manager.js', array( 'form-builder-field-textbox', 'form-builder-field-email', 'form-builder-field-number', 'form-builder-field-textarea' ), $version, true );
+            wp_enqueue_script( 'form-builder-form-settings', FORM_BUILDER_PLUGIN_URL . 'assets/js/admin/form-settings.js', array( 'jquery' ), $version, true );
+            wp_enqueue_script( 'form-builder-field-management', FORM_BUILDER_PLUGIN_URL . 'assets/js/admin/field-management.js', array( 'form-builder-field-manager', 'jquery', 'jquery-ui-sortable' ), $version, true );
+            wp_enqueue_script( 'form-builder-admin', FORM_BUILDER_PLUGIN_URL . 'assets/js/admin.js', array( 'form-builder-field-management', 'form-builder-form-settings' ), $version, true );
             
             // Localize admin script
             wp_localize_script( 'form-builder-admin', 'fbAdmin', array(
