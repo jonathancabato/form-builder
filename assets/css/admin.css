@@ -178,6 +178,7 @@
     box-shadow: 0 2px 4px rgba(0,0,0,0.05);
     transition: box-shadow 0.2s ease, border-color 0.2s ease;
     position: relative;
+    width: 100%;
 }
 
 /* Disable transitions during drag for better performance */
@@ -208,6 +209,96 @@
     visibility: visible !important;
     height: 80px;
     opacity: 0.7;
+}
+
+/* Enhanced placeholder for grid layouts - consolidated rules */
+
+/* Enhanced sortable container when grid is being dragged */
+#fb-form-fields.sortable-hover .ui-sortable-placeholder.fb-grid-placeholder {
+    border-color: #00a32a;
+    background: linear-gradient(135deg, #f0fdf4 0%, #e8f5e8 100%);
+}
+
+/* Removed pulse animation for instant, snappy feedback */
+
+/* Improved dragging state for grid containers */
+.fb-grid-container.fb-dragging {
+    opacity: 0.6;
+    transform: rotate(2deg) scale(0.98);
+    transition: none !important; /* Instant feedback - no animations */
+    z-index: 1000;
+}
+
+/* Disable ALL animations during sortable operations */
+.sortable-hover * {
+    transition: none !important;
+    animation: none !important;
+}
+
+.fb-dragging * {
+    transition: none !important;
+    animation: none !important;
+}
+
+/* Ensure no transitions on placeholders for instant feedback */
+.ui-sortable-placeholder.fb-grid-placeholder {
+    border: 3px dashed #0073aa;
+    background: linear-gradient(135deg, #f0f6fc 0%, #e8f4f8 100%);
+    border-radius: 8px;
+    height: 120px !important;
+    min-height: 120px;
+    margin: 15px 0;
+    opacity: 0.8;
+    position: relative;
+    transition: none !important; /* No animations for instant feedback */
+    animation: none !important; /* Disable any animations */
+}
+
+.ui-sortable-placeholder.fb-grid-placeholder::before {
+    content: "Drop Grid Layout Here";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    color: #0073aa;
+    font-weight: 600;
+    font-size: 14px;
+    text-align: center;
+}
+#fb-form-fields.sortable-hover {
+    background: #fafbfc;
+    border: 2px dashed #ddd;
+    border-radius: 8px;
+    padding: 20px;
+    min-height: 200px;
+}
+
+/* Hide placeholders in grid drop zones when dragging grid containers */
+.fb-grid-drop-zone.fb-no-grid-drop .ui-sortable-placeholder {
+    display: none !important;
+}
+
+/* Prevent any interaction with grid zones during grid container drag */
+.fb-grid-drop-zone.fb-no-grid-drop {
+    pointer-events: none;
+    opacity: 0.3;
+}
+
+/* Improved grid drop zone disabled state */
+.fb-grid-drop-zone.ui-sortable-disabled {
+    pointer-events: none;
+    opacity: 0.5;
+    background: #f8f9fa;
+}
+
+/* Clear visual separation between grid containers */
+.fb-grid-container {
+    margin-bottom: 20px;
+    position: relative;
+}
+
+.fb-grid-container:last-child {
+    margin-bottom: 0;
 }
 
 .fb-field-card.fb-editing{
@@ -421,6 +512,18 @@ input:checked + .fb-toggle-slider:before {
     max-width: 400px;
 }
 
+/* Override max-width for options inside grid columns to ensure full width */
+.fb-grid-column .fb-field-options {
+    max-width: none !important;
+    width: 100% !important;
+}
+
+/* Additional high-specificity override to ensure it works */
+.fb-grid-container .fb-grid-column .fb-field-options {
+    max-width: none !important;
+    width: 100% !important;
+}
+
 .fb-option-row {
     display: flex;
     align-items: center;
@@ -428,11 +531,79 @@ input:checked + .fb-toggle-slider:before {
     gap: 8px;
 }
 
+/* Ensure option value inputs take full available width */
 .fb-option-value {
     flex: 1;
+    min-width: 0; /* Allow shrinking below content size */
+    width: 100%;
     padding: 6px 10px;
     border: 1px solid #ddd;
     border-radius: 4px;
+    box-sizing: border-box;
+}
+
+/* Enhanced width for option inputs inside grid columns */
+.fb-grid-column .fb-option-value {
+    flex: 1 1 auto !important;
+    min-width: 120px !important; /* Minimum usable width */
+    width: 100% !important;
+}
+
+/* High specificity override for grid container option inputs */
+.fb-grid-container .fb-grid-column .fb-option-value {
+    flex: 1 1 auto !important;
+    min-width: 120px !important;
+    width: 100% !important;
+    max-width: none !important;
+}
+
+/* Optimize option row layout for grid columns */
+.fb-grid-column .fb-option-row {
+    flex-wrap: nowrap; /* Prevent wrapping to maintain horizontal layout */
+}
+
+/* Ensure option controls don't take up too much space in grid columns */
+.fb-grid-column .fb-option-controls {
+    flex-shrink: 0;
+    min-width: auto;
+}
+
+.fb-grid-column .fb-option-settings {
+    flex-shrink: 0;
+    min-width: auto;
+}
+
+/* Responsive behavior for very small grid columns */
+@media (max-width: 768px) {
+    .fb-grid-column .fb-option-row {
+        flex-wrap: wrap;
+        gap: 4px;
+    }
+    
+    .fb-grid-column .fb-option-value {
+        min-width: 100px;
+        flex-basis: 100%;
+    }
+}
+
+/* Additional optimizations for field settings in grid columns */
+.fb-grid-column .fb-field-settings-table td:first-child {
+    width: 80px; /* Reduce label width in grid columns */
+    font-size: 12px; /* Slightly smaller font for labels */
+}
+
+.fb-grid-column .fb-field-settings-table td {
+    padding: 4px 8px 4px 0; /* Reduce padding in grid columns */
+}
+
+/* Ensure all form controls in grid columns are responsive */
+.fb-grid-column .fb-field-settings input[type="text"],
+.fb-grid-column .fb-field-settings input[type="number"],
+.fb-grid-column .fb-field-settings textarea,
+.fb-grid-column .fb-field-settings select {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
 }
 
 .fb-remove-option {
@@ -612,6 +783,463 @@ input:checked + .fb-toggle-slider:before {
     color: #666;
     font-size: 13px;
     line-height: 1.4;
+}
+
+/* Modal Tab Styles */
+.fb-modal-tabs {
+    display: flex;
+    border-bottom: 1px solid #ddd;
+    margin: -30px -30px 30px -30px;
+    background: #f9f9f9;
+}
+
+.fb-tab-button {
+    flex: 1;
+    padding: 15px 20px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    color: #666;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: all 0.2s ease;
+    border-bottom: 3px solid transparent;
+}
+
+.fb-tab-button:hover {
+    background: #f0f0f0;
+    color: #333;
+}
+
+.fb-tab-button.active {
+    background: #fff;
+    color: #0073aa;
+    border-bottom-color: #0073aa;
+}
+
+.fb-tab-button .dashicons {
+    font-size: 16px;
+}
+
+.fb-tab-content {
+    display: none;
+}
+
+.fb-tab-content.active {
+    display: block;
+}
+
+/* Grid Layout Styles */
+.fb-grid-layouts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 15px;
+}
+
+.fb-grid-layout {
+    border: 2px solid #e9ecef;
+    border-radius: 8px;
+    padding: 15px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    background: #fff;
+}
+
+.fb-grid-layout:hover {
+    border-color: #0073aa;
+    background: #f8f9fa;
+    box-shadow: 0 4px 12px rgba(0,115,170,0.15);
+}
+
+.fb-grid-layout-icon {
+    width: 60px;
+    height: 40px;
+    border: 2px solid #ddd;
+    border-radius: 4px;
+    padding: 4px;
+    background: #fff;
+    flex-shrink: 0;
+}
+
+.fb-grid-preview {
+    height: 100%;
+    display: flex;
+    gap: 2px;
+    align-items: stretch;
+}
+
+.fb-grid-col {
+    background: linear-gradient(135deg, #0073aa 0%, #005a87 100%);
+    border-radius: 2px;
+    min-height: 100%;
+}
+
+.fb-grid-layout-info h4 {
+    margin: 0 0 5px 0;
+    font-size: 14px;
+    color: #333;
+    font-weight: 600;
+}
+
+.fb-grid-layout-info p {
+    margin: 0;
+    color: #666;
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+/* Grid Container Styles */
+.fb-grid-container {
+    margin-bottom: 20px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    background: #fafafa;
+    position: relative;
+    padding: 15px;
+    display: grid;
+    gap: 10px;
+    grid-template-rows: auto 1fr; /* Header row then content row */
+}
+
+.fb-grid-container:hover {
+    border-color: #0073aa;
+    background: #f0f8ff;
+}
+
+/* Grid Headers - span all columns */
+.fb-grid-header {
+    grid-column: 1 / -1; /* Span all columns */
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #f8f9fa;
+    border: 1px solid #e1e5e9;
+    border-radius: 4px;
+    padding: 8px 12px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #555;
+    margin-bottom: 10px;
+}
+
+.fb-grid-drag-handle {
+    display: flex;
+    align-items: center;
+    cursor: move;
+    user-select: none;
+    color: #666;
+}
+
+.fb-grid-drag-handle .dashicons {
+    font-size: 16px;
+    margin-right: 6px;
+    color: #999;
+}
+
+.fb-grid-drag-handle:hover {
+    color: #0073aa;
+}
+
+.fb-grid-drag-handle:hover .dashicons {
+    color: #0073aa;
+}
+
+.fb-grid-delete-btn {
+    background: #dc3545;
+    border: none;
+    color: white;
+    width: 24px;
+    height: 24px;
+    border-radius: 3px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: background-color 0.2s ease;
+}
+
+.fb-grid-delete-btn:hover {
+    background: #c82333;
+}
+
+.fb-grid-delete-btn .dashicons {
+    font-size: 14px;
+}
+
+/* Grid content area with columns */
+.fb-grid-content {
+    display: grid;
+    gap: 10px;
+    grid-column: 1 / -1; /* Span all columns */
+}
+
+/* Grid template columns for different layouts in admin */
+.fb-grid-container[data-layout="1-col"] .fb-grid-content {
+    grid-template-columns: 1fr;
+}
+
+.fb-grid-container[data-layout="2-col"] .fb-grid-content {
+    grid-template-columns: 1fr 1fr;
+}
+
+.fb-grid-container[data-layout="3-col"] .fb-grid-content {
+    grid-template-columns: 1fr 1fr 1fr;
+}
+
+.fb-grid-container[data-layout="4-col"] .fb-grid-content {
+    grid-template-columns: 1fr 1fr 1fr 1fr;
+}
+
+.fb-grid-container[data-layout="2-3_1-3"] .fb-grid-content {
+    grid-template-columns: 2fr 1fr;
+}
+
+.fb-grid-container[data-layout="1-3_2-3"] .fb-grid-content {
+    grid-template-columns: 1fr 2fr;
+}
+
+.fb-grid-container[data-layout="3-4_1-4"] .fb-grid-content {
+    grid-template-columns: 3fr 1fr;
+}
+
+.fb-grid-container[data-layout="1-4_3-4"] .fb-grid-content {
+    grid-template-columns: 1fr 3fr;
+}
+
+.fb-grid-column {
+    display: flex;
+    flex-direction: column;
+    background: #fff;
+    border: 1px solid #e1e1e1;
+    border-radius: 6px;
+    min-height: 80px;
+    position: relative;
+    box-sizing: border-box;
+    min-width: 0; /* Prevents grid items from overflowing */
+}
+
+.fb-grid-column-content {
+    flex: 1;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+}
+
+.fb-grid-drop-zone {
+    flex: 1;
+    min-height: 60px;
+    border: 2px dashed #ccc;
+    border-radius: 4px;
+    padding: 10px;
+    display: block;
+    background: #f9f9f9;
+    transition: all 0.2s ease;
+    position: relative;
+}
+
+.fb-grid-drop-zone.ui-droppable-hover {
+    border-color: #0073aa;
+    background: #e6f3ff;
+}
+
+/* Center the drop message when zone is empty */
+.fb-grid-drop-zone:empty .fb-drop-message {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: calc(100% - 20px);
+}
+
+/* If only drop message exists in zone, center it */
+.fb-grid-drop-zone:has(.fb-drop-message:only-child) .fb-drop-message {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: calc(100% - 20px);
+}
+
+/* If zone has fields, position drop message at bottom */
+.fb-grid-drop-zone:has(.fb-field-card) .fb-drop-message {
+    position: relative;
+    top: auto;
+    left: auto;
+    transform: none;
+    margin-top: 10px;
+    width: auto;
+}
+
+.fb-drop-message {
+    color: #999;
+    font-size: 12px;
+    text-align: center;
+    margin: 0;
+    font-style: italic;
+    position: relative;
+    padding: 20px 10px;
+}
+
+/* Plus button inside drop message */
+.fb-grid-add-field-btn {
+    display: inline-block;
+    background: #0073aa;
+    color: white;
+    border: none;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    cursor: pointer;
+    margin-top: 8px;
+    transition: all 0.2s ease;
+    font-size: 14px;
+    line-height: 22px;
+    text-align: center;
+    vertical-align: middle;
+}
+
+.fb-grid-add-field-btn:hover {
+    background: #005a87;
+    transform: scale(1.1);
+}
+
+.fb-grid-add-field-btn:focus {
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(0,115,170,0.3);
+}
+
+/* Bottom add button for non-empty columns */
+.fb-grid-add-field-btn-bottom {
+    position: relative;
+    display: block;
+    margin: 10px auto 0;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: #0073aa;
+    color: white;
+    border: none;
+    cursor: pointer;
+    transition: none !important; /* Remove transitions for instant feedback */
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.fb-grid-add-field-btn-bottom:hover {
+    background: #005a87;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+}
+
+.fb-grid-add-field-btn-bottom .dashicons {
+    font-size: 16px;
+    line-height: 25px;
+    width: 16px;
+    height: 16px;
+}
+
+.fb-grid-column .fb-field-card {
+    margin-bottom: 10px;
+    border: 1px solid #ddd;
+}
+
+.fb-grid-column .fb-field-card:last-child {
+    margin-bottom: 0;
+}
+
+/* Grid Header Styles */
+.fb-grid-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #fff;
+    border: 1px solid #ddd;
+    border-radius: 6px 6px 0 0;
+    padding: 10px 15px;
+    margin-bottom: 10px;
+    position: relative;
+    cursor: move;
+    user-select: none; /* Prevent text selection when dragging */
+    transition: none !important; /* Remove ALL transitions for instant feedback */
+}
+
+.fb-grid-header:hover {
+    background: #f8f9fa;
+    border-color: #0073aa;
+    box-shadow: 0 1px 3px rgba(0, 115, 170, 0.1);
+}
+
+.fb-grid-drag-handle {
+    cursor: move;
+    color: #666;
+    display: flex;
+    align-items: center;
+}
+
+.fb-grid-drag-handle:hover {
+    color: #0073aa;
+}
+
+.fb-grid-title {
+    flex: 1;
+    margin: 0 15px;
+    font-weight: 600;
+    color: #333;
+}
+
+.fb-grid-layout-label {
+    font-size: 14px;
+}
+
+.fb-grid-actions {
+    display: flex;
+    gap: 5px;
+}
+
+.fb-grid-delete {
+    background: none;
+    border: none;
+    color: #dc3232;
+    cursor: pointer;
+    padding: 5px;
+    border-radius: 3px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+}
+
+.fb-grid-delete:hover {
+    background: #dc3232;
+    color: #fff;
+}
+
+.fb-grid-delete .dashicons {
+    font-size: 16px;
+}
+
+.fb-grid-body {
+    display: flex;
+    gap: 15px;
+}
+
+/* Responsive Grid Behavior */
+@media (max-width: 768px) {
+    .fb-grid-container {
+        flex-direction: column;
+        gap: 10px;
+    }
+    
+    .fb-grid-column {
+        width: 100% !important;
+    }
 }
 
 /* Responsive Design */
@@ -814,11 +1442,16 @@ input:checked + .fb-toggle-slider:before {
     cursor: not-allowed;
 }
 
+/* Note: Primary .fb-option-value styles are defined earlier in the file */
+/* This ensures consistency for any duplicate definitions */
 .fb-option-value {
     flex: 1;
+    min-width: 0;
+    width: 100%;
     padding: 6px 10px;
     border: 1px solid #ddd;
     border-radius: 4px;
+    box-sizing: border-box;
 }
 
 .fb-option-settings {

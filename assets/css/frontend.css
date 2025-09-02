@@ -999,3 +999,80 @@
         padding: 14px 40px 14px 12px !important;
     }
 }
+
+/* Grid Layout Styles for Frontend */
+.fb-form-grid-container {
+    display: grid !important;
+    gap: 20px !important;
+    margin-bottom: 20px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+}
+
+/* Grid template columns for different layouts */
+.fb-form-grid-container[data-layout="1-col"] {
+    grid-template-columns: 1fr !important;
+}
+
+.fb-form-grid-container[data-layout="2-col"] {
+    grid-template-columns: 1fr 1fr !important;
+}
+
+.fb-form-grid-container[data-layout="3-col"] {
+    grid-template-columns: 1fr 1fr 1fr !important;
+}
+
+.fb-form-grid-container[data-layout="4-col"] {
+    grid-template-columns: 1fr 1fr 1fr 1fr !important;
+}
+
+.fb-form-grid-container[data-layout="2-3_1-3"] {
+    grid-template-columns: 2fr 1fr !important;
+}
+
+.fb-form-grid-container[data-layout="1-3_2-3"] {
+    grid-template-columns: 1fr 2fr !important;
+}
+
+.fb-form-grid-container[data-layout="3-4_1-4"] {
+    grid-template-columns: 3fr 1fr !important;
+}
+
+.fb-form-grid-container[data-layout="1-4_3-4"] {
+    grid-template-columns: 1fr 3fr !important;
+}
+
+.fb-form-grid-column {
+    box-sizing: border-box !important;
+    min-width: 0 !important; /* Prevents grid items from overflowing */
+}
+
+.fb-form-grid-column .fb-form-field {
+    margin-bottom: 15px !important;
+}
+
+.fb-form-grid-column .fb-form-field:last-child {
+    margin-bottom: 0 !important;
+}
+
+/* Responsive grid layout */
+@media (max-width: 768px) {
+    .fb-form-grid-container {
+        grid-template-columns: 1fr !important;
+        gap: 15px !important;
+    }
+    
+    .fb-form-grid-column {
+        margin-bottom: 10px !important;
+    }
+    
+    .fb-form-grid-column:last-child {
+        margin-bottom: 0 !important;
+    }
+}
+
+@media (max-width: 480px) {
+    .fb-form-grid-container {
+        gap: 10px !important;
+    }
+}
