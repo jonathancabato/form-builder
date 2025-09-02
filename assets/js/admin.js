@@ -309,16 +309,6 @@
                 }
             });
             
-            // Custom error messages toggle
-            $(document).on('change', 'input[name="fb_enable_custom_error_messages"]', (e) => {
-                const $errorMessageField = $('#fb-custom-error-message-field');
-                if ($(e.target).is(':checked')) {
-                    $errorMessageField.show();
-                } else {
-                    $errorMessageField.hide();
-                }
-            });
-            
             // Enable/Disable custom styles toggle
             $(document).on('change', 'input[name="fb_enable_custom_styles"]', (e) => {
                 const $settingsPanels = $('#fb-form-settings-panels');
@@ -359,16 +349,6 @@
                 } else if ($(e.target).val() === 'redirect') {
                     $messageField.hide();
                     $redirectField.show();
-                }
-            });
-            
-            // Custom error messages toggle
-            $(document).on('change', 'input[name="fb_enable_custom_error_messages"]', (e) => {
-                const $errorMessageField = $('#fb-custom-error-message-field');
-                if ($(e.target).is(':checked')) {
-                    $errorMessageField.show();
-                } else {
-                    $errorMessageField.hide();
                 }
             });
             

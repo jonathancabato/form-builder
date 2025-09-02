@@ -1131,8 +1131,6 @@ class Form_Builder {
             'field_spacing' => '',
             'placeholder_color' => '',
             'placeholder_italic' => false,
-            'enable_custom_error_messages' => false,
-            'custom_error_message_text' => __( 'Please correct the errors below:', 'form-builder' ),
             // Thank you confirmation settings
             'thank_you_behavior' => 'message',
             'thank_you_message' => __( 'Thank you! Your form has been submitted successfully.', 'form-builder' ),
@@ -1152,23 +1150,6 @@ class Form_Builder {
                         <?php esc_html_e( 'Disable if you prefer to write your own CSS without inline styles.', 'form-builder' ); ?>
                     </small>
                 </p>
-                
-                <p>
-                    <label>
-                        <input type="checkbox" name="fb_enable_custom_error_messages" value="1" <?php checked( $settings['enable_custom_error_messages'] ); ?> />
-                        <?php esc_html_e( 'Enable Custom Error Messages', 'form-builder' ); ?>
-                    </label>
-                    <small style="display: block; color: #666; margin-top: 4px;">
-                        <?php esc_html_e( 'Show custom error messages at the top of the form when validation fails.', 'form-builder' ); ?>
-                    </small>
-                </p>
-                
-                <div id="fb-custom-error-message-field" style="<?php echo $settings['enable_custom_error_messages'] ? '' : 'display: none;'; ?>">
-                    <p>
-                        <label for="fb-custom-error-message-text"><?php esc_html_e( 'Error Message Text:', 'form-builder' ); ?></label>
-                        <input type="text" id="fb-custom-error-message-text" name="fb_custom_error_message_text" value="<?php echo esc_attr( $settings['custom_error_message_text'] ); ?>" style="width: 100%;" placeholder="<?php esc_attr_e( 'Please correct the errors below:', 'form-builder' ); ?>" />
-                    </p>
-                </div>
             </div>
             
             <div class="fb-settings-section">
@@ -3371,11 +3352,6 @@ class Form_Builder {
             // Sanitize form settings
             // For checkbox, we need to explicitly set it to false if not checked
             $form_settings['enable_custom_styles'] = isset( $_POST['fb_enable_custom_styles'] ) ? (bool) $_POST['fb_enable_custom_styles'] : false;
-            $form_settings['enable_custom_error_messages'] = isset( $_POST['fb_enable_custom_error_messages'] ) ? (bool) $_POST['fb_enable_custom_error_messages'] : false;
-            
-            if ( isset( $_POST['fb_custom_error_message_text'] ) ) {
-                $form_settings['custom_error_message_text'] = sanitize_text_field( $_POST['fb_custom_error_message_text'] );
-            }
             
             if ( isset( $_POST['fb_submit_button_text'] ) ) {
                 $form_settings['submit_button_text'] = sanitize_text_field( $_POST['fb_submit_button_text'] );
